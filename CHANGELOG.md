@@ -3,6 +3,10 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.2, re-release of 0.9.1 (17 December 2026):
+
+- No changes. 0.9.1's release went out, but GitHub Pages failed to publish the Kodi repository listing, so boxes couldn't see it.
+
 0.9.1, calendar days for MDBList accounts (17 December 2026):
 
 - **Fix:** on MDBList accounts, US shows that air in the evening (Boston Blue, Sheriff Country and others) showed on the Calendar and in This week a day late. MDBList dates episodes by their air time in UK time, so 9 pm on a Friday in New York became Saturday. 0.4.0 fixed this for Trakt accounts only. Episodes now use TMDB's air date, which is the day they air where the show is made, matching Trakt accounts. This costs no extra MDBList requests.
