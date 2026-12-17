@@ -51,9 +51,10 @@ function groupBinges(events: CalendarEvent[]): CalendarEvent[] {
 /**
  * Calendar events between two days (inclusive, at most 120 days apart).
  * v2: Trakt episodes are dated by their local air day, so drop older copies.
+ * v3 (0.9.1): MDBList episodes are too (see localAirDays in providers/mdblist).
  */
 export function getCalendar(start: string, end: string) {
-	return cachedKept(`${prefix()}calendar:v2:${start}:${end}`, LIBRARY_TTL, async () => {
+	return cachedKept(`${prefix()}calendar:v3:${start}:${end}`, LIBRARY_TTL, async () => {
 		const events = await provider().calendar(start, end);
 		return groupBinges(events);
 	});

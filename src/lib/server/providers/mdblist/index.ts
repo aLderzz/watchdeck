@@ -6,13 +6,14 @@
  * Quota: MDBList's free tier allows 1,000 requests a day per account, so the
  * callers cache each answer (usually 15 minutes; see library.ts).
  */
-import type { CalendarEvent } from '#lib/calendar.ts';
+import { addDays, type CalendarEvent } from '#lib/calendar.ts';
 import type { ComingUp, HistoryEntry, UpNextItem } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
 import type { TitleRatings } from '#lib/ratings.ts';
 import { cachedOnDisk } from '../../disk-cache';
 import { ApiError } from '../../errors';
 import { region, viewer } from '../../session';
+import { getEpisodes } from '../../tmdb';
 import { latest, type ChartKind, type TrackingProvider, type WatchedTitle } from '../provider';
 import { get, getUser, lastKnownRateLimit, SERVICE } from './client';
 import {
@@ -291,12 +292,17 @@ export const mdblist: TrackingProvider = {
 	async calendar(start, end): Promise<CalendarEvent[]> {
 		const { data } = await get<{ events: RawEvent[] }>('/calendar/events', {
 			start,
-			end,
+			// A day extra: an episode MDBList puts on the day after `end` can
+			// move back onto it (see localAirDays), and the filter trims the rest.
+			end: addDays(end, 1),
 			limit: '1000',
 			append_to_response: 'providers',
 			region: region()
 		});
-		const events = data.events.map(toEvent).filter((e): e is CalendarEvent => e !== null);
+		const raw = await localAirDays(data.events);
+		const events = raw
+			.map(toEvent)
+			.filter((e): e is CalendarEvent => e !== null && e.date >= start && e.date <= end);
 		return dropDuplicatePremieres(events);
 	},
 
@@ -359,3 +365,48 @@ export const mdblist: TrackingProvider = {
 
 	edit: editOnMdblist
 };
+
+/**
+ * Moves each episode onto the day it airs where the show is made (0.9.1).
+ * MDBList dates calendar episodes by their air time in UK time (UTC), so a US show
+ * at 9 pm on a Friday (2 am Saturday here) landed on Saturday: the same slip
+ * Trakt had (see airDay in trakt/convert.ts). MDBList doesn't say which
+ * timezone a show airs in, but TMDB's episode air date is the local day, so
+ * that's used instead. The TMDB season lists are cached for 12 hours and are
+ * the ones show pages already load, and they cost no MDBList requests.
+ *
+ * Only a one-day move is taken: a bigger gap means the two sites disagree
+ * about the date itself (e.g. a reschedule), and MDBList's date is kept.
+ * If TMDB can't answer, MDBList's dates are kept too.
+ */
+async function localAirDays(events: RawEvent[]): Promise<RawEvent[]> {
+	const seasons = new Map<number, Set<number>>();
+	for (const e of events) {
+		if (e.type !== 'episode' || !e.show_tmdb || e.season_number == null) continue;
+		const set = seasons.get(e.show_tmdb) ?? new Set<number>();
+		set.add(e.season_number);
+		seasons.set(e.show_tmdb, set);
+	}
+	const airDays = new Map<string, string>();
+	await Promise.all(
+		[...seasons].map(async ([show, set]) => {
+			const bySeason = await getEpisodes(
+				show,
+				[...set].sort((a, b) => a - b)
+			).catch(() => null);
+			for (const list of Object.values(bySeason ?? {})) {
+				for (const ep of list) {
+					if (ep.airDate) airDays.set(`${show}:${ep.season}:${ep.number}`, ep.airDate);
+				}
+			}
+		})
+	);
+	const dayMs = 86_400_000;
+	return events.map((e) => {
+		const tmdbDay = airDays.get(`${e.show_tmdb}:${e.season_number}:${e.episode_number}`);
+		const mdbDay = e.start.slice(0, 10);
+		if (e.type !== 'episode' || !tmdbDay || tmdbDay === mdbDay) return e;
+		if (Math.abs(Date.parse(tmdbDay) - Date.parse(mdbDay)) > dayMs) return e;
+		return { ...e, start: tmdbDay };
+	});
+}
