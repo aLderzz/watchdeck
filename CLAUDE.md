@@ -109,8 +109,10 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
 
 ## Releasing (the README no longer covers development)
 
-- Bump `version` in `package.json` (Kodi refuses a changed zip with the same version), merge,
-  then push a matching tag: `git tag v0.3.1` then `git push origin v0.3.1`.
+- Bump `version` in `package.json` (Kodi refuses a changed zip with the same version) and merge.
+  Then the owner runs **Actions › Kodi add-on release › Run workflow** on `main`, which tags
+  `v<version>` itself. (Claude's cloud sessions can't push tags; pushing a matching tag also
+  works from a PC.)
 - The **Kodi add-on release** workflow builds the zip (with the `TMDB_READ_TOKEN` secret built in),
   runs `npm run kodi:repo`, publishes the release (zips + `.sha256`) and deploys `dist/pages` to
   GitHub Pages, so boxes with `repository.watchdeck` update within a day.

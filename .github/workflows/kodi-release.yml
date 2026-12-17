@@ -1,8 +1,11 @@
 # Builds the Kodi add-on zip and publishes it as a GitHub release (Phase 13).
 #
-# Runs when a version tag is pushed, e.g. `git tag v0.2.0 && git push origin v0.2.0`.
-# The tag must match "version" in package.json, so Kodi sees a new version
-# (it refuses a changed zip with the same version number).
+# Two ways to release (bump "version" in package.json first: Kodi refuses a
+# changed zip with the same version number):
+# - Actions > Kodi add-on release > Run workflow, on main. It tags the release
+#   v<version> itself. Easiest from a phone, and the way Claude's sessions use,
+#   since they can push branches but not tags.
+# - Or push a matching tag: `git tag v0.3.1 && git push origin v0.3.1`.
 #
 # Needs the repository secret TMDB_READ_TOKEN (Settings > Secrets and variables
 # > Actions), which is built into the zip as the add-on's default TMDB token.
@@ -10,14 +13,16 @@
 # Going public: it also publishes the Kodi repository, so installed boxes update
 # by themselves. The zips and their .sha256 files go on the release; addons.xml,
 # artwork and the repository zip go on GitHub Pages (Settings > Pages > Source:
-# GitHub Actions). GitHub only lets main deploy to Pages at first, so also add
-# a tag rule "v*" under Settings > Environments > github-pages > Deployment
-# branches and tags. See scripts/build-kodi-repo.mjs.
+# GitHub Actions). GitHub only lets main deploy to Pages at first: fine for
+# Run workflow; tag pushes also need a tag rule "v*" under Settings >
+# Environments > github-pages > Deployment branches and tags.
+# See scripts/build-kodi-repo.mjs.
 name: Kodi add-on release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write # to create the release and attach the zips
@@ -44,13 +49,25 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Check the tag matches package.json
+      # TAG is the release's name everywhere below. Run by hand, it comes from
+      # package.json; pushed as a tag, the tag must match package.json.
+      - name: Work out the version tag
         run: |
           version=$(node -p "require('./package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF_NAME" != "main" ]; then
+              echo "::error::Run the release from main"
+              exit 1
+            fi
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+              echo "::error::v$version is already released: bump the version in package.json first"
+              exit 1
+            fi
+          elif [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version $version"
             exit 1
           fi
+          echo "TAG=v$version" >> "$GITHUB_ENV"
 
       - name: Check the TMDB token secret is set
         env:
@@ -78,8 +95,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.zip.sha256 \
-            --title "Watchdeck $GITHUB_REF_NAME" \
+          # --target: run by hand, this also creates the tag, on the commit just built.
+          gh release create "$TAG" dist/*.zip dist/*.zip.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "Watchdeck $TAG" \
             --notes "Kodi add-on. Boxes with the Watchdeck repository update by themselves. To install, see the README."
 
       # Only after the release exists: addons.xml points Kodi at its zips.
