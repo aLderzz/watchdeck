@@ -3,6 +3,12 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.4, Play starts POV the way POV's own menus do (17 December 2026):
+
+- **Fix, take two:** a finished episode still started again on 0.9.2, and stopping that showed a playlist error. The cause is deeper than 0.8.1 thought: Watchdeck started POV by queueing its link in Kodi's video queue, Kodi then waits for POV to hand that queued item a stream, and POV never does (it plays the stream itself). So Kodi kept the item waiting all episode, went back to it at the end, and called it failed when POV finished.
+- **Now:** on a box with the Watchdeck add-on (0.9.4 or later), Watchdeck asks the add-on to start POV with Kodi's RunPlugin, exactly as POV's own menus do, so nothing is queued and nothing waits. This may also fix the "Playback failed" message after Stop.
+- Boxes without the add-on still use the queue, and the queue clean-up from 0.8.1 now also starts when Kodi is slow to answer.
+
 0.9.3, Now playing links (17 December 2026):
 
 - **Fix:** tapping the episode line in the Now playing bar while its controls were open seemed to do nothing, because the episode page opened underneath the open panel. The panel now closes whenever you go to another page.

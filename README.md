@@ -81,8 +81,8 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 - **New Home page** (0.8.0, being tested): a big Up next card, Continue watching in one row, Pick for tonight and Start a film.
 - **Fewer MDBList requests** (0.9.0, being tested): your library stays cached until MDBList says something changed.
-- **Fixes being tested:** a finished episode no longer starts again (0.8.1); Calendar episodes no longer show a day late on MDBList accounts (0.9.2); the episode line and poster in Now playing open the episode page even with the controls open (0.9.3).
-- **Fix (parked for now):** stopping playback just after it starts can show Kodi's "Playback failed" message.
+- **Fixes being tested:** a finished episode no longer starts again (0.9.4, POV now started like its own menus do); Calendar episodes no longer show a day late on MDBList accounts (0.9.2); the episode line and poster in Now playing open the episode page even with the controls open (0.9.3).
+- **Fix to retest with 0.9.4:** stopping playback can show Kodi's "Playback failed" message.
 - **Tested on a Raspberry Pi 4** (64-bit LibreELEC); so far only CoreELEC has been tried.
 - **Newer Node.js** on the box before Node 22's support ends in April 2027.
 
