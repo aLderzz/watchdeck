@@ -155,6 +155,22 @@ export function writeRegion(cookies: Cookies, value: string): void {
 }
 
 // ---------------------------------------------------------------------------
+// Spoiler blur (0.7.0): per device, like the region. Off unless set.
+// ---------------------------------------------------------------------------
+
+export const SPOILER_COOKIE = 'watchdeck_spoilers';
+
+/** True when stills and synopses of unwatched episodes should be blurred. */
+export function readHideSpoilers(cookies: Cookies): boolean {
+	return cookies.get(SPOILER_COOKIE) === 'hide';
+}
+
+export function writeHideSpoilers(cookies: Cookies, hide: boolean): void {
+	if (hide) cookies.set(SPOILER_COOKIE, 'hide', cookieOptions);
+	else cookies.delete(SPOILER_COOKIE, { path: '/' });
+}
+
+// ---------------------------------------------------------------------------
 // Redirect targets
 // ---------------------------------------------------------------------------
 

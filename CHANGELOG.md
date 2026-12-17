@@ -3,6 +3,15 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.7.0, episode pages (17 December 2026):
+
+- **Episode pages:** tap an episode anywhere to open its page: the still across the top, its code, title, air date, runtime and TMDB rating, the synopsis, who directed and wrote it, and its guest stars (each opens their person page). Play, Mark watched and previous/next (across seasons) are on the page, and once it's watched an "Up next" card shows the next episode you haven't seen.
+- **Richer season list:** each episode row has a small still with the episode number, its date, runtime and rating, and a line of synopsis. Tap it for the episode page.
+- **Just this one or up to here:** ticking an episode with unwatched ones before it now asks with two full-size buttons, "Just this one" or "Up to here (N)", in the season list and on episode pages. This replaces the small "Watched up to here" link and the pop-up.
+- **Next up on show pages:** once you've started a show, a card under the header shows your next episode with its still and synopsis, and a Mark watched button that moves the card on to the following episode (and ticks it in the season list too).
+- **Links to episodes:** the episode line in the Now playing bar, Up Next and Home's Continue watching opens that episode's page, e.g. to look up a guest star mid-episode.
+- **Hide spoilers (Settings, off by default):** blurs the stills and synopses of episodes you haven't watched. On an episode page, tap to show them. Episode names stay visible. Saved per device.
+
 0.6.0, customisable Discover (17 December 2026):
 
 - **Edit shelves:** a button at the bottom of Discover (and in Settings) opens a list of your shelves. Move them up or down, rename them, remove them, or add more. A Done button stays above the tab bar and takes you back to Discover. Each shelf can show films, shows or both, hide titles you've watched or have on your watchlist, and show up to 10, 20, 30 or 50 titles. Changes save straight away.

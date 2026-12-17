@@ -1,6 +1,7 @@
 import { check } from '#lib/server/errors.ts';
 import { readKodi, summarise } from '#lib/server/kodi.ts';
 import { getShowStates } from '#lib/server/library.ts';
+import { readHideSpoilers } from '#lib/server/session.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, cookies }) => {
@@ -10,6 +11,8 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 		user: locals.user,
 		// Kodi box names for the Play buttons (never their logins).
 		kodi: locals.user ? summarise(readKodi(cookies)) : null,
-		showStates: states?.ok ? states.data : {}
+		showStates: states?.ok ? states.data : {},
+		// Blur stills and synopses of episodes you haven't watched (Settings, 0.7.0).
+		hideSpoilers: readHideSpoilers(cookies)
 	};
 };

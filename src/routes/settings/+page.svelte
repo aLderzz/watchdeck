@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Chip from '#lib/components/Chip.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -10,6 +11,7 @@
 	/** Which Kodi form is open: a device id, 'new', or none. */
 	let editing = $state<string | null>(null);
 	let busy = $state(false);
+	let spoilerForm = $state<HTMLFormElement>();
 
 	const editingDevice = $derived(kodi.devices.find((d) => d.id === editing));
 
@@ -259,6 +261,30 @@
 				</label>
 				<button disabled={busy} class={smallButton}>Save</button>
 			</form>
+		{/if}
+	</div>
+
+	<div>
+		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Spoilers</h2>
+		<p class="mt-2 text-sm text-zinc-400">
+			Blur the stills and synopses of episodes you haven’t watched. On an episode page, tap to see
+			them. Saved on this device.
+		</p>
+		<!-- A Chip, like other toggles; tapping it submits the form with the opposite value. -->
+		<form
+			method="POST"
+			action="?/spoilers"
+			use:enhance={submit}
+			bind:this={spoilerForm}
+			class="mt-3"
+		>
+			<input type="hidden" name="hide" value={data.hideSpoilers ? 'off' : 'on'} />
+			<Chip pressed={data.hideSpoilers} onclick={() => !busy && spoilerForm?.requestSubmit()}>
+				Hide spoilers
+			</Chip>
+		</form>
+		{#if form?.section === 'spoilers' && !form.ok}
+			<p class="mt-2 text-sm text-red-400">{form.message}</p>
 		{/if}
 	</div>
 

@@ -40,6 +40,7 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
     "Sign in with MDBList" (OAuth): it was removed.
   - `watchdeck_trakt_pending` (path `/welcome`): the waiting Trakt device code, during sign-in.
   - `watchdeck_region`: region code.
+  - `watchdeck_spoilers`: `hide` when Settings › Hide spoilers is on (0.7.0); absent means off.
   - `watchdeck_kodi`: Kodi boxes (max 5, logins included), default box, and prefs
     `sources: pov|auto|list`.
 - **Trakt sign-ins** (`providers/trakt/signins.ts`): `DATA_DIR/trakt-signins.json` (default

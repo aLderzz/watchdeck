@@ -1,6 +1,6 @@
 # Watchdeck roadmap
 
-Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each phase.
+Status as of 17 December 2026 (Phase 13, 0.7.0). See `CHANGELOG.md` for details of each phase.
 
 ## Completed
 
@@ -29,10 +29,17 @@ Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each
 | —     | API key only                       | "Sign in with MDBList" (OAuth) removed from the app, the add-on settings and the docs                                                               |
 | —     | Trakt integration (0.4.0)          | Sign in with Trakt instead of MDBList; whole library, edits and calendar on Trakt; "Popular on" shelves from TMDB                                   |
 | —     | Home screen and loading (0.5.0)    | "Add to home screen" guide on Home; "Still loading" note on slow pages; Trakt sign-in checked against the 1 February 2027 auth.trakt.tv rule        |
+| —     | Customisable Discover (0.6.0)      | Shelf editor, public lists from Trakt and MDBList, filter shelves from TMDB; layouts saved per account on the box                                     |
+| —     | Episode pages (0.7.0)              | Episode pages with still, synopsis, crew and guest stars; richer season list; Next up card; episode links from Now playing; Hide spoilers           |
 
 ## Remaining
 
-**Customisable Discover (0.6.0): built, and tested by the owner on the dev server with a real
+**Episode pages (0.7.0): built, and tested by the owner on the dev server (17 December 2026).**
+Unverified: on the Kodi box, with a Trakt account, and the Now playing link to the episode while
+something is really playing. Not planned: per-season rating charts and the dates you watched each
+episode (the owner wasn't bothered).
+
+**Customisable Discover (0.6.0): released, and tested by the owner on the dev server with a real
 MDBList account (17 December 2026).**
 Discover only (Home later if wanted).
 
