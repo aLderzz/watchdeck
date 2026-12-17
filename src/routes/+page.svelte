@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import AddToHomeScreen from '#lib/components/AddToHomeScreen.svelte';
 	import WeekStrip from '#lib/components/calendar/WeekStrip.svelte';
 	import ContinueCard from '#lib/components/ContinueCard.svelte';
 	import SoonStrip from '#lib/components/SoonStrip.svelte';
@@ -63,6 +64,8 @@
 	<h1 class="text-2xl font-bold">{greeting()}</h1>
 	<p class="text-sm text-zinc-400">{dateLine}</p>
 </header>
+
+<AddToHomeScreen />
 
 {#if newForYou.length}
 	<section class="mb-8">

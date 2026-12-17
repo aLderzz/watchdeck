@@ -175,4 +175,6 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
 
 - Stopping playback soon after it starts can show Kodi's "Playback failed" dialog. Suspected cause:
   POV treats an early stop as a bad source. Deferred.
-- Later: install as an app (PWA), which needs HTTPS, and hosting that can still reach Kodi at home.
+- Parked: wider Trakt access (Production approval) while under 16 users.
+- Later: full app install (PWA: Install button, offline shell), which needs HTTPS, and hosting that
+  can still reach Kodi at home. The home screen guide (0.5.0) covers the shortcut meanwhile.

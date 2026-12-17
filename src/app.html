@@ -8,6 +8,10 @@
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="theme-color" content="#09090b" />
+		<!-- 0.5.0: open full screen from the home screen on iPhone too, with the app's name under the icon. -->
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+		<meta name="apple-mobile-web-app-title" content="Watchdeck" />
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

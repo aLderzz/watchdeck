@@ -10,6 +10,8 @@
 	// then asks the server every few seconds whether it has been approved.
 	let traktBusy = $state(false);
 	let traktStatus = $state<string | null>(null);
+	// Signed in and waiting for Home: show a spinner beside the message (0.5.0).
+	let traktDone = $state(false);
 	const traktCode = $derived(form && 'code' in form ? form.code : null);
 
 	$effect(() => {
@@ -28,6 +30,7 @@
 				const result = (await res.json()) as CheckResult;
 				if (stopped) return;
 				if (result.state === 'done') {
+					traktDone = true;
 					// The first load fetches the whole Trakt library and a TMDB poster for
 					// every title (cached after that), so it can sit here a while. Say so,
 					// rather than look stuck (found in phone testing).
@@ -104,7 +107,35 @@
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{#if traktStatus}
-						<p class="text-center text-sm text-zinc-400" aria-live="polite">{traktStatus}</p>
+						<p
+							class="flex items-start justify-center gap-2 text-center text-sm text-zinc-400"
+							aria-live="polite"
+						>
+							{#if traktDone}
+								<svg
+									viewBox="0 0 24 24"
+									class="mt-0.5 h-4 w-4 shrink-0 animate-spin text-red-500"
+									fill="none"
+									aria-hidden="true"
+								>
+									<circle
+										cx="12"
+										cy="12"
+										r="9"
+										stroke="currentColor"
+										stroke-opacity="0.25"
+										stroke-width="3"
+									/>
+									<path
+										d="M21 12a9 9 0 0 0-9-9"
+										stroke="currentColor"
+										stroke-width="3"
+										stroke-linecap="round"
+									/>
+								</svg>
+							{/if}
+							<span>{traktStatus}</span>
+						</p>
 					{/if}
 				{/if}
 				<form
