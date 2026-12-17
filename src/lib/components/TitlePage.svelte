@@ -63,7 +63,8 @@
 
 	/** The first aired episode after the last one you watched (S1E1 if you haven't started). */
 	const nextUp = $derived.by((): { episode: Episode; started: boolean } | null => {
-		if (!show?.ok) return null;
+		// Without your watched episodes (e.g. MDBList's limit reached) we can't tell, so no guess.
+		if (!show?.ok || show.data.progressError) return null;
 		const aired = title.seasons
 			.flatMap((s) => show.data.episodes[s.number] ?? [])
 			.filter((e) => e.airDate && e.airDate <= today);

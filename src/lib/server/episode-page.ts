@@ -7,7 +7,7 @@ import { error } from '@sveltejs/kit';
 import type { EpisodeRef } from '#lib/edit.ts';
 import { ApiError, check } from './errors';
 import { libraryStatus } from './library';
-import { loadShowState } from './title-page';
+import { loadShowState, watchedOrUnknown } from './title-page';
 import { getEpisodeDetails, getTitle, type Episode } from './tmdb';
 
 /** Small bits of the show for the episode page's header and links. */
@@ -45,13 +45,14 @@ export async function loadEpisode(params: { id: string; season: string; episode:
 			getEpisodeDetails(id, season, number)
 		]);
 		const status = await library;
-		const watchedIt = status.ok && status.data.watched;
+		const [watchedIt, whyUnknown] = watchedOrUnknown(status);
 
 		const state = await check(() =>
 			loadShowState(
 				id,
 				show.seasons.map((s) => s.number),
-				watchedIt
+				watchedIt,
+				whyUnknown
 			)
 		);
 
@@ -62,7 +63,8 @@ export async function loadEpisode(params: { id: string; season: string; episode:
 		const next = i >= 0 && i < all.length - 1 ? all[i + 1] : null;
 
 		let progress: EpisodeProgress | null = null;
-		if (state.ok) {
+		// No watched state (e.g. MDBList's daily limit reached): no tick, just the note.
+		if (state.ok && !state.data.progressError) {
 			const today = new Date().toISOString().slice(0, 10);
 			const seen = new Set(state.data.watched);
 			const key = (e: Episode) => `${e.season}:${e.number}`;
@@ -88,7 +90,7 @@ export async function loadEpisode(params: { id: string; season: string; episode:
 			prev,
 			next,
 			progress,
-			progressError: state.ok ? null : state.message
+			progressError: state.ok ? state.data.progressError : state.message
 		};
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 404) error(404, 'Not found');

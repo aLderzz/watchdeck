@@ -3,6 +3,11 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.7.1, episodes when MDBList is out (17 December 2026):
+
+- **Episodes always show:** a show's season list comes from TMDB, so it now stays when MDBList can't answer (e.g. the daily request limit is used up). Before, the whole list was replaced by "Episodes unavailable".
+- **Ticks pause instead:** while your watched episodes can't be loaded, a note above the seasons says why and the watched ticks, season buttons and Next up card are hidden, so nothing looks unwatched by mistake and no save fails halfway. Episode pages show the note in place of Mark watched. Everything comes back once MDBList answers again.
+
 0.7.0, episode pages (17 December 2026):
 
 - **Episode pages:** tap an episode anywhere to open its page: the still across the top, its code, title, air date, runtime and TMDB rating, the synopsis, who directed and wrote it, and its guest stars (each opens their person page). Play, Mark watched and previous/next (across seasons) are on the page, and once it's watched an "Up next" card shows the next episode you haven't seen.
