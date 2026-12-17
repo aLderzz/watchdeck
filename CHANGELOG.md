@@ -14,7 +14,7 @@ until the project went public; the README now covers installing and using it.
   - MDBList's public lists are for MDBList accounts only, because MDBList always needs an API key.
 - **Filter shelves:** a Filters tab builds a shelf from any mix of genre, decade and streaming service, films, shows or both, ordered by popular, top rated or newest (e.g. "Top rated Crime films from the 1990s on Netflix"). Titles come from TMDB, so these shelves cost no MDBList or Trakt requests. TMDB has no Horror, Thriller, Romance or History genre for TV, so those shelves show films only.
 
-0.5.0 (17 December 2026):
+0.5.0 (17 December 2026; not released on its own, included in 0.6.0):
 
 - **Add to home screen guide:** a card on Home explains how to add Watchdeck to your phone's home screen (Chrome: ⋮ › Add to Home screen; iPhone: Share › Add to Home Screen), with your phone's steps first. Watchdeck runs over plain HTTP, where browsers don't offer a one-tap Install button. The card hides when Watchdeck is opened from the shortcut, and × or "Done" hides it for good. The iPhone shortcut opens full screen and is named Watchdeck.
 - **Loading feedback:** when a page takes more than 4 seconds, a "Still loading" note with a spinner appears above the grey outlines, saying the first load after signing in can take a minute. Signing in with Trakt shows a spinner while your library loads.
