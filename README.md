@@ -15,6 +15,8 @@ on your phone over home Wi-Fi.
   lists, public lists from Trakt or MDBList, or genre, decade and service filters.
 - **Calendar:** new episodes, premieres and film releases for your watchlist and shows.
 - **Title, show and person pages:** ratings from every source, cast, where to stream, trailers.
+- **Episode pages:** still, synopsis, rating, director, writer and guest stars for every episode, with
+  a Next up card on show pages and an optional spoiler blur for episodes you haven't seen.
 - **Tracking:** watchlist, mark watched, episode ticks and history, all saved to your Trakt or MDBList account.
 - **Play on Kodi:** one tap starts a film or episode; a Now playing bar with pause, seek, subtitles
   (including timing), audio tracks and next episode; and a full remote with a D-pad and keyboard.
