@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Watchdeck as a Kodi service add-on (Phase 13).
+  scripts/build-kodi-addon.mjs copies this folder, fills in the version from
+  package.json, adds the built app and the Node runtimes, and zips it.
+-->
+<addon id="service.watchdeck" name="Watchdeck" version="@VERSION@" provider-name="aLderzz">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+	</requires>
+	<!-- start="startup": run as soon as Kodi starts, not only after a profile is picked. -->
+	<extension point="xbmc.service" library="service.py" start="startup"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Your MDBList library on your phone, playing on this Kodi box</summary>
+		<description lang="en_GB">Runs the Watchdeck web app on this box. Open http://&lt;this box's name&gt;.local (or its IP) on your phone over home Wi-Fi and sign in with your MDBList API key. Needs the POV add-on for playback. Supports 32-bit and 64-bit ARM boxes (CoreELEC, LibreELEC on Raspberry Pi 4).</description>
+		<platform>linux</platform>
+		<license>MIT</license>
+		<source>https://github.com/aLderzz/watchdeck</source>
+		<assets>
+			<icon>resources/media/icon.png</icon>
+			<fanart>resources/media/fanart.jpg</fanart>
+			<!-- Phone screenshots, shown in Kodi's add-on info page. -->
+			<screenshot>resources/media/screenshot-1.jpg</screenshot>
+			<screenshot>resources/media/screenshot-2.jpg</screenshot>
+			<screenshot>resources/media/screenshot-3.jpg</screenshot>
+			<screenshot>resources/media/screenshot-4.jpg</screenshot>
+		</assets>
+	</extension>
+</addon>

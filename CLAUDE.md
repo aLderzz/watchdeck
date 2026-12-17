@@ -1,0 +1,140 @@
+# Watchdeck: notes for Claude
+
+Personal, **phone-first** web app with a Trakt-like UI. Your library, watch tracking and lists come
+from **MDBList**; artwork, details and people come from **TMDB**; playback goes to **Kodi** via the
+**POV** add-on. The owner tracks with MDBList (not Trakt), doesn't rate titles, and the default region
+is GB. Design for a phone first; desktop is secondary.
+
+## Stack
+
+- SvelteKit 3 + **Svelte 5 runes** (`$state`, `$derived`, `$effect`, `$props`, snippets), TypeScript.
+- Tailwind CSS 4 (via `@tailwindcss/vite`; styles in `src/routes/layout.css`), `adapter-node`.
+- No runtime dependencies beyond SvelteKit. Ask before adding any.
+- Node 26. Windows dev machine (PowerShell; Git Bash available).
+
+## Folders
+
+```
+src/
+  hooks.server.ts      sign-in gate, runs each request inside the viewer's session
+  env.ts               typed env vars
+  lib/                 shared (browser + server): types, pure helpers, client state
+    *.svelte.ts        client stores (nowplaying, quick menu, toast)
+    components/        UI; calendar/ and discover/ subfolders
+    server/            server-only: API clients, caches, sessions, Kodi
+  routes/              pages (+page.server.ts loads data) and api/ endpoints
+cache/                 JSON cache files (gitignored)
+static/                static assets
+```
+
+Import shared code with `#lib/...` (package.json `imports`), e.g. `import { x } from '#lib/library.ts'`.
+Inside `lib/server` files, sibling imports are relative (`./cache`).
+
+## Data: there is no database
+
+All user data lives in MDBList; Watchdeck stores nothing of its own except:
+
+- **Cookies** (AES-256-GCM sealed with `SESSION_SECRET`):
+  - `watchdeck_session`: `{ v, uid, name, cred }`, where cred is the pasted API key
+    (`{ kind: 'key', key }`). There is no "Sign in with MDBList" (OAuth): it was removed.
+  - `watchdeck_region`: region code.
+  - `watchdeck_kodi`: Kodi boxes (max 5, logins included), default box, and prefs
+    `sources: pov|auto|list`.
+- **Caches** (`src/lib/server/cache.ts`, `disk-cache.ts`):
+  - `cached(key, ttl, fn)`: in memory. Shares in-flight requests, remembers errors for 2 min.
+  - `cachedKept(key, ttl, fn)`: also kept in `cache/library.json` for 24 h, so it serves straight
+    after a restart and refreshes in the background. Values must be plain JSON.
+    **Bump the key version (e.g. `upnext:v2`) when the stored shape changes.**
+  - `cachedOnDisk(store, key, ttl, fn)`: JSON stores `cache/mdblist-ratings.json` (7 d) and
+    `cache/tmdb-facts.json` (14 d), plus `tmdb-people.json`.
+  - Per-user keys use `userPrefix()`. Library data uses a 15-minute TTL. `refreshLibrary()` /
+    `invalidate(prefix)` clear it.
+
+## Architecture conventions
+
+- **Sessions:** `hooks.server.ts` wraps each request in AsyncLocalStorage. Server code calls
+  `viewer()`, `region()` and `userPrefix()` instead of passing the user around.
+  - Signed-out visitors go to `/welcome?to=…`; `/api/*` returns 401 JSON instead.
+- **Loading data:** `+page.server.ts` loads wrap calls in `check(fn)`, which returns
+  `{ ok: true, data } | { ok: false, message }`. Pages show errors inline instead of crashing.
+  The layout load returns `user`, `kodi` (box names only, never logins) and `showStates`.
+- **MDBList** (`server/mdblist.ts`):
+  - Use it only for tracking, lists and ratings; display data comes from TMDB.
+  - Requests are concurrency-limited. Up Next pages through results with `offset` (100 per page).
+- **TMDB** (`server/tmdb.ts`): the raw title is cached once (`tmdb:raw:v1`) and normalised per region.
+- **API routes** (`routes/api/**`): POST endpoints accept **JSON only** (anything else gets 415),
+  so another site's form can't trigger them. Validate every field (see `parse` in
+  `api/kodi/control`).
+- **Kodi** (`server/kodi.ts`): JSON-RPC over HTTP with Basic auth and a 5 s timeout.
+  - The server talks to Kodi; the phone never does.
+  - Standard start: `Playlist.Clear`/`Add` on playlist 1, then `Player.Open {playlistid:1}`.
+    Opening a bare `plugin://` file puts it in the _music_ player, which loses subtitles.
+  - POV URLs: `?mode=play_media&mediatype=movie|episode&tmdb_id=…[&season&episode]`; next unwatched
+    episode of a show: `?mode=smart_play_media&tmdb_id=…`.
+  - No JSON-RPC call for subtitle delay: send `Input.ExecuteAction subtitledelayplus|minus`
+    (0.1 s each).
+- **Show states:** `getShowStates()` gives `progress | new-season | new-episode` for unfinished shows.
+  "New" (`freshness()` in `lib/library.ts`) means the next episode aired after you last watched,
+  within `FRESH_DAYS` (21).
+- **UI:**
+  - Bottom `TabBar` on phones (Home, Discover, Search, Calendar, Remote, More); `NowPlayingBar`
+    sits above it.
+  - Respect `env(safe-area-inset-bottom)`.
+  - Use SVG icons, not emoji (emoji render inconsistently, e.g. blue on Windows).
+  - Use `Chip` for toggles. `PageHeader` hides its description and Refresh on phones
+    (pull-to-refresh replaces them).
+  - `/remote` must fit the screen with no scrolling (the layout's `fitScreen`).
+- **Comments:** explain _why_ (the owner is new to app development); note the phase a feature came
+  from.
+
+## Commands
+
+```powershell
+npm run dev                 # http://localhost:5173
+npm run dev -- --host       # reachable from the phone on the LAN (firewall rule "Watchdeck dev", port 5173)
+npm run check               # svelte-check: types (must be 0 errors, 0 warnings)
+npx eslint src              # lint
+npx prettier --check --end-of-line auto src   # format check (CRLF checkouts otherwise warn)
+npm run build               # production build into build/
+# Run the build locally (ORIGIN is required, or form posts get 403):
+$env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env build
+```
+
+- **No automated test suite.** Verify with check, lint and build, then exercise the built app:
+  - Use headless Chrome over the DevTools protocol at phone size (390×844, touch on).
+  - Use a fake Kodi JSON-RPC server for playback paths.
+  - Sign in by POSTing an API key to `/welcome?/key`.
+  - Real-device checks (phone, Kodi 21.3 on CoreELEC) are done by the owner.
+- **Production cookies are Secure:** over plain HTTP on the LAN, use the dev server.
+
+## Config (`.env`, gitignored; template in `.env.example`)
+
+- `TMDB_READ_TOKEN`, `SESSION_SECRET` (32+ chars; changing it signs everyone out).
+- `MDBLIST_API_KEY` is only for test scripts.
+- **Never read or print `.env`**; scripts load it with `node --env-file=.env`.
+- Keep hosts, IPs and credentials out of code.
+
+## Workflow
+
+- Plan first for anything beyond a small change; wait for the owner's OK.
+- Work on a branch; commit small and in the imperative mood; push the branch.
+- Ask before merging to main.
+- Update `README.md` (status per phase) with user-facing changes.
+
+### Session routine (one feature per session)
+
+- **Start:** when the owner names a new feature, first read `ROADMAP.md`, check `git status` and
+  that `main` is up to date with GitHub, then propose a short plan. Once it's approved, create a
+  branch for it.
+- **Wrap up:** when the owner says "wrap up":
+  1. Make sure check, lint and build pass, and that everything is committed and pushed.
+  2. Update `README.md` and `ROADMAP.md` (done, remaining, unverified).
+  3. Save anything non-obvious to memory.
+  4. Ask before merging to main.
+  5. Finish by confirming the working tree is clean and synced, so the session can be archived.
+
+## Known open items
+
+- Stopping playback soon after it starts can show Kodi's "Playback failed" dialog. Suspected cause:
+  POV treats an early stop as a bad source. Deferred.
+- Later: install as an app (PWA), which needs HTTPS, and hosting that can still reach Kodi at home.

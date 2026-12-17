@@ -1,0 +1,466 @@
+/**
+ * Kodi remote control (Phase 8): start a film or episode in the POV add-on
+ * on a Kodi box, over Kodi's JSON-RPC web interface.
+ *
+ * Kodi side: Settings › Services › Control › "Allow remote control via HTTP",
+ * with a username and password (port 8080 by default).
+ *
+ * POV plays by TMDB id (from POV 6.12.10's own menus):
+ *   plugin://plugin.video.pov/?mode=play_media&mediatype=movie&tmdb_id=238
+ *   plugin://plugin.video.pov/?mode=play_media&mediatype=episode&tmdb_id=1396&season=1&episode=1
+ * plus optional autoplay=true|false (first good source vs POV's source list), and
+ *   plugin://plugin.video.pov/?mode=smart_play_media&tmdb_id=1396
+ * for a show's next unwatched episode, as POV works it out.
+ * POV then scrapes the debrid service and plays as usual.
+ *
+ * Each browser's Kodi boxes (with their logins) are kept in an encrypted
+ * httpOnly cookie, like the MDBList sign-in. Watchdeck has to be on the same
+ * network as Kodi to reach it.
+ */
+import { randomBytes } from 'node:crypto';
+import type { Cookies } from '@sveltejs/kit';
+import type {
+	KodiCommand,
+	KodiSummary,
+	NowPlaying,
+	PlayTarget,
+	RemoteKey,
+	Track
+} from '#lib/kodi.ts';
+import * as env from '$app/env/private';
+import { seal, unseal } from './session';
+
+export const POV_ID = 'plugin.video.pov';
+const COOKIE = 'watchdeck_kodi';
+const MAX_DEVICES = 5;
+const TIMEOUT_MS = 5_000;
+
+export type KodiDevice = {
+	id: string;
+	name: string;
+	host: string;
+	port: number;
+	username: string;
+	password: string;
+};
+
+export type KodiPrefs = {
+	/** 'pov': POV's own autoplay setting; 'auto': first good source; 'list': always show sources. */
+	sources: 'pov' | 'auto' | 'list';
+	// An "Alternative" start method (Addons.ExecuteAddon) was removed before going public:
+	// POV restarted playback about 27 s after Stop. Cookies saved earlier may still carry
+	// a `method` field; nothing reads it any more.
+};
+
+export type KodiSettings = {
+	v: 1;
+	devices: KodiDevice[];
+	defaultId: string | null;
+	prefs: KodiPrefs;
+};
+
+const EMPTY: KodiSettings = {
+	v: 1,
+	devices: [],
+	defaultId: null,
+	prefs: { sources: 'pov' }
+};
+
+// ---------------------------------------------------------------------------
+// Settings cookie
+// ---------------------------------------------------------------------------
+
+/** Id of the Kodi box Watchdeck runs on, when it runs as a Kodi add-on. */
+export const LOCAL_ID = 'local';
+
+/**
+ * The Kodi that Watchdeck runs beside (Phase 13, Kodi add-on), or null when
+ * Watchdeck runs anywhere else. It is always 127.0.0.1, and the add-on passes
+ * in Kodi's own web server port and login, so nobody has to type them.
+ */
+function localDevice(): KodiDevice | null {
+	const port = Number(env.KODI_LOCAL_PORT);
+	if (!Number.isInteger(port) || port <= 0) return null;
+	return {
+		id: LOCAL_ID,
+		name: env.KODI_LOCAL_NAME ?? 'This box',
+		host: '127.0.0.1',
+		port,
+		username: env.KODI_LOCAL_USERNAME ?? '',
+		password: env.KODI_LOCAL_PASSWORD ?? ''
+	};
+}
+
+export function readKodi(cookies: Cookies): KodiSettings {
+	const saved = unseal<KodiSettings>(cookies.get(COOKIE));
+	const settings = saved?.v === 1 ? saved : structuredClone(EMPTY);
+	const local = localDevice();
+	if (!local) return settings;
+	if (!saved) {
+		// First visit: this box is already set up and is the default.
+		settings.devices = [local];
+		settings.defaultId = LOCAL_ID;
+	} else {
+		// Saved earlier: keep its name, but take the address and login from
+		// Kodi each time, so a changed Kodi password doesn't break it.
+		settings.devices = settings.devices.map((d) =>
+			d.id === LOCAL_ID ? { ...local, name: d.name } : d
+		);
+	}
+	return settings;
+}
+
+export function writeKodi(cookies: Cookies, settings: KodiSettings): void {
+	if (!settings.devices.some((d) => d.id === settings.defaultId)) {
+		settings.defaultId = settings.devices[0]?.id ?? null;
+	}
+	cookies.set(COOKIE, seal(settings), {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		maxAge: 365 * 24 * 60 * 60
+	});
+}
+
+export function clearKodi(cookies: Cookies): void {
+	cookies.delete(COOKIE, { path: '/' });
+}
+
+/** What the Play buttons need: names only, never logins. */
+export function summarise(settings: KodiSettings): KodiSummary {
+	return {
+		devices: settings.devices.map(({ id, name }) => ({ id, name })),
+		defaultId: settings.defaultId
+	};
+}
+
+export const newDeviceId = () => randomBytes(6).toString('base64url');
+
+export { MAX_DEVICES };
+
+/** Hostname or IPv4 address only: no scheme, path or credentials. */
+export const validHost = (host: string) =>
+	/^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(host);
+
+// ---------------------------------------------------------------------------
+// JSON-RPC
+// ---------------------------------------------------------------------------
+
+/** A Kodi problem with a message that's safe and useful to show. */
+export class KodiError extends Error {
+	constructor(
+		message: string,
+		public readonly code?: number
+	) {
+		super(message);
+		this.name = 'KodiError';
+	}
+}
+
+async function rpc<T>(device: KodiDevice, method: string, params?: object): Promise<T> {
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	if (device.username || device.password) {
+		const login = Buffer.from(`${device.username}:${device.password}`).toString('base64');
+		headers.Authorization = `Basic ${login}`;
+	}
+	let res: Response;
+	try {
+		res = await fetch(`http://${device.host}:${device.port}/jsonrpc`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: params ?? {} }),
+			signal: AbortSignal.timeout(TIMEOUT_MS)
+		});
+	} catch {
+		throw new KodiError(
+			`Couldn't reach ${device.name} at ${device.host}:${device.port}. Is it on, and is “Allow remote control via HTTP” turned on in Kodi?`
+		);
+	}
+	if (res.status === 401) throw new KodiError(`${device.name} rejected the username or password.`);
+	if (!res.ok) throw new KodiError(`${device.name} answered HTTP ${res.status}.`);
+	const body = (await res.json().catch(() => null)) as {
+		result?: T;
+		error?: { code: number; message: string };
+	} | null;
+	if (!body) throw new KodiError(`${device.name} sent an answer that isn't Kodi's.`);
+	if (body.error) throw new KodiError(`Kodi: ${body.error.message}`, body.error.code);
+	return body.result as T;
+}
+
+export type KodiCheck = { kodi: string; pov: string | null; povEnabled: boolean };
+
+/** Connect, read Kodi's version, and check POV is installed. */
+export async function testDevice(device: KodiDevice): Promise<KodiCheck> {
+	const app = await rpc<{ name: string; version: { major: number; minor: number } }>(
+		device,
+		'Application.GetProperties',
+		{ properties: ['name', 'version'] }
+	);
+	const kodi = `${app.name} ${app.version.major}.${app.version.minor}`;
+	try {
+		const { addon } = await rpc<{ addon: { version: string; enabled: boolean } }>(
+			device,
+			'Addons.GetAddonDetails',
+			{ addonid: POV_ID, properties: ['version', 'enabled'] }
+		);
+		return { kodi, pov: addon.version, povEnabled: addon.enabled };
+	} catch (err) {
+		// Kodi answers "Invalid params" for an add-on that isn't installed.
+		if (err instanceof KodiError && err.code === -32602) {
+			return { kodi, pov: null, povEnabled: false };
+		}
+		throw err;
+	}
+}
+
+/** The POV query string for a film or episode. */
+export function povQuery(target: PlayTarget, sources: KodiPrefs['sources']): string {
+	// Shows: POV's smart play picks the next unwatched episode from its own (MDBList-synced) history.
+	if (target.type === 'show') {
+		return `?${new URLSearchParams({ mode: 'smart_play_media', tmdb_id: String(target.tmdbId) }).toString()}`;
+	}
+	const params: Record<string, string> =
+		target.type === 'movie'
+			? { mode: 'play_media', mediatype: 'movie', tmdb_id: String(target.tmdbId) }
+			: {
+					mode: 'play_media',
+					mediatype: 'episode',
+					tmdb_id: String(target.tmdbId),
+					season: String(target.season),
+					episode: String(target.episode)
+				};
+	if (sources !== 'pov') params.autoplay = sources === 'auto' ? 'true' : 'false';
+	return `?${new URLSearchParams(params).toString()}`;
+}
+
+/** Start playback. Kodi answers straight away; POV then finds a source on the TV. */
+export async function play(device: KodiDevice, target: PlayTarget, prefs: KodiPrefs) {
+	const query = povQuery(target, prefs.sources);
+	// Start from Kodi's video queue (playlist 1). Opened as a bare file, Kodi files a
+	// plugin:// item under its music player, and then reports no subtitles over
+	// JSON-RPC and won't switch them.
+	const VIDEO = 1;
+	await rpc(device, 'Playlist.Clear', { playlistid: VIDEO });
+	await rpc(device, 'Playlist.Add', {
+		playlistid: VIDEO,
+		item: { file: `plugin://${POV_ID}/${query}` }
+	});
+	await rpc(device, 'Player.Open', { item: { playlistid: VIDEO, position: 0 } });
+}
+
+// ---------------------------------------------------------------------------
+// Now playing and remote control (Phase 9)
+// ---------------------------------------------------------------------------
+
+type KodiTime = { hours: number; minutes: number; seconds: number };
+const seconds = (t?: KodiTime) => (t ? t.hours * 3600 + t.minutes * 60 + t.seconds : 0);
+
+type RawSubtitle = {
+	index: number;
+	language?: string;
+	name?: string;
+	isforced?: boolean;
+	isimpaired?: boolean;
+};
+type RawAudio = {
+	index: number;
+	language?: string;
+	name?: string;
+	codec?: string;
+	channels?: number;
+	isimpaired?: boolean;
+};
+
+const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
+
+/** "eng" → "English"; Kodi uses ISO 639-2 codes, which Intl mostly knows. */
+function languageName(code?: string): string {
+	if (!code) return '';
+	try {
+		const name = languageNames.of(code);
+		return name && name !== code ? name : code.toUpperCase();
+	} catch {
+		return code.toUpperCase();
+	}
+}
+
+function channelsLabel(n?: number): string {
+	if (!n) return '';
+	return n === 2 ? 'Stereo' : n === 1 ? 'Mono' : `${n - 1}.1`;
+}
+
+function subtitleLabel(s: RawSubtitle): string {
+	const base = languageName(s.language) || s.name || `Track ${s.index + 1}`;
+	// "English SDH" next to "English": keep just the extra part.
+	const name = s.name ?? '';
+	const at = name.toLowerCase().indexOf(base.toLowerCase());
+	const rest = (at >= 0 ? name.slice(0, at) + name.slice(at + base.length) : name).replace(
+		/^[\s:()–-]+|[\s:()–-]+$/g,
+		''
+	);
+	const extras = [
+		rest && !/^(sub|subs|subtitles?|track)\s*\d*$/i.test(rest) ? rest : '',
+		s.isforced ? 'Forced' : '',
+		s.isimpaired ? 'SDH' : ''
+	].filter(Boolean);
+	const unique = [...new Set(extras.map((e) => e.toUpperCase()))].map(
+		(u) => extras.find((e) => e.toUpperCase() === u) as string
+	);
+	return unique.length ? `${base} (${unique.join(', ')})` : base;
+}
+
+/** "English · 5.1", with the stream's own name (or else the codec) as small print. */
+function audioTrack(a: RawAudio): Track {
+	const base = languageName(a.language) || `Track ${a.index + 1}`;
+	const label = [base, channelsLabel(a.channels), a.isimpaired ? 'Described' : '']
+		.filter(Boolean)
+		.join(' · ');
+	const name = a.name && !/^(audio|track)\s*\d*$/i.test(a.name) ? a.name : '';
+	return { index: a.index, label, detail: name || a.codec?.toUpperCase() || undefined };
+}
+
+/** The id of the video player, or null when nothing (or only music) is playing. */
+async function videoPlayer(device: KodiDevice): Promise<number | null> {
+	const players = await rpc<{ playerid: number; type: string }[]>(
+		device,
+		'Player.GetActivePlayers'
+	);
+	return players.find((p) => p.type === 'video')?.playerid ?? null;
+}
+
+export type RawNowPlaying = Omit<NowPlaying, 'posterPath'>;
+
+export async function nowPlaying(device: KodiDevice): Promise<RawNowPlaying | null> {
+	const playerid = await videoPlayer(device);
+	if (playerid === null) return null;
+	const [{ item }, props] = await Promise.all([
+		rpc<{
+			item: {
+				type?: string;
+				label?: string;
+				title?: string;
+				showtitle?: string;
+				season?: number;
+				episode?: number;
+				uniqueid?: Record<string, string>;
+			};
+		}>(device, 'Player.GetItem', {
+			playerid,
+			properties: ['title', 'showtitle', 'season', 'episode', 'uniqueid']
+		}),
+		rpc<{
+			time: KodiTime;
+			totaltime: KodiTime;
+			speed: number;
+			subtitleenabled: boolean;
+			currentsubtitle: RawSubtitle | null;
+			subtitles: RawSubtitle[];
+			audiostreams: RawAudio[];
+			currentaudiostream: RawAudio | null;
+		}>(device, 'Player.GetProperties', {
+			playerid,
+			properties: [
+				'time',
+				'totaltime',
+				'speed',
+				'subtitleenabled',
+				'currentsubtitle',
+				'subtitles',
+				'audiostreams',
+				'currentaudiostream'
+			]
+		})
+	]);
+	const tmdb = Number(item.uniqueid?.tmdb);
+	const isEpisode =
+		item.type === 'episode' || ((item.season ?? -1) >= 0 && (item.episode ?? -1) > 0);
+	return {
+		type: isEpisode ? 'episode' : item.type === 'movie' ? 'movie' : 'other',
+		title: item.title || item.label || 'Playing',
+		showTitle: isEpisode ? item.showtitle || null : null,
+		season: isEpisode ? (item.season ?? null) : null,
+		episode: isEpisode ? (item.episode ?? null) : null,
+		tmdbId: Number.isInteger(tmdb) && tmdb > 0 ? tmdb : null,
+		time: seconds(props.time),
+		total: seconds(props.totaltime),
+		paused: props.speed === 0,
+		subtitles: (props.subtitles ?? []).map((s) => ({ index: s.index, label: subtitleLabel(s) })),
+		subtitle: props.subtitleenabled && props.currentsubtitle ? props.currentsubtitle.index : null,
+		audio: (props.audiostreams ?? []).map(audioTrack),
+		audioIndex: props.currentaudiostream?.index ?? null
+	};
+}
+
+/** Pause/resume, stop, seek, subtitles and audio on whatever video is playing. */
+export async function control(
+	device: KodiDevice,
+	cmd: Exclude<KodiCommand, { command: 'next-episode' }>
+) {
+	if (cmd.command === 'subtitle-search') {
+		await rpc(device, 'GUI.ActivateWindow', { window: 'subtitlesearch' });
+		return;
+	}
+	const playerid = await videoPlayer(device);
+	if (playerid === null) throw new KodiError(`Nothing is playing on ${device.name}.`);
+	if (cmd.command === 'subtitle-delay') {
+		// JSON-RPC has no subtitle-delay call; Kodi's own actions move it 0.1 s per press
+		// (and flash its offset slider on the TV). Sent one at a time, in order.
+		const action = cmd.steps > 0 ? 'subtitledelayplus' : 'subtitledelayminus';
+		for (let i = 0; i < Math.abs(cmd.steps); i++) {
+			await rpc(device, 'Input.ExecuteAction', { action });
+		}
+		return;
+	}
+	switch (cmd.command) {
+		case 'toggle':
+			await rpc(device, 'Player.PlayPause', { playerid, play: 'toggle' });
+			break;
+		case 'stop':
+			await rpc(device, 'Player.Stop', { playerid });
+			break;
+		case 'seek':
+			await rpc(device, 'Player.Seek', { playerid, value: { seconds: cmd.seconds } });
+			break;
+		case 'seek-to':
+			await rpc(device, 'Player.Seek', { playerid, value: { percentage: cmd.percentage } });
+			break;
+		case 'subtitle':
+			await rpc(
+				device,
+				'Player.SetSubtitle',
+				cmd.index === null
+					? { playerid, subtitle: 'off' }
+					: { playerid, subtitle: cmd.index, enable: true }
+			);
+			break;
+		case 'audio':
+			await rpc(device, 'Player.SetAudioStream', { playerid, stream: cmd.index });
+			break;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Remote (Phase 10)
+// ---------------------------------------------------------------------------
+
+const KEY_METHODS: Record<RemoteKey, string> = {
+	up: 'Input.Up',
+	down: 'Input.Down',
+	left: 'Input.Left',
+	right: 'Input.Right',
+	select: 'Input.Select',
+	back: 'Input.Back',
+	home: 'Input.Home',
+	info: 'Input.Info',
+	context: 'Input.ContextMenu',
+	osd: 'Input.ShowOSD'
+};
+
+export async function pressKey(device: KodiDevice, key: RemoteKey): Promise<void> {
+	await rpc(device, KEY_METHODS[key]);
+}
+
+/** Type into Kodi's on-screen keyboard and confirm (done: true submits it). */
+export async function sendText(device: KodiDevice, text: string): Promise<void> {
+	await rpc(device, 'Input.SendText', { text, done: true });
+}

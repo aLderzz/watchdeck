@@ -1,0 +1,51 @@
+# Kodi Media Center language file
+# Addon Name: Watchdeck
+# Addon id: service.watchdeck
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "General"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Your own TMDB token (optional)"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Leave blank to use the token built into Watchdeck. To use your own, paste the long 'API Read Access Token' from themoviedb.org > Settings > API."
+msgstr ""
+
+msgctxt "#30003"
+msgid "Port"
+msgstr ""
+
+msgctxt "#30004"
+msgid "80, the normal web port, so the address needs no :number. If something else uses it, Watchdeck moves to 8095 and says so."
+msgstr ""
+
+msgctxt "#30005"
+msgid "Address override"
+msgstr ""
+
+msgctxt "#30006"
+msgid "Leave blank: Watchdeck answers to this box's IP, its .local name, or a name from your router. Fill in a full address (e.g. http://watchdeck.lan) only to allow that one address and no other."
+msgstr ""
+
+msgctxt "#30020"
+msgid "Show the address to open"
+msgstr ""
+
+msgctxt "#30021"
+msgid "The address to open Watchdeck on your phone, over home Wi-Fi."
+msgstr ""
+
+msgctxt "#30022"
+msgid "View log"
+msgstr ""
+
+msgctxt "#30023"
+msgid "The last lines Watchdeck wrote, for when something isn't working."
+msgstr ""

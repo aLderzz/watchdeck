@@ -1,0 +1,179 @@
+# Changelog
+
+How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
+until the project went public; the README now covers installing and using it.
+
+0.3.0, the first public release (17 December 2026):
+
+- **One way to start POV:** the "Alternative" start method (`Addons.ExecuteAddon`) is gone from Settings, because POV restarted playback about 27 s after Stop with it. Play always uses Kodi's video queue, which keeps subtitles working.
+- **MIT licence** (`LICENSE`, also inside the add-on zip as `LICENSE.txt`).
+- **README** rewritten for people installing the add-on; this changelog holds the phase history.
+- **API key only:** "Sign in with MDBList" (OAuth) is gone: the button, `/auth/*`, token renewal, `MDBLIST_CLIENT_ID`/`MDBLIST_CLIENT_SECRET` and the add-on's "MDBList sign-in" settings. Everyone pastes their own MDBList API key; anyone signed in the old way is asked for their key once.
+- **Automatic updates:** a Kodi repository add-on, `repository.watchdeck`. Each release also publishes `addons.xml` and artwork to GitHub Pages, and the zips (with `.sha256` files) stay on GitHub Releases; `<path>` in `addons.xml` points Kodi at them. Install the repository once and Kodi updates Watchdeck by itself. `npm run kodi:repo` builds it (`scripts/build-kodi-repo.mjs`).
+
+New logo and Kodi screenshots (after Phase 13, v0.2.1):
+
+- **New logo:** a fanned deck of three cards with a W on each, the front one red. Used for the browser tab, the home screen icon and the Kodi add-on icon and background.
+- **Screenshots in Kodi:** the add-on's info page shows four phone screenshots (Home, Discover, Remote, Calendar), in `kodi-addon/resources/media/`.
+
+Kodi add-on (Phase 13):
+
+- **Watchdeck runs on the Kodi box itself** as a service add-on, `service.watchdeck`. Kodi starts it at boot and stops it on shutdown. On the phone (home Wi-Fi), open `http://<box name>.local`, e.g. `http://coreelec.local`, or the box's IP. A name set up on your router works too. Rename the box in CoreELEC/LibreELEC's network settings for a nicer name.
+- **Any local name works:** the add-on starts the server with `start.mjs`, which trusts the name the phone used (IP addresses, one-word names, `.local`, `.lan`, `.home`, `.internal`, `.home.arpa`) and refuses others. The "Address override" setting pins one address instead.
+- **Port 80** by default, so the address needs no `:number`; if something else uses 80, the add-on moves to 8095 and shows a notice.
+- **Home screen:** a web app manifest and icon (`static/`) give Chrome's "Add to Home screen" a proper Watchdeck icon and name.
+- **Discover warms up by itself:** a few seconds after you open any page, its shelves load into the cache in the background (`lib/server/warm.ts`), at most every 30 minutes per person.
+- **Install:** download `service.watchdeck-<version>.zip` from the repo's [Releases](https://github.com/aLderzz/watchdeck/releases), copy it to the box and use Kodi's **Add-ons › Install from zip file**. Settings and sign-ins are kept across updates.
+- **Releasing a new version:** bump `version` in `package.json`, merge, then push a matching tag (`git tag v0.2.0` then `git push origin v0.2.0`). The **Kodi add-on release** workflow builds the zip with the `TMDB_READ_TOKEN` repository secret built in and publishes the release. Kodi refuses a changed zip with the same version, so every zip needs a new version. To build locally instead: `npm run build`, then `npm run kodi:zip` (takes the token from `.env`).
+- **In Kodi:** the add-on has an icon and background, and its settings have **Show the address to open** and **View log** buttons.
+- **Settings** (in Kodi: Add-ons › My add-ons › Services › Watchdeck › Configure): your own TMDB token (optional: `npm run kodi:zip` builds in the `TMDB_READ_TOKEN` from `.env`, never committed), port (8095), address override, optional MDBList client ID and secret. Saving restarts the server.
+- **Supported boxes:** 32-bit ARM (CoreELEC Amlogic-ng) and 64-bit ARM (LibreELEC 12 on Raspberry Pi 4; untested on a real Pi). The zip carries Node 22 for both and picks one at start. Node 22 is the last Node with a 32-bit ARM build, supported until April 2027.
+- **Data:** caches, the server's log (`watchdeck.log`) and the cookie key live in Kodi's add-on data folder (`/storage/.kodi/userdata/addon_data/service.watchdeck/`), so they survive updates.
+- **This box is already set up** in Watchdeck's Settings: the add-on reads Kodi's own web server port and login (Kodi needs Settings › Services › Control › Allow remote control via HTTP turned on). Other boxes can still be added by hand.
+- Code changes: `CACHE_DIR` picks the cache folder (default `./cache`); over plain `http://` (other than localhost) cookies are no longer marked Secure, so sign-in works on the LAN.
+
+Pull to reload (after Phase 12):
+
+- **Pull down reloads the app** (fresh page and fresh app code), without spending MDBList requests: the library still comes from the 15-minute cache.
+- **New versions load by themselves** in a production build: the app checks every 5 minutes (and when you come back to the tab), and the next link you tap after a deploy loads the whole page. On the dev server, pull down instead.
+- **Resync with MDBList** is now a button in **Settings › Library**, for the rare times something changed outside Watchdeck. The Refresh links in page headers are gone.
+
+Show progress (after Phase 12):
+
+- **Started shows are told apart:** posters and show pages say **✓ Watched** (finished), **In progress**, **Caught up** (every aired episode watched, more to come), **New episode** or **New season**. A show whose next episode hasn't aired yet stays out of Continue watching and Up Next. "New" means you were caught up and the next episode aired after you last watched, within the last 3 weeks. Discover's "Hide watched" hides every show you've started.
+- **Home: New for you** lists those new episodes and seasons (with Play), above Continue watching.
+- **Calendar:** a **Premieres** chip, and premieres of shows you're caught up on get a green edge and "You're caught up".
+- **Now playing:** subtitles list and switching now work (POV is started from Kodi's video queue), subtitle **timing** (±0.1 s / ±0.5 s), and Subtitles/Audio are collapsible rows.
+
+Phase 12 (UI cleanup) done:
+
+- **Posters:** the ＋ button is gone (the ⋯ menu handles the watchlist); a small **Watchlist** tag shows instead. Suggestions and filmographies skip titles with no artwork (unless you've watched them).
+- **History** shows the show's poster for episodes (looked up on TMDB, cached for two weeks).
+- **Phones:** page descriptions are hidden; the top bar slides away while scrolling down and returns on scroll up.
+- **Film and show pages:** poster beside the title, full-width Play button, and equal tiles for Trailer, Watchlist, Mark watched / Watched again, Other date and Drop show. Ratings sit in one swipeable row of equal tiles. Where to watch lists streaming services only (no rent or buy).
+- **Filters** are tap-to-toggle chips (Discover, Calendar, person pages). Calendar controls fit on two lines; phones always get the agenda (the month grid is for wider screens).
+
+Phase 11 (phone polish) done:
+
+- **Home is a "tonight" dashboard:** Continue watching (next 3 Up Next episodes, one-tap Play on Kodi), Out today, This week and recent watchlist adds. The tab bar now starts with **Home**; Up Next moved under **More**.
+- **Quick menu on any poster:** long-press (or right-click, or the ⋯ button) for Play on Kodi (films; shows play the next unwatched episode via POV's smart play), Watch trailer, add/remove watchlist, Mark watched and Details.
+- **Snappier:** placeholder outlines while a slow page loads, a thin top loading bar, **pull down to refresh** your library, and the library is kept on disk (`cache/library.json`, gitignored, up to 24 h) so pages load instantly after a server restart and refresh in the background.
+
+Phase 10 (phone-first) done:
+
+- **Bottom tab bar on phones:** Up Next · Discover · Search · Calendar · Remote, with Watchlist, History and Settings under **More**. The Now playing bar sits just above it. Desktop keeps the header links. Search on phones has its own box on the Search page.
+- **Kodi remote** (`/remote`, also from the Now playing panel): Home, Info, Menu, Player (on-screen controls), a D-pad with OK (arrows repeat while held, short vibration on Android), Back, Play/Pause, Stop (asks first), −10 s / +30 s, and a box that types into Kodi's on-screen keyboard.
+- **Trailers play inside Watchdeck** (YouTube's no-cookie embed) full screen, landscape on phones, with an "Open in YouTube" fallback.
+- Installing as an app (PWA) is planned for later; it needs HTTPS.
+
+Phase 9 (Now playing) done:
+
+- **Now playing bar** at the bottom of every page while Kodi plays something: artwork, title and episode, progress, **pause/resume** and **stop** (asks first). Appears as "Finding a source…" straight after pressing Play.
+- **Expand** for a scrub bar, −10 s / +30 s, **subtitles** (Off, each track, "Search on TV…" opens Kodi's subtitle download), **audio tracks**, and **Next episode** (asks first; plays it through POV). With several Kodi boxes, a switcher picks which one the bar follows (the last one you pressed Play on, else the default).
+- **Updates** by polling: every 2 s while playing, every 15 s when idle, paused while the tab is hidden; the clock ticks along locally in between.
+
+Phase 8 (Play on Kodi) done:
+
+- **Play buttons** start films and episodes in the **POV** add-on on a Kodi box, which then scrapes your debrid service as usual: on film pages, "Play next: SxxExx" on show pages, a play button per aired episode in Seasons, and on every Up Next card.
+- **Settings › Kodi:** add up to 5 Kodi boxes (address, port, login) with **Test** (checks Kodi and that POV is installed), a default box, and a ▾ picker on the main button when there are several. Logins are encrypted in a cookie on that browser and cleared on sign out.
+- **Options:** use POV's own autoplay setting, always play the best source, or always show POV's source list; and a standard (`Player.Open`) or alternative (`Addons.ExecuteAddon`) way to start POV.
+- **Kodi setup:** Settings › Services › Control › "Allow remote control via HTTP", with a username and password (port 8080 by default). Watchdeck must run on the same network as Kodi.
+- POV play URL: `plugin://plugin.video.pov/?mode=play_media&mediatype=movie|episode&tmdb_id=…[&season=…&episode=…][&autoplay=true|false]`.
+
+Phase 7 (bring your own MDBList) done:
+
+- **Sign in** on `/welcome`: **Sign in with MDBList** (OAuth, once the app is registered — see Configuration) or **paste an API key**. Signed-out visitors only see the welcome page.
+- **No keys on the server:** each person's MDBList access is encrypted (AES-256-GCM with `SESSION_SECRET`) into their own httpOnly cookie. OAuth tokens renew themselves in the last 7 of their 30 days. Changing `SESSION_SECRET` signs everyone out.
+- **Separate data per person:** library, Discover and rate-limit caches are kept per MDBList account; TMDB details and the ratings cache are shared.
+- **Settings:** account, **Sign out**, and **streaming region** (guessed from the browser language, default GB) for where-to-watch, age ratings and Top 10 charts.
+- TMDB still uses the app's own token. Hosting it publicly (Docker, HTTPS, domain) is Phase 8.
+
+Phase 6 (editing) done:
+
+- **Watchlist:** a ＋ / ✓ button on every poster and on film and show pages.
+- **Films:** "Mark watched" (now, or another date / release day), "Watched again", and a list of your plays with Remove.
+- **Shows:** a Seasons section with a ✓ per episode, "✓ Season", "Watched up to here", and per-season progress. **Drop show / Resume show** takes it out of (or back into) Up Next.
+- **Up Next:** a one-tap ✓ for the next episode on each card.
+- **Liked lists:** Like / Unlike on list pages.
+- Buttons update straight away and save in the background; if MDBList refuses, they flip back and a message explains why.
+- Edits go through `POST /api/edit` on this server (JSON only, so other websites can't trigger it), which holds the API key. Each edit is 1–3 MDBList requests; only the affected cached data is refreshed.
+- MDBList applies the watched state at once but adds plays to history, Up Next and the history page 15–40 seconds later. So Up Next cards show "next one shortly" rather than reloading, the cached copies are refreshed again after 45 s and 2 min, and undoing a watch keeps removing its late-arriving play for a few minutes.
+- Episode ticks read MDBList's per-episode watched state (immediate), one request per 100 aired episodes, cached 15 minutes.
+
+Phase 5 (person pages):
+
+- `/person/[tmdbId]`: photo, bio, age and birthplace, "You've seen 12 of 34" progress, **Known for** and **Best you haven't seen** shelves, and a filmography grid with watched/watchlist marks, upcoming-release banners, Films/Shows and Acting/Directing/Writing tabs, sorting and "Hide watched".
+- Reached from cast photos and the new "Directed by" / "Created by" line on film and show pages, and from a **People** row in search results.
+- Talk shows, news, reality and documentary appearances, cameos as themselves, one-episode credits and producing are left out.
+- All TMDB (cached a day); watched marks reuse cached library data, so person pages cost no MDBList requests.
+
+Phase 4 (Discover):
+
+- `/discover` (replaces the old Lists page; `/lists` redirects here): a rotating hero banner of top picks, then:
+  - **Top picks for you**: TMDB recommendations for your 40 most recent watches (a title suggested by several of them ranks highest), boosted by how many of your liked lists it's in, your favourite genres and its rating. Each card says why ("Because you watched X & Y").
+  - **Top 10**: one shelf with buttons for Netflix, Prime Video, Disney+, Apple TV+, NOW and Paramount+ (UK, from JustWatch via MDBList) and a films/shows toggle.
+  - **Trending** and **Most watched** (this week): MDBList's official lists (from Trakt), each with a films/shows toggle. Toggles and the Top 10 service are remembered.
+  - **Most anticipated for you**: unreleased films and new shows (never new seasons; the calendar covers those), from MDBList's anticipated list and TMDB's upcoming titles for the next year. Nothing unreleased has reviews yet, so they're ranked by hype, your genres, whether your recent watches recommend them, and the track record of the director/creator and of earlier films in the series. Each card says why, e.g. "Taylor Sheridan's work averages 8.0".
+  - "Hide watched" is on by default (and remembered); "Hide watchlisted" is optional.
+- Your taste is learned from your 150 most recent films and 100 most recent shows: one TMDB request per title, kept for 14 days in `cache/tmdb-facts.json` (people in `cache/tmdb-people.json`). TMDB has no daily cap; a first-ever load takes a few seconds, later ones about a second.
+- A full Discover refresh costs about 28 MDBList requests; everything is cached for 6–12 hours, so reloads are free. MDBList calls are limited to 4 at a time, with one retry on a 502/503, and failures are cached for 2 minutes so reloads don't re-spend requests.
+
+Phase 3 (your MDBList library, read-only):
+
+- `/` (home): Up Next, a "This week" strip of upcoming episodes and releases, and recent watchlist additions.
+- `/calendar`: new episodes, premieres and digital film releases for your watchlist and the shows you watch (as set in MDBList's Preferences > Calendar). Agenda list on phones, month grid on wider screens (toggle to override); filters for episodes/films and watchlist only. Same-day binge drops are grouped ("S03E01–E08"). One MDBList request per month viewed.
+- `/up-next`: shows you're partway through, with the next episode, progress and UK streaming services.
+- `/watchlist`: poster grid with MDBList scores, Movies/Shows tabs and sorting. Posters of titles with a new episode, premiere or release in the next 30 days (or a film out in the last week) carry a blue date banner.
+- `/history`: your 100 most recent films and episodes, grouped by day.
+- `/lists/[id]`: a list by another MDBList user that you've liked.
+- "Watched" and "On your watchlist" marks on detail pages, search results and list grids.
+
+Library data is cached in memory for 15 minutes; **Settings › Resync with MDBList** fetches fresh data now. A watchlist or list (up to 1,000 titles, with every rating) costs one MDBList request, and its ratings are copied into the ratings cache so those detail pages cost nothing.
+
+Earlier phases:
+
+- `/search?q=…&type=all|movie|show`: poster grid. Search runs on TMDB, so it doesn't use MDBList's daily quota.
+- `/movie/[tmdbId]` and `/show/[tmdbId]`: backdrop, poster, facts, trailer, UK streaming providers, cast and recommendations from TMDB, plus ratings from every source (IMDb, Rotten Tomatoes, Metacritic, Letterboxd, Trakt…) via MDBList.
+- `/status`: checks both API connections and shows MDBList requests left today.
+
+MDBList's free tier allows 1,000 requests a day, so its use for ratings is limited:
+
+- Ratings are fetched only on detail pages (never search results): one request per title.
+- They're cached for 7 days (MDBList's limit for personal use) in `cache/mdblist-ratings.json`, which survives restarts. Delete the `cache/` folder to clear it.
+- Once fewer than 200 requests are left for the day (`RATINGS_RESERVE` in `src/lib/server/mdblist.ts`), ratings pause and the page shows TMDB's own rating instead, keeping the rest for watch tracking and lists.
+
+## Original plan
+
+**Architecture**
+
+```
+Browser ──► SvelteKit server ──► MDBList API (watch tracking, lists, ratings)
+            (holds API keys,  └─► TMDB API    (search, details, artwork, trailers)
+             caches responses)
+```
+
+API keys stay server-side only; the browser never sees them. Responses are cached to stay within MDBList's daily request limits.
+
+**Stack**
+
+- SvelteKit + TypeScript (UI and server code in one project)
+- Tailwind CSS
+- Cache: in-memory first, SQLite later if needed
+- Installable as a PWA
+
+**Phases (the original plan)**
+
+1. Connect: verify the API keys and show account/limits
+2. Search and detail pages: posters, backdrop, ratings from every source
+3. My lists and watchlist (read-only), calendar
+4. Discover: storefront of new and recommended titles, streaming charts
+5. Person pages: filmographies with your watched progress
+6. Editing: watchlist, mark watched, episode ticks, drop shows, like lists
+7. Bring your own MDBList: sign in with MDBList or an API key, per-user data and region
+8. Play on Kodi: start films and episodes in POV from Watchdeck
+9. Now playing: bar with pause, stop, seek, subtitles, audio, next episode
+10. Phone-first: bottom tab bar, Kodi remote, in-app trailers
+11. Phone polish: tonight home, quick menu on posters, loading outlines, pull to refresh, kept cache
+12. UI cleanup: tidier posters, title pages, filters and headers on phones
+13. Kodi add-on: run Watchdeck on the Kodi box itself, installed like any add-on
+14. Later: install as an app (PWA), which needs HTTPS

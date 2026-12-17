@@ -1,0 +1,47 @@
+# --- Secrets & local config (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# --- Node / SvelteKit ---
+node_modules/
+.svelte-kit/
+build/
+dist/
+.kodi-build/
+.output/
+.vite/
+vite.config.*.timestamp-*
+npm-debug.log*
+pnpm-debug.log*
+
+# --- Local data / cache ---
+*.db
+*.sqlite
+*.sqlite3
+cache/
+
+# --- OS ---
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# --- Editors / IDEs ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# --- Logs / temp ---
+*.log
+*.tmp
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
+__pycache__/

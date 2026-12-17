@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+@layer base {
+	html {
+		color-scheme: dark;
+		/* Our own pull-to-refresh replaces the browser's pull-to-reload. */
+		overscroll-behavior-y: contain;
+	}
+
+	body {
+		@apply bg-zinc-950 text-zinc-100 antialiased;
+	}
+}
+
+/* Top loading bar (Phase 11). */
+@keyframes loading {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(300%);
+	}
+}

@@ -1,0 +1,91 @@
+# Builds the Kodi add-on zip and publishes it as a GitHub release (Phase 13).
+#
+# Runs when a version tag is pushed, e.g. `git tag v0.2.0 && git push origin v0.2.0`.
+# The tag must match "version" in package.json, so Kodi sees a new version
+# (it refuses a changed zip with the same version number).
+#
+# Needs the repository secret TMDB_READ_TOKEN (Settings > Secrets and variables
+# > Actions), which is built into the zip as the add-on's default TMDB token.
+#
+# Going public: it also publishes the Kodi repository, so installed boxes update
+# by themselves. The zips and their .sha256 files go on the release; addons.xml,
+# artwork and the repository zip go on GitHub Pages (Settings > Pages > Source:
+# GitHub Actions). GitHub only lets main deploy to Pages at first, so also add
+# a tag rule "v*" under Settings > Environments > github-pages > Deployment
+# branches and tags. See scripts/build-kodi-repo.mjs.
+name: Kodi add-on release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # to create the release and attach the zips
+  pages: write # to publish the Kodi repository on GitHub Pages
+  id-token: write # deploy-pages proves where the site came from with this
+
+# One release at a time, so an older one can't overwrite the newer addons.xml.
+concurrency:
+  group: kodi-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 22: the same major version the add-on runs on the box.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version $version"
+            exit 1
+          fi
+
+      - name: Check the TMDB token secret is set
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+        run: |
+          if [ -z "$TMDB_READ_TOKEN" ]; then
+            echo "::error::Add the TMDB_READ_TOKEN repository secret first"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+      - name: Build the add-on zip
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+        run: npm run kodi:zip
+
+      # The repository zip, a .sha256 beside each zip, and the Pages site in dist/pages.
+      - name: Build the Kodi repository
+        run: npm run kodi:repo
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.zip.sha256 \
+            --title "Watchdeck $GITHUB_REF_NAME" \
+            --notes "Kodi add-on. Boxes with the Watchdeck repository update by themselves. To install, see the README."
+
+      # Only after the release exists: addons.xml points Kodi at its zips.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/pages
+
+      - id: pages
+        uses: actions/deploy-pages@v5
