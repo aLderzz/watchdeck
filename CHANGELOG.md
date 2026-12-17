@@ -3,6 +3,10 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.3.1 (17 December 2026):
+
+- **Fix: "Could not connect to repository"** after adding the github.io source in Kodi's file manager. Kodi remembers which files a source listed and then refuses other files in that folder, including `addons.xml.sha256`; the site's page now lists `addons.xml` and its checksum too.
+
 0.3.0, the first public release (17 December 2026):
 
 - **One way to start POV:** the "Alternative" start method (`Addons.ExecuteAddon`) is gone from Settings, because POV restarted playback about 27 s after Stop with it. Play always uses Kodi's video queue, which keeps subtitles working.

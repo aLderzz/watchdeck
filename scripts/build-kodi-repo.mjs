@@ -120,6 +120,11 @@ writeFileSync(path.join(art, 'icon.png'), icon);
 
 // The repository zip, for the one-time install. Kodi's file manager can add
 // this site as a source and list the zip from index.html's link.
+//
+// index.html must also link addons.xml and its .sha256: Kodi remembers the
+// files a source listed (its directory cache) and then refuses to open any
+// other file in that folder, so after browsing the source the repository's
+// own checksum read failed ("Could not connect to repository", v0.3.0).
 cpSync(repoZip, path.join(pages, path.basename(repoZip)));
 const repoName = path.basename(repoZip);
 writeFileSync(
@@ -135,6 +140,7 @@ writeFileSync(
 <h1>Watchdeck repository for Kodi</h1>
 <p>Install this once, then Kodi keeps Watchdeck up to date by itself.</p>
 <p><a href="${repoName}">${repoName}</a></p>
+<p>Files Kodi reads: <a href="addons.xml">addons.xml</a>, <a href="addons.xml.sha256">addons.xml.sha256</a></p>
 <ol>
 <li>In Kodi: Settings › System › Add-ons: turn on <b>Unknown sources</b>.</li>
 <li>Settings › File manager › Add source: <code>${PAGES}</code></li>
