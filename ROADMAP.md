@@ -30,11 +30,9 @@ Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each
 
 ## Remaining
 
-Going public (17 December 2026): this repo started fresh at v0.3.0; the earlier history is in a
-private archive.
-
-1. **Test an automatic update:** with v0.3.1 installed from the repository, release v0.3.2 and
-   check Kodi updates by itself.
+Going public: done 17 December 2026. This repo started fresh at v0.3.0 (earlier history is in a
+private archive); installing from the Watchdeck repository and an automatic update (0.3.1 to
+0.3.2) both work on the owner's CoreELEC box.
 
 Later:
 
@@ -54,8 +52,6 @@ Later:
   dialog.
   - Suspected cause: POV treats an early stop as a bad source.
   - Untested: whether a stop after a few minutes, or a stop in POV itself, does the same.
-- **Kodi repository:** installing Watchdeck from it works on the owner's CoreELEC box (v0.3.1,
-  17 December 2026). Still to confirm: an automatic update (v0.3.2).
 - **Not yet seen on real data:** the "New season" label. Nothing on the owner's list has aired a new
   season within the last 3 weeks.
 - **Not yet confirmed on the real phone or Kodi:**
