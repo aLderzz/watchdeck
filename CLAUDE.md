@@ -94,7 +94,12 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
   `api/kodi/control`).
 - **Kodi** (`server/kodi.ts`): JSON-RPC over HTTP with Basic auth and a 5 s timeout.
   - The server talks to Kodi; the phone never does.
-  - Standard start: `Playlist.Clear`/`Add` on playlist 1, then `Player.Open {playlistid:1}`.
+  - Start (0.9.4): on boxes with the Watchdeck add-on, `JSONRPC.NotifyAll` asks its service to run
+    `RunPlugin(<POV url>)`, as POV's own menus do. POV never resolves a queued `plugin://` item (it
+    plays the stream itself), so starting from the queue made Kodi replay it at the end.
+    `Addons.ExecuteAddon` opens a video add-on as a folder: don't use it.
+  - Fallback for other boxes: `Playlist.Clear`/`Add` on playlist 1, then `Player.Open {playlistid:1}`
+    (may time out while POV works), and the queue is emptied once the video plays.
     Opening a bare `plugin://` file puts it in the _music_ player, which loses subtitles.
   - POV URLs: `?mode=play_media&mediatype=movie|episode&tmdb_id=…[&season&episode]`; next unwatched
     episode of a show: `?mode=smart_play_media&tmdb_id=…`.
@@ -181,8 +186,8 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
 
 ## Known open items
 
-- Stopping playback soon after it starts can show Kodi's "Playback failed" dialog. Suspected cause:
-  POV treats an early stop as a bad source. Deferred.
+- Stopping playback can show Kodi's "Playback failed" dialog. Likely the queued item Kodi waited on
+  (see Kodi above); retest with 0.9.4.
 - Parked: wider Trakt access (Production approval) while under 16 users.
 - Later: full app install (PWA: Install button, offline shell), which needs HTTPS, and hosting that
   can still reach Kodi at home. The home screen guide (0.5.0) covers the shortcut meanwhile.
