@@ -18,7 +18,7 @@ import type { MediaType } from '#lib/media.ts';
 import { ApiError } from '../../errors';
 import { viewer } from '../../session';
 import { getPosterPath } from '../../tmdb';
-import type { ChartKind, TrackingProvider, WatchedTitle } from '../provider';
+import { latest, type ChartKind, type TrackingProvider, type WatchedTitle } from '../provider';
 import type { RawSettings } from './account';
 import { activeSignIn, SERVICE } from './auth';
 import { get, getAll } from './client';
@@ -128,6 +128,37 @@ export const trakt: TrackingProvider = {
 	name: SERVICE,
 	// Trakt applies edits straight away; nothing to wait for.
 	settleDelays: [],
+
+	/**
+	 * GET /sync/last_activities (0.9.0). Trakt groups the times by type;
+	 * we only need when watches, the watchlist, dropped shows and lists changed.
+	 */
+	async lastActivities() {
+		type At = Record<string, string | null | undefined> | undefined;
+		const { data } = await get<{
+			movies?: At;
+			episodes?: At;
+			shows?: At;
+			seasons?: At;
+			watchlist?: At;
+			lists?: At;
+		}>('/sync/last_activities');
+		return {
+			watched: latest(data.movies?.watched_at, data.episodes?.watched_at),
+			watchlist:
+				data.watchlist?.updated_at ??
+				latest(
+					data.movies?.watchlisted_at,
+					data.shows?.watchlisted_at,
+					data.seasons?.watchlisted_at,
+					data.episodes?.watchlisted_at
+				),
+			// Trakt's "dropped" shows are hidden from progress.
+			dropped: latest(data.shows?.dropped_at, data.shows?.hidden_at),
+			lists: data.lists?.updated_at ?? null,
+			liked: data.lists?.liked_at ?? null
+		};
+	},
 
 	// Library -------------------------------------------------------------
 

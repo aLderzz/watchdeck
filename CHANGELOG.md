@@ -3,6 +3,14 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.0, fewer MDBList requests (17 December 2026):
+
+- **Cached until something changes:** your library used to be fetched again every 15 minutes whether or not anything had changed. Now it stays cached and, at most every 5 minutes while you use the app, Watchdeck asks MDBList (or Trakt) one cheap question: what changed since last time? Only the parts that changed are fetched again: a new watch refreshes Up Next and history, a watchlist change refreshes the watchlist, and so on. Opening the app costs about 1 request instead of about 10. Changes made outside Watchdeck (POV marking an episode watched, an edit on the MDBList site) still show within 5 minutes.
+- **Date-based parts refresh on their own:** This week, the calendar and "new episode" badges change with the date, not with anything you do, so they refresh every 6 hours and when the day changes.
+- **Pull down to refresh** reloads the page and checks for changes straight away. It never refetches everything: that stays in Settings › Resync, so it can't happen by accident.
+- **When MDBList says no:** if a refresh is refused (e.g. the daily limit is used up), Watchdeck keeps showing the last good copy, with an "Out of date" line saying when it's from and why. The copies on disk serve this for up to a week, even after a restart.
+- **No wasted requests at the limit:** once MDBList says the daily limit is used up, Watchdeck stops asking until it resets at midnight UTC.
+
 0.8.1, no replay after an episode ends (17 December 2026):
 
 - **Fix:** when a film or episode started from Watchdeck finished, Kodi started it again, and stopping that showed a playlist error in the corner. Watchdeck starts POV from Kodi's video queue (for subtitles), but POV plays its stream on its own and leaves Watchdeck's item in the queue, so Kodi went back to it at the end. Watchdeck now empties the queue once POV's video is playing.

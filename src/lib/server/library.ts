@@ -4,9 +4,10 @@
  *
  * The data comes from their tracking provider (MDBList today; see
  * providers/). This file adds the caching and the logic every provider
- * shares. Most calls are one provider request, cached in memory for
- * 15 minutes; the busiest are also kept on disk so they serve straight after
- * a restart (cachedKept).
+ * shares. Most calls are one provider request, cached in memory for a day
+ * (0.9.0: the change check in freshness.ts refetches what changed sooner);
+ * the busiest are also kept on disk so they serve straight after a restart
+ * (cachedKept).
  */
 import {
 	daysFromToday,
@@ -22,14 +23,20 @@ import {
 	type UpNextItem
 } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
-import { cached, cachedKept, invalidate, MINUTE } from './cache';
+import { cached, cachedKept, DAY, invalidate, MINUTE } from './cache';
 import { provider, type Play } from './providers';
 import { userPrefix } from './session';
 import { getPosterPath } from './tmdb';
 
 export type { Play, WatchedTitle } from './providers';
 
-export const LIBRARY_TTL = 15 * MINUTE;
+/**
+ * How long library data is cached. Long, because the change check
+ * (freshness.ts, 0.9.0) refetches a part as soon as the tracker says it
+ * changed; before 0.9.0 this was 15 minutes, which spent requests on data
+ * that hadn't changed.
+ */
+export const LIBRARY_TTL = DAY;
 /** Cache-key prefix for the signed-in person's library (kept apart per account). */
 export const prefix = () => `${userPrefix()}library:`;
 
@@ -38,7 +45,7 @@ export function refreshLibrary(): void {
 	invalidate(prefix());
 }
 
-/** Liked lists refresh about once a day, so their items can be cached longer. */
+/** Discover's taste profile: rebuilt a few times a day (it's mostly TMDB work). */
 export const LIST_TTL = 6 * 60 * MINUTE;
 
 // ---------------------------------------------------------------------------
@@ -109,7 +116,7 @@ export async function getListInfo(id: number): Promise<LikedList> {
 
 /** All items of a list (up to 1,000). */
 export function getListItems(id: number) {
-	return cached(`${prefix()}list:${id}`, LIST_TTL, () => provider().listItems(id));
+	return cached(`${prefix()}list:${id}`, LIBRARY_TTL, () => provider().listItems(id));
 }
 
 // ---------------------------------------------------------------------------
@@ -185,12 +192,11 @@ export function getWatchedIds() {
 }
 
 /**
- * Every film and show you've watched, most recently watched first. Cached
- * 6 hours: it feeds Discover's recommendations, which don't need to change
- * by the minute.
+ * Every film and show you've watched, most recently watched first. Feeds
+ * Discover's recommendations. Cached until you watch something (0.9.0).
  */
 export function getWatchedTitles() {
-	return cached(`${prefix()}watched-titles`, LIST_TTL, async () => {
+	return cached(`${prefix()}watched-titles`, LIBRARY_TTL, async () => {
 		const titles = await provider().watchedTitles();
 		return titles.sort((a, b) => b.lastWatched.localeCompare(a.lastWatched));
 	});
@@ -209,7 +215,7 @@ export async function libraryStatus(type: MediaType, tmdbId: number) {
 // Per-title watch state, for editing (Phase 6)
 // ---------------------------------------------------------------------------
 
-/** Every recorded play of a film, newest first. Cached 15 minutes. */
+/** Every recorded play of a film, newest first. Cached until the change check says it changed (0.9.0). */
 export function getMoviePlays(tmdbId: number) {
 	return cached(`${prefix()}plays:movie:${tmdbId}`, LIBRARY_TTL, (): Promise<Play[]> =>
 		provider().moviePlays(tmdbId)
@@ -218,7 +224,7 @@ export function getMoviePlays(tmdbId: number) {
 
 /**
  * Which of a show's episodes you've watched, as "season:episode" keys (TMDB
- * numbering). Cached 15 minutes.
+ * numbering). Cached until the change check says it changed (0.9.0).
  */
 export function getShowProgress(
 	tmdbId: number,
@@ -229,7 +235,7 @@ export function getShowProgress(
 	);
 }
 
-/** TMDB ids of shows you've dropped (or put on hold). Cached 15 minutes. */
+/** TMDB ids of shows you've dropped (or put on hold). Cached until the change check says it changed (0.9.0). */
 export function getDroppedIds() {
 	return cached(`${prefix()}dropped`, LIBRARY_TTL, () => provider().droppedIds());
 }

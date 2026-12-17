@@ -13,7 +13,7 @@ import type { TitleRatings } from '#lib/ratings.ts';
 import { cachedOnDisk } from '../../disk-cache';
 import { ApiError } from '../../errors';
 import { region, viewer } from '../../session';
-import type { ChartKind, TrackingProvider, WatchedTitle } from '../provider';
+import { latest, type ChartKind, type TrackingProvider, type WatchedTitle } from '../provider';
 import { get, getUser, lastKnownRateLimit, SERVICE } from './client';
 import {
 	chartItems,
@@ -71,6 +71,32 @@ export const mdblist: TrackingProvider = {
 	// MDBList updates Up Next and history in the background, so a refetch
 	// straight after an edit can still be stale.
 	settleDelays: [45_000, 120_000],
+
+	/** GET /sync/last_activities (0.9.0): category-level "last changed" times. */
+	async lastActivities() {
+		type Raw = Partial<
+			Record<
+				| 'watched_at'
+				| 'season_watched_at'
+				| 'episode_watched_at'
+				| 'watchlisted_at'
+				| 'dropped_at'
+				| 'list_updated_at'
+				| 'liked_lists_updated_at',
+				string | null
+			>
+		>;
+		const { data } = await get<Raw>('/sync/last_activities', {
+			append_to_response: 'liked_lists'
+		});
+		return {
+			watched: latest(data.watched_at, data.season_watched_at, data.episode_watched_at),
+			watchlist: data.watchlisted_at ?? null,
+			dropped: data.dropped_at ?? null,
+			lists: data.list_updated_at ?? null,
+			liked: data.liked_lists_updated_at ?? null
+		};
+	},
 
 	async watchlist() {
 		const { data } = await get<unknown>('/watchlist/items', { ...LIST_PARAMS, sort: 'added' });

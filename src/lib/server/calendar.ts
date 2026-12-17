@@ -1,7 +1,8 @@
 /**
  * Calendar: new episodes, show premieres and digital film releases for the
  * watchlist and the shows you watch, from your tracking provider (see
- * providers/). One request per date range, cached 15 minutes.
+ * providers/). One request per date range, cached until your watches or
+ * watchlist change or the date moves on (0.9.0).
  */
 import type { CalendarEvent } from '#lib/calendar.ts';
 import { cachedKept } from './cache';

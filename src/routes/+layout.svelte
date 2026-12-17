@@ -5,6 +5,7 @@
 	import { navigating, page, updated } from '$app/state';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
+	import StaleNotice from '#lib/components/StaleNotice.svelte';
 	import NowPlayingBar from '#lib/components/NowPlayingBar.svelte';
 	import QuickActions from '#lib/components/QuickActions.svelte';
 	import TabBar from '#lib/components/TabBar.svelte';
@@ -172,6 +173,9 @@
 			{/if}
 			<PageSkeleton path={navigating.to.url.pathname} />
 		{:else}
+			{#if data.stale && !fitScreen}
+				<StaleNotice notice={data.stale} />
+			{/if}
 			{@render children()}
 		{/if}
 	</main>
