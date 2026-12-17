@@ -72,6 +72,7 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
+- **Trakt integration:** use Watchdeck with your Trakt account as well as MDBList.
 - **Install as an app** on your phone's home screen, with an offline shell (needs HTTPS).
 - **Fix:** stopping playback just after it starts can show Kodi's "Playback failed" message.
 - **Tested on a Raspberry Pi 4** (64-bit LibreELEC); so far only CoreELEC has been tried.
