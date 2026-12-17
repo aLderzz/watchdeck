@@ -141,12 +141,14 @@ export const isChart = (s: ShelfSource) =>
 
 const serviceName = (code: string) => SERVICES.find((s) => s.code === code)?.name ?? code;
 
-/** "Top rated Crime from the 1990s on Netflix". */
-function filterTitle(f: FilterSource): string {
+/** "Top rated Crime films from the 1990s on Netflix". */
+function filterTitle(f: FilterSource, media: ShelfMedia): string {
 	const sort = SORTS.find((s) => s.key === f.sort)?.name ?? 'Popular';
 	const genre = GENRES.find((g) => g.key === f.genre)?.name;
+	const what = media === 'movie' ? 'films' : media === 'show' ? 'shows' : '';
 	return [
-		genre ? `${sort} ${genre}` : `${sort} titles`,
+		genre ? `${sort} ${genre}` : sort,
+		what || (genre ? '' : 'titles'),
 		f.decade ? `from the ${f.decade}s` : '',
 		f.service ? `on ${serviceName(f.service)}` : ''
 	]
@@ -154,8 +156,11 @@ function filterTitle(f: FilterSource): string {
 		.join(' ');
 }
 
-/** The name a shelf gets unless you rename it. */
-export function defaultTitle(s: ShelfSource): string {
+/**
+ * The name a shelf gets unless you rename it. Filter shelves say "films" or
+ * "shows" when they show only one (chosen in the Filters tab, 0.6.0).
+ */
+export function defaultTitle(s: ShelfSource, media: ShelfMedia = 'both'): string {
 	switch (s.kind) {
 		case 'top-picks':
 			return 'Top picks for you';
@@ -173,7 +178,7 @@ export function defaultTitle(s: ShelfSource): string {
 		case 'public-list':
 			return s.name;
 		case 'filter':
-			return filterTitle(s);
+			return filterTitle(s, media);
 	}
 }
 
@@ -218,13 +223,13 @@ export function sameSource(a: ShelfSource, b: ShelfSource): boolean {
 }
 
 /** A new shelf with sensible options for its source. */
-export function newShelf(source: ShelfSource, id: string): ShelfConfig {
+export function newShelf(source: ShelfSource, id: string, media: ShelfMedia = 'both'): ShelfConfig {
 	const chart = source.kind === 'services' || source.kind === 'service';
 	return {
 		id,
 		source,
 		title: null,
-		media: 'both',
+		media,
 		// A chart is a ranking: hiding titles would leave gaps in it.
 		hideWatched: !chart,
 		hideWatchlisted: false,

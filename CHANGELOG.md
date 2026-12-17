@@ -12,7 +12,7 @@ until the project went public; the README now covers installing and using it.
 - **Find lists:** a third tab when adding a shelf. Before you type it shows Trakt's trending and popular lists, or MDBList's top lists; type to search, or paste a trakt.tv or mdblist.com list link. Adding a list as a shelf doesn't like it or save it to your account.
   - Every account can use Trakt's public lists. MDBList accounts read them with the built-in Trakt app's ID, with no Trakt sign-in.
   - MDBList's public lists are for MDBList accounts only, because MDBList always needs an API key.
-- **Filter shelves:** a Filters tab builds a shelf from any mix of genre, decade and streaming service, ordered by popular, top rated or newest (e.g. "Top rated Crime from the 1990s on Netflix"). Titles come from TMDB, so these shelves cost no MDBList or Trakt requests. TMDB has no Horror, Thriller, Romance or History genre for TV, so those shelves show films only.
+- **Filter shelves:** a Filters tab builds a shelf from any mix of genre, decade and streaming service, films, shows or both, ordered by popular, top rated or newest (e.g. "Top rated Crime films from the 1990s on Netflix"). Titles come from TMDB, so these shelves cost no MDBList or Trakt requests. TMDB has no Horror, Thriller, Romance or History genre for TV, so those shelves show films only.
 
 0.5.0 (17 December 2026):
 

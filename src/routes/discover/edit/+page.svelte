@@ -23,6 +23,7 @@
 		type ListService,
 		type PublicList,
 		type ShelfConfig,
+		type ShelfMedia,
 		type ShelfSource
 	} from '#lib/shelves.ts';
 	import { showToast } from '#lib/toast.svelte.ts';
@@ -155,9 +156,9 @@
 	// Plain random ids: crypto.randomUUID() needs HTTPS, and the LAN is plain HTTP.
 	const newId = () => Math.random().toString(36).slice(2, 10);
 
-	function add(source: ShelfSource) {
+	function add(source: ShelfSource, media: ShelfMedia = 'both') {
 		if (shelves.length >= MAX_SHELVES) return;
-		const shelf = newShelf(source, newId());
+		const shelf = newShelf(source, newId(), media);
 		shelves.push(shelf);
 		adding = false;
 		open = shelf.id;
@@ -267,8 +268,14 @@
 		service: null,
 		sort: 'popular'
 	});
+	/** Films, shows or both, chosen with the filters (still changeable in the shelf's options). */
+	let filterMedia = $state<ShelfMedia>('both');
 	/** A copy, so later changes to the filter don't change the added shelf. */
-	const addFilter = () => add({ ...$state.snapshot(filter) });
+	const addFilter = () => add({ ...$state.snapshot(filter) }, filterMedia);
+	// The same filters for films and for shows are two different shelves.
+	const filterAdded = $derived(
+		shelves.some((s) => sameSource(s.source, filter) && s.media === filterMedia)
+	);
 
 	const smallButton =
 		'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-zinc-300 ring-1 ring-zinc-700 hover:text-white disabled:opacity-30';
@@ -307,7 +314,7 @@
 					onclick={() => (open = open === shelf.id ? null : shelf.id)}
 				>
 					<span class="block truncate font-medium">
-						{shelf.title ?? defaultTitle(shelf.source)}
+						{shelf.title ?? defaultTitle(shelf.source, shelf.media)}
 					</span>
 					<span class="block truncate text-xs text-zinc-400">{sourceLabel(shelf.source)}</span>
 				</button>
@@ -355,7 +362,7 @@
 							type="text"
 							value={shelf.title ?? ''}
 							maxlength={MAX_TITLE}
-							placeholder={defaultTitle(shelf.source)}
+							placeholder={defaultTitle(shelf.source, shelf.media)}
 							oninput={(e) => change(shelf, 'title', e.currentTarget.value || null)}
 							class="mt-1.5 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm focus:border-red-500 focus:outline-none"
 						/>
@@ -529,26 +536,38 @@
 		(v) => (filter.service = v as FilterSource['service'])
 	)}
 	{@render filterRow(
+		'Show',
+		[
+			{ value: 'both', text: 'Films and shows' },
+			{ value: 'movie', text: 'Films' },
+			{ value: 'show', text: 'Shows' }
+		],
+		filterMedia,
+		(v) => (filterMedia = v as ShelfMedia)
+	)}
+	{@render filterRow(
 		'Order',
 		SORTS.map((x) => ({ value: x.key, text: x.name })),
 		filter.sort,
 		(v) => (filter.sort = v as FilterSource['sort'])
 	)}
 	{@const genre = GENRES.find((g) => g.key === filter.genre)}
-	{#if genre?.tv === null}
-		<p class="mb-3 text-xs text-zinc-400">
-			TMDB has no {genre.name} genre for TV, so this shelf shows films only.
+	{#if genre?.tv === null && filterMedia !== 'movie'}
+		<p class="mb-3 text-xs {filterMedia === 'show' ? 'text-amber-400' : 'text-zinc-400'}">
+			TMDB has no {genre.name} genre for TV, so this shelf {filterMedia === 'show'
+				? 'would be empty. Choose Films instead.'
+				: 'shows films only.'}
 		</p>
 	{/if}
 	<div class="flex items-center justify-between gap-3 border-t border-zinc-800 pt-3">
-		<p class="min-w-0 text-sm font-medium">{defaultTitle(filter)}</p>
+		<p class="min-w-0 text-sm font-medium">{defaultTitle(filter, filterMedia)}</p>
 		<button
 			type="button"
-			disabled={added(filter)}
+			disabled={filterAdded || (genre?.tv === null && filterMedia === 'show')}
 			onclick={addFilter}
 			class="shrink-0 rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-50"
 		>
-			{added(filter) ? 'Added' : 'Add'}
+			{filterAdded ? 'Added' : 'Add'}
 		</button>
 	</div>
 {/snippet}

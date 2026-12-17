@@ -140,7 +140,7 @@ export const load: PageServerLoad = async () => {
 	const view = (shelf: ShelfConfig): ShelfView => {
 		const base = {
 			id: shelf.id,
-			title: shelf.title ?? defaultTitle(shelf.source),
+			title: shelf.title ?? defaultTitle(shelf.source, shelf.media),
 			named: shelf.title !== null,
 			subtitle: '',
 			ranked: false,
