@@ -48,13 +48,19 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
   because each refresh replaces the refresh token. Never log them.
 - **Caches** (`src/lib/server/cache.ts`, `disk-cache.ts`):
   - `cached(key, ttl, fn)`: in memory. Shares in-flight requests, remembers errors for 2 min.
-  - `cachedKept(key, ttl, fn)`: also kept in `cache/library.json` for 24 h, so it serves straight
-    after a restart and refreshes in the background. Values must be plain JSON.
+  - `cachedKept(key, ttl, fn)`: also kept in `cache/library.json` (up to 7 days as a fallback), so it
+    serves straight after a restart. Values must be plain JSON.
     **Bump the key version (e.g. `upnext:v2`) when the stored shape changes.**
   - `cachedOnDisk(store, key, ttl, fn)`: JSON stores `cache/mdblist-ratings.json` (7 d) and
     `cache/tmdb-facts.json` (14 d), plus `tmdb-people.json`.
-  - Per-user keys use `userPrefix()` (`u<uid>:` for MDBList, `t<uid>:` for Trakt). Library data uses a 15-minute TTL. `refreshLibrary()` /
-    `invalidate(prefix)` clear it.
+  - Per-user keys use `userPrefix()` (`u<uid>:` for MDBList, `t<uid>:` for Trakt). Library data is cached
+    for a day (0.9.0); the **change check** (`freshness.ts`) refetches it sooner: on page loads, at most
+    every 5 min, one `lastActivities()` request says which parts changed, and date-based parts (Up Next,
+    upcoming, calendar) refresh every 6 h and at the day change. Map new library keys in its `AFFECTS`.
+  - `invalidate(prefix)` marks entries for refetching but keeps the old answer: if the refetch fails
+    (e.g. a 429), `cached` serves the last good answer and `staleNotice()` drives the layout's
+    "Out of date" line. `forget(prefix)` drops everything (sign-out). The MDBList client stops sending
+    requests while the daily limit is used up.
 
 ## Architecture conventions
 
@@ -103,7 +109,8 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
   - Respect `env(safe-area-inset-bottom)`.
   - Use SVG icons, not emoji (emoji render inconsistently, e.g. blue on Windows).
   - Use `Chip` for toggles. `PageHeader` hides its description and Refresh on phones
-    (pull-to-refresh replaces them).
+    (pull-to-refresh replaces them). Pull-to-refresh runs the change check and reloads; it must never
+    force a full resync (that's Settings only, so it can't happen by accident).
   - `/remote` must fit the screen with no scrolling (the layout's `fitScreen`).
 - **Comments:** explain _why_ (the owner is new to app development); note the phase a feature came
   from.

@@ -157,7 +157,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export type ListShelf = { list: LikedList; items: LibraryItem[] };
 
-/** Each liked list with its items (cached 6 hours per list). */
+/** Each liked list with its items (cached until the list changes, 0.9.0). */
 export async function getListShelves(): Promise<ListShelf[]> {
 	const lists = await getLikedLists();
 	return Promise.all(lists.map(async (list) => ({ list, items: await getListItems(list.id) })));

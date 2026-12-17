@@ -12,6 +12,7 @@ import {
 	SESSION_COOKIE
 } from '#lib/server/session.ts';
 import { getSignIn } from '#lib/server/providers/trakt/signins.ts';
+import { checkForChanges } from '#lib/server/freshness.ts';
 import { warmDiscover } from '#lib/server/warm.ts';
 
 /** Pages a signed-out visitor may open (/welcome/trakt: Trakt sign-in checks). */
@@ -61,6 +62,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const { uid, name, cred } = session;
 	const viewer = { uid, name, cred, region };
 	// Page loads only (not the API calls the Now playing bar polls).
-	if (event.request.method === 'GET' && !path.startsWith('/api/')) warmDiscover(viewer);
-	return runAs(viewer, () => resolve(event));
+	const pageLoad = event.request.method === 'GET' && !path.startsWith('/api/');
+	if (pageLoad) warmDiscover(viewer);
+	return runAs(viewer, async () => {
+		// The change check (0.9.0): before a page loads, refetch whatever changed
+		// in your library (one tracker request at most every 5 minutes).
+		if (pageLoad) await checkForChanges();
+		return resolve(event);
+	});
 };

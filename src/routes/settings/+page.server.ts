@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { invalidate } from '#lib/server/cache.ts';
+import { forget, invalidate } from '#lib/server/cache.ts';
 import { check } from '#lib/server/errors.ts';
 import {
 	clearKodi,
@@ -176,7 +176,8 @@ export const actions: Actions = {
 		// Trakt integration: cancel the saved Trakt sign-in too, with Trakt and on the box.
 		const { cred } = viewer();
 		if (cred.kind === 'trakt') await endSignIn(cred.sid);
-		invalidate(userPrefix());
+		// Forget this account's cached data entirely, fallbacks included.
+		forget(userPrefix());
 		clearSession(cookies);
 		// Kodi logins belong to whoever was signed in on this browser.
 		clearKodi(cookies);

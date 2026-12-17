@@ -5,9 +5,10 @@
 	 * Pull down at the top of a page to reload the app (Phase 11; since the
 	 * pull-to-reload phase it reloads the page instead of resyncing MDBList).
 	 * A full reload picks up new app code as well as fresh pages, which a data
-	 * refresh alone can't. It makes no MDBList requests of its own: the library
-	 * stays cached for 15 minutes, and Settings › Resync with MDBList forces a
-	 * fresh copy when needed. Touch screens only; the browser's own
+	 * refresh alone can't. Since 0.9.0 it also runs the change check first
+	 * (one tracker request), so anything that changed in your library shows
+	 * straight away; it never refetches everything (that's Settings › Resync,
+	 * so it can't happen by accident). Touch screens only; the browser's own
 	 * pull-to-reload is turned off in layout.css so the two don't clash.
 	 */
 
@@ -46,8 +47,16 @@
 		if (!go) return;
 		refreshing = true;
 		navigator.vibrate?.(10);
-		// The spinner stays until the new page replaces this one.
-		location.reload();
+		// Ask what changed (at most 4 s, so a slow tracker can't hold the reload up),
+		// then reload. The spinner stays until the new page replaces this one.
+		void fetch('/api/library/check', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: '{}',
+			signal: AbortSignal.timeout(4_000)
+		})
+			.catch(() => {})
+			.finally(() => location.reload());
 	}
 </script>
 

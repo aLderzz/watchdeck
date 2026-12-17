@@ -45,6 +45,30 @@ export type StatusRow = {
 
 export type AccountStatus = { rows: StatusRow[] };
 
+/**
+ * When each part of your account last changed, as the service reports it
+ * (ISO times; null if it never has or the service doesn't say). One cheap
+ * request tells the change check (freshness.ts, 0.9.0) which caches to
+ * refetch, instead of refetching everything on a timer.
+ */
+export type Activities = {
+	/** Films or episodes watched or unwatched. */
+	watched: string | null;
+	watchlist: string | null;
+	dropped: string | null;
+	/** Your own lists, or lists shared with you. */
+	lists: string | null;
+	/** Lists you've liked or unliked, or whose items changed. */
+	liked: string | null;
+};
+
+/** The latest of some ISO times (ignoring missing ones), or null. */
+export function latest(...times: (string | null | undefined)[]): string | null {
+	let best: string | null = null;
+	for (const t of times) if (t && (!best || Date.parse(t) > Date.parse(best))) best = t;
+	return best;
+}
+
 export interface TrackingProvider {
 	/** Shown to people, e.g. in error messages and on /status. */
 	readonly name: string;
@@ -55,6 +79,9 @@ export interface TrackingProvider {
 	 * of these delays (ms), so a refetch that was too early gets corrected.
 	 */
 	readonly settleDelays: readonly number[];
+
+	/** When each part of the account last changed (one request). */
+	lastActivities(): Promise<Activities>;
 
 	// Library -------------------------------------------------------------
 

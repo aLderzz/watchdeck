@@ -69,6 +69,58 @@ function remember(rateLimit: RateLimit): void {
 	if (rateLimit.remaining !== null) lastKnownByUser.set(viewer().uid, rateLimit);
 }
 
+/**
+ * While the daily limit is used up (or after a 5-minute-limit 429), don't send
+ * requests MDBList will only refuse: each refused one still counts as a
+ * try, and the pages fall back to the last good data anyway (0.9.0).
+ */
+const pausedUntil = new Map<number, { until: number; message: string }>();
+const DAILY_MESSAGE = 'MDBList’s daily request limit is used up. It resets at midnight UTC.';
+
+function checkPaused(): void {
+	const uid = viewer().uid;
+	const now = Date.now();
+	const pause = pausedUntil.get(uid);
+	if (pause && pause.until > now) {
+		throw new ApiError(SERVICE, 'rate_limited', pause.message, 429);
+	}
+	// A success that left 0 requests: the next one would be refused.
+	const last = lastKnownByUser.get(uid);
+	const resets = last?.resetsAt ? Date.parse(last.resetsAt) : 0;
+	if (
+		last?.remaining !== null &&
+		last?.remaining !== undefined &&
+		last.remaining <= 0 &&
+		resets > now
+	) {
+		throw new ApiError(SERVICE, 'rate_limited', DAILY_MESSAGE, 429);
+	}
+}
+
+/** The next 00:00 UTC, when MDBList's daily counter resets. */
+function nextUtcMidnight(): number {
+	const d = new Date();
+	return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+}
+
+/** After a 429: pause until the daily reset, or for Retry-After seconds (5-minute limit). */
+async function rememberRefusal(res: Response): Promise<ApiError> {
+	const body = (await res.json().catch(() => null)) as { error?: string } | null;
+	const daily = /daily/i.test(body?.error ?? '');
+	const reset = toNumber(res.headers.get('x-ratelimit-reset'));
+	const retry = toNumber(res.headers.get('retry-after'));
+	const until = daily
+		? reset !== null
+			? reset * 1000
+			: nextUtcMidnight()
+		: Date.now() + (retry ?? 60) * 1000;
+	const message = daily
+		? DAILY_MESSAGE
+		: 'MDBList asked us to slow down. Try again in a few minutes.';
+	pausedUntil.set(viewer().uid, { until, message });
+	return new ApiError(SERVICE, 'rate_limited', message, 429);
+}
+
 /** The last rate-limit counters seen for the current viewer, if any. */
 export function lastKnownRateLimit(): RateLimit | undefined {
 	return lastKnownByUser.get(viewer().uid);
@@ -99,12 +151,14 @@ export async function get<T>(
 					body: JSON.stringify(body)
 				};
 
+	checkPaused();
 	let res = await limited(() => safeFetch(SERVICE, url, init));
 	// MDBList sometimes answers 502/503 when busy: wait a moment and try once more.
 	if (res.status === 502 || res.status === 503) {
 		await new Promise((r) => setTimeout(r, 750));
 		res = await limited(() => safeFetch(SERVICE, url, init));
 	}
+	if (res.status === 429) throw await rememberRefusal(res);
 	if (!res.ok) throw errorFromStatus(SERVICE, res.status);
 
 	const rateLimit = readRateLimit(res.headers);
@@ -127,6 +181,7 @@ export async function send<T = unknown>(
 		Accept: 'application/json',
 		'Content-Type': 'application/json'
 	});
+	checkPaused();
 	const res = await limited(() =>
 		safeFetch(SERVICE, url, {
 			method,
@@ -134,6 +189,7 @@ export async function send<T = unknown>(
 			body: body === undefined ? undefined : JSON.stringify(body)
 		})
 	);
+	if (res.status === 429) throw await rememberRefusal(res);
 	if (!res.ok) throw errorFromStatus(SERVICE, res.status);
 	remember(readRateLimit(res.headers));
 	const text = await res.text();

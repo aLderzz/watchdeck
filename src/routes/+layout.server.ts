@@ -1,10 +1,14 @@
+import { staleNotice } from '#lib/server/cache.ts';
 import { check } from '#lib/server/errors.ts';
 import { readKodi, summarise } from '#lib/server/kodi.ts';
-import { getShowStates } from '#lib/server/library.ts';
+import { getShowStates, prefix } from '#lib/server/library.ts';
 import { readHideSpoilers } from '#lib/server/session.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ locals, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals, cookies, url }) => {
+	// Reading the path makes this rerun on every navigation, so the out-of-date
+	// line below stays current (0.9.0). Show states come from the cache.
+	void url.pathname;
 	// In progress / new season / new episode for started shows, for poster tags (Phase 12).
 	const states = locals.user ? await check(getShowStates) : null;
 	return {
@@ -13,6 +17,9 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 		kodi: locals.user ? summarise(readKodi(cookies)) : null,
 		showStates: states?.ok ? states.data : {},
 		// Blur stills and synopses of episodes you haven't watched (Settings, 0.7.0).
-		hideSpoilers: readHideSpoilers(cookies)
+		hideSpoilers: readHideSpoilers(cookies),
+		// Set while some of the page comes from an older copy because the tracker
+		// refused (e.g. MDBList's daily limit is used up): when it's from, and why (0.9.0).
+		stale: locals.user ? staleNotice(prefix()) : null
 	};
 };

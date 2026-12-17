@@ -1,16 +1,24 @@
 /**
  * Minimal in-memory cache with per-entry expiry.
  *
- * Keeps us inside MDBList's daily request limit. It is lost on restart, which
- * is fine for now; swap for SQLite later if needed. Errors are remembered
+ * Keeps us inside MDBList's daily request limit. Errors are remembered
  * briefly too, so reloading a page doesn't hammer a failing API (and spend
- * requests); Refresh buttons clear them.
+ * requests).
+ *
+ * Last good answer (0.9.0): when a refresh fails (e.g. MDBList's daily limit
+ * is used up), the previous answer keeps being served instead of an error,
+ * and the page says it's out of date (see `staleNotice`). Expiring an entry
+ * (`invalidate`) only marks it for refetching; the old answer stays as that
+ * fallback until a new one arrives.
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CACHE_DIR } from './disk-cache';
 
-type Entry = { value: unknown; expires: number; failed?: boolean };
+/** A successful answer and when it was fetched. */
+type Good = { value: unknown; savedAt: number };
+/** `good` is the last success (if any); `error` is set while the latest try failed. */
+type Entry = { expires: number; good?: Good; error?: unknown };
 
 const store = new Map<string, Entry>();
 const inFlight = new Map<string, Promise<unknown>>();
@@ -19,10 +27,21 @@ const inFlight = new Map<string, Promise<unknown>>();
 const ERROR_TTL = 2 * 60_000;
 
 export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+	return load(key, ttlMs, fn);
+}
+
+async function load<T>(
+	key: string,
+	ttlMs: number,
+	fn: () => Promise<T>,
+	/** An older answer to fall back on if this fetch fails (a kept copy from disk). */
+	fallback?: Good
+): Promise<T> {
 	const hit = store.get(key);
 	if (hit && hit.expires > Date.now()) {
-		if (hit.failed) throw hit.value;
-		return hit.value as T;
+		if (hit.error === undefined) return hit.good!.value as T;
+		if (hit.good) return serveStale(key, hit.good, hit.error) as T;
+		throw hit.error as Error;
 	}
 
 	// If the same key is already being fetched, share that request instead of sending another.
@@ -31,11 +50,14 @@ export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>
 
 	const promise = fn()
 		.then((value) => {
-			store.set(key, { value, expires: Date.now() + ttlMs });
+			store.set(key, { expires: Date.now() + ttlMs, good: { value, savedAt: Date.now() } });
+			clearStale(key);
 			return value;
 		})
 		.catch((err: unknown) => {
-			store.set(key, { value: err, expires: Date.now() + ERROR_TTL, failed: true });
+			const good = store.get(key)?.good ?? fallback;
+			store.set(key, { expires: Date.now() + ERROR_TTL, good, error: err });
+			if (good) return serveStale(key, good, err) as T;
 			throw err;
 		})
 		.finally(() => inFlight.delete(key));
@@ -48,10 +70,64 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-/** Drop every entry whose key starts with `prefix` (used by Refresh buttons and edits). */
+/**
+ * Mark every entry whose key starts with `prefix` for refetching (edits,
+ * changes seen by the change check, Settings › Resync). The old answers stay
+ * as a fallback in case the refetch fails.
+ */
 export function invalidate(prefix: string): void {
+	for (const [key, entry] of store) {
+		if (!key.startsWith(prefix)) continue;
+		if (entry.good) entry.expires = 0;
+		else store.delete(key);
+	}
+	void outdateKept(prefix);
+}
+
+/** Drop every entry whose key starts with `prefix` for good, fallbacks too (signing out). */
+export function forget(prefix: string): void {
 	for (const key of store.keys()) if (key.startsWith(prefix)) store.delete(key);
+	for (const key of staleKeys.keys()) if (key.startsWith(prefix)) staleKeys.delete(key);
 	void forgetKept(prefix);
+}
+
+// ---------------------------------------------------------------------------
+// "Out of date" notice (0.9.0)
+// ---------------------------------------------------------------------------
+
+/** Keys served from an old answer recently: when that answer is from, and why. */
+const staleKeys = new Map<string, { savedAt: number; servedAt: number; message: string }>();
+/** Only answers served stale this recently count toward the notice. */
+const NOTICE_WINDOW = 10 * MINUTE;
+
+function serveStale(key: string, good: Good, err: unknown): unknown {
+	const message = err instanceof Error ? err.message : 'The service did not answer.';
+	staleKeys.set(key, { savedAt: good.savedAt, servedAt: Date.now(), message });
+	return good.value;
+}
+
+function clearStale(key: string) {
+	staleKeys.delete(key);
+}
+
+export type StaleNotice = { since: string; message: string };
+
+/**
+ * If any data for keys starting with `prefix` was served from an old answer
+ * in the last few minutes: the oldest such answer's time, and why. The layout
+ * shows it as an "out of date" line.
+ */
+export function staleNotice(prefix: string): StaleNotice | null {
+	const now = Date.now();
+	let oldest: { savedAt: number; message: string } | null = null;
+	for (const [key, note] of staleKeys) {
+		if (now - note.servedAt > NOTICE_WINDOW) {
+			staleKeys.delete(key);
+			continue;
+		}
+		if (key.startsWith(prefix) && (!oldest || note.savedAt < oldest.savedAt)) oldest = note;
+	}
+	return oldest ? { since: new Date(oldest.savedAt).toISOString(), message: oldest.message } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -59,18 +135,20 @@ export function invalidate(prefix: string): void {
 // ---------------------------------------------------------------------------
 
 /**
- * After a restart the in-memory cache is empty, so the first page load would
- * wait for MDBList. For a few key lists (Up Next, watchlist, history,
- * calendar) we also keep the last answer in cache/library.json: right after a
- * restart that copy is shown at once while a fresh one loads in the
- * background. Copies older than a day are ignored, and Refresh or any edit
- * deletes them, so a stale copy never outlives a change you made.
+ * After a restart the in-memory cache is empty. For a few key lists (Up Next,
+ * watchlist, history, calendar) we also keep the last answer in
+ * cache/library.json, so they serve straight after a restart.
+ *
+ * Since 0.9.0 a copy younger than its TTL is simply used (the change check in
+ * freshness.ts says when something changed), and an older or outdated copy is
+ * still the fallback if the refetch fails, for up to a week.
  *
  * Values must be plain JSON (no Map or Set).
  */
 const KEPT_FILE = path.join(CACHE_DIR, 'library.json');
-const KEPT_MAX_AGE = 24 * 60 * 60_000;
-type Kept = { value: unknown; savedAt: number };
+const KEPT_MAX_AGE = 7 * DAY;
+/** `outdated`: something changed since (an edit, Resync): refetch, but keep as the fallback. */
+type Kept = { value: unknown; savedAt: number; outdated?: boolean };
 let kept: Map<string, Kept> | null = null;
 let keptLoading: Promise<Map<string, Kept>> | null = null;
 let keptTimer: ReturnType<typeof setTimeout> | null = null;
@@ -99,6 +177,18 @@ function saveKeptSoon() {
 	}, 2_000);
 }
 
+async function outdateKept(prefix: string) {
+	const map = await loadKept();
+	let changed = false;
+	for (const [key, entry] of map) {
+		if (key.startsWith(prefix) && !entry.outdated) {
+			entry.outdated = true;
+			changed = true;
+		}
+	}
+	if (changed) saveKeptSoon();
+}
+
 async function forgetKept(prefix: string) {
 	const map = await loadKept();
 	let changed = false;
@@ -111,21 +201,30 @@ async function forgetKept(prefix: string) {
 	if (changed) saveKeptSoon();
 }
 
+/** Read a small value saved with `keep` (e.g. the change check's last answer). */
+export async function readKept<T>(key: string): Promise<T | undefined> {
+	return (await loadKept()).get(key)?.value as T | undefined;
+}
+
+/** Save a small plain-JSON value in cache/library.json (kept for up to a week). */
+export async function keep(key: string, value: unknown): Promise<void> {
+	(await loadKept()).set(key, { value, savedAt: Date.now() });
+	saveKeptSoon();
+}
+
 /** Like `cached`, plus a kept copy on disk that is served straight after a restart. */
 export async function cachedKept<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
 	const fetchAndKeep = async () => {
 		const value = await fn();
-		(await loadKept()).set(key, { value, savedAt: Date.now() });
-		saveKeptSoon();
+		await keep(key, value);
 		return value;
 	};
-	if (!store.has(key)) {
-		const copy = (await loadKept()).get(key);
-		if (copy && Date.now() - copy.savedAt < KEPT_MAX_AGE) {
-			// Fill in the background; errors are cached briefly as usual.
-			cached(key, ttlMs, fetchAndKeep).catch(() => {});
-			return copy.value as T;
-		}
+	if (store.has(key)) return load(key, ttlMs, fetchAndKeep);
+	const copy = (await loadKept()).get(key);
+	if (copy && !copy.outdated && Date.now() - copy.savedAt < ttlMs) {
+		// Still current: use it as if it had been fetched at savedAt.
+		store.set(key, { expires: copy.savedAt + ttlMs, good: copy });
+		return copy.value as T;
 	}
-	return cached(key, ttlMs, fetchAndKeep);
+	return load(key, ttlMs, fetchAndKeep, copy);
 }
