@@ -5,7 +5,9 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import type { LikedList } from '#lib/library.ts';
 	import {
+		DECADES,
 		defaultTitle,
+		GENRES,
 		isChart,
 		LIMITS,
 		LIST_SERVICE_NAMES,
@@ -14,7 +16,9 @@
 		newShelf,
 		sameSource,
 		SERVICES,
+		SORTS,
 		sourceLabel,
+		type FilterSource,
 		type Layout,
 		type ListService,
 		type PublicList,
@@ -40,7 +44,7 @@
 	/** The shelf whose options are open. */
 	let open = $state<string | null>(null);
 	let adding = $state(false);
-	let addTab = $state<'built-in' | 'lists' | 'find'>('built-in');
+	let addTab = $state<'built-in' | 'lists' | 'find' | 'filters'>('built-in');
 	let status = $state<'saved' | 'saving' | 'idle'>('idle');
 	let confirmReset = $state(false);
 
@@ -252,6 +256,20 @@
 			.filter(Boolean)
 			.join(' · ');
 
+	// ---------------------------------------------------------------------------
+	// Filters: build a shelf from a genre, decade and service (TMDB).
+	// ---------------------------------------------------------------------------
+
+	let filter = $state<FilterSource>({
+		kind: 'filter',
+		genre: null,
+		decade: null,
+		service: null,
+		sort: 'popular'
+	});
+	/** A copy, so later changes to the filter don't change the added shelf. */
+	const addFilter = () => add({ ...$state.snapshot(filter) });
+
 	const smallButton =
 		'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-zinc-300 ring-1 ring-zinc-700 hover:text-white disabled:opacity-30';
 	const label = 'mb-1.5 text-xs font-semibold tracking-wide text-zinc-400 uppercase';
@@ -413,8 +431,8 @@
 		</button>
 	{:else}
 		<section class="mb-6 rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800">
-			<div class="mb-3 flex items-center justify-between gap-2">
-				<div class="flex gap-2">
+			<div class="mb-3 flex items-start justify-between gap-2">
+				<div class="flex flex-wrap gap-2">
 					<Chip pressed={addTab === 'built-in'} onclick={() => (addTab = 'built-in')}>
 						Built-in
 					</Chip>
@@ -422,6 +440,7 @@
 					{#if data.listServices.length}
 						<Chip pressed={addTab === 'find'} onclick={openFind}>Find lists</Chip>
 					{/if}
+					<Chip pressed={addTab === 'filters'} onclick={() => (addTab = 'filters')}>Filters</Chip>
 				</div>
 				<button
 					type="button"
@@ -440,6 +459,8 @@
 				</ul>
 			{:else if addTab === 'find'}
 				{@render findLists()}
+			{:else if addTab === 'filters'}
+				{@render filters()}
 			{:else}
 				{@render listGroup('Your lists', data.ownLists, "You haven't made any lists yet.")}
 				{@render listGroup('Lists you like', data.likedLists, "You haven't liked any lists yet.")}
@@ -485,6 +506,65 @@
 			<span class="shrink-0 text-xs text-zinc-400">{done ? 'Added' : 'Add'}</span>
 		</button>
 	</li>
+{/snippet}
+
+{#snippet filters()}
+	<p class="mb-3 text-sm text-zinc-400">Pick any mix. Titles come from TMDB.</p>
+	{@render filterRow(
+		'Genre',
+		[{ value: null, text: 'Any' }, ...GENRES.map((g) => ({ value: g.key, text: g.name }))],
+		filter.genre,
+		(v) => (filter.genre = v as FilterSource['genre'])
+	)}
+	{@render filterRow(
+		'Decade',
+		[{ value: null, text: 'Any' }, ...DECADES.map((d) => ({ value: d, text: `${d}s` }))],
+		filter.decade,
+		(v) => (filter.decade = v as FilterSource['decade'])
+	)}
+	{@render filterRow(
+		'On',
+		[{ value: null, text: 'Anywhere' }, ...SERVICES.map((x) => ({ value: x.code, text: x.name }))],
+		filter.service,
+		(v) => (filter.service = v as FilterSource['service'])
+	)}
+	{@render filterRow(
+		'Order',
+		SORTS.map((x) => ({ value: x.key, text: x.name })),
+		filter.sort,
+		(v) => (filter.sort = v as FilterSource['sort'])
+	)}
+	{@const genre = GENRES.find((g) => g.key === filter.genre)}
+	{#if genre?.tv === null}
+		<p class="mb-3 text-xs text-zinc-400">
+			TMDB has no {genre.name} genre for TV, so this shelf shows films only.
+		</p>
+	{/if}
+	<div class="flex items-center justify-between gap-3 border-t border-zinc-800 pt-3">
+		<p class="min-w-0 text-sm font-medium">{defaultTitle(filter)}</p>
+		<button
+			type="button"
+			disabled={added(filter)}
+			onclick={addFilter}
+			class="shrink-0 rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-50"
+		>
+			{added(filter) ? 'Added' : 'Add'}
+		</button>
+	</div>
+{/snippet}
+
+{#snippet filterRow(
+	heading: string,
+	choices: { value: string | number | null; text: string }[],
+	current: string | number | null,
+	choose: (value: string | number | null) => void
+)}
+	<p class={label}>{heading}</p>
+	<div class="mb-3 flex flex-wrap gap-2">
+		{#each choices as c (c.value ?? 'any')}
+			<Chip pressed={current === c.value} onclick={() => choose(c.value)}>{c.text}</Chip>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet findLists()}

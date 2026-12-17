@@ -3,6 +3,7 @@ import {
 	anticipatedForYou,
 	getListShelves,
 	getMostWatched,
+	getFilterShelf,
 	getServiceCharts,
 	getTaste,
 	getTrending,
@@ -15,7 +16,12 @@ import { getLayout } from '#lib/server/layouts.ts';
 import { getListItems, getWatchedIds, getWatchlist } from '#lib/server/library.ts';
 import { publicListItems } from '#lib/server/public-lists.ts';
 import { LIST_SERVICE_NAMES } from '#lib/shelves.ts';
-import { defaultTitle, type ShelfConfig, type ShelfMedia } from '#lib/shelves.ts';
+import {
+	defaultTitle,
+	type FilterSource,
+	type ShelfConfig,
+	type ShelfMedia
+} from '#lib/shelves.ts';
 import type { PageServerLoad } from './$types';
 
 const k = (i: LibraryItem) => `${i.type}-${i.tmdbId}`;
@@ -114,6 +120,21 @@ export const load: PageServerLoad = async () => {
 		heroItems(picks.map((i) => ({ ...i, note: 'Top pick for you' })))
 	]);
 	const listItems = new Map(lists);
+	// Filter shelves cost only TMDB calls (no daily cap), one set per shelf.
+	const filtered = new Map(
+		await Promise.all(
+			shelves.flatMap((s) =>
+				s.source.kind === 'filter'
+					? [
+							(async () => {
+								const f = s.source as FilterSource;
+								return [s.id, await check(() => getFilterShelf(f, s.media))] as const;
+							})()
+						]
+					: []
+			)
+		)
+	);
 	const publicItems = new Map(publicLists);
 
 	const view = (shelf: ShelfConfig): ShelfView => {
@@ -185,6 +206,8 @@ export const load: PageServerLoad = async () => {
 			}
 			case 'list':
 				return items(listItems.get(s.id), s.owner ? `List by ${s.owner}` : '');
+			case 'filter':
+				return items(filtered.get(shelf.id), 'From TMDB');
 			case 'public-list':
 				return items(
 					publicItems.get(`${s.service}:${s.id}`),

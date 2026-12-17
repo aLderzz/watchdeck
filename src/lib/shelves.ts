@@ -44,6 +44,53 @@ export type PublicList = {
 	description: string;
 };
 
+/**
+ * Genres for filter shelves (0.6.0 step 3). TMDB numbers film and TV genres
+ * differently, and TV has fewer (no Horror or Thriller, and "Sci-Fi &
+ * Fantasy" is one genre), so each has both ids; null means TV has no match
+ * and the shelf shows films only.
+ */
+export const GENRES = [
+	{ key: 'action', name: 'Action', movie: 28, tv: 10759 },
+	{ key: 'adventure', name: 'Adventure', movie: 12, tv: 10759 },
+	{ key: 'animation', name: 'Animation', movie: 16, tv: 16 },
+	{ key: 'comedy', name: 'Comedy', movie: 35, tv: 35 },
+	{ key: 'crime', name: 'Crime', movie: 80, tv: 80 },
+	{ key: 'documentary', name: 'Documentary', movie: 99, tv: 99 },
+	{ key: 'drama', name: 'Drama', movie: 18, tv: 18 },
+	{ key: 'family', name: 'Family', movie: 10751, tv: 10751 },
+	{ key: 'fantasy', name: 'Fantasy', movie: 14, tv: 10765 },
+	{ key: 'history', name: 'History', movie: 36, tv: null },
+	{ key: 'horror', name: 'Horror', movie: 27, tv: null },
+	{ key: 'mystery', name: 'Mystery', movie: 9648, tv: 9648 },
+	{ key: 'romance', name: 'Romance', movie: 10749, tv: null },
+	{ key: 'sci-fi', name: 'Sci-fi', movie: 878, tv: 10765 },
+	{ key: 'thriller', name: 'Thriller', movie: 53, tv: null },
+	{ key: 'war', name: 'War', movie: 10752, tv: 10768 },
+	{ key: 'western', name: 'Western', movie: 37, tv: 37 }
+] as const;
+export type GenreKey = (typeof GENRES)[number]['key'];
+
+/** Decades for filter shelves, newest first (1950 means the 1950s). */
+export const DECADES = [2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950, 1940, 1930, 1920] as const;
+export type Decade = (typeof DECADES)[number];
+
+export const SORTS = [
+	{ key: 'popular', name: 'Popular' },
+	{ key: 'top-rated', name: 'Top rated' },
+	{ key: 'newest', name: 'Newest' }
+] as const;
+export type FilterSort = (typeof SORTS)[number]['key'];
+
+/** A shelf built from TMDB's discover filters: any mix of genre, decade and service. */
+export type FilterSource = {
+	kind: 'filter';
+	genre: GenreKey | null;
+	decade: Decade | null;
+	service: ServiceCode | null;
+	sort: FilterSort;
+};
+
 /** Where a shelf's titles come from. */
 export type ShelfSource =
 	| { kind: 'top-picks' }
@@ -57,7 +104,8 @@ export type ShelfSource =
 	/** One of your own lists, or a list you've liked, on your tracking service. */
 	| { kind: 'list'; id: number; name: string; owner: string }
 	/** Anyone's public list on Trakt or MDBList, whichever service you track with. */
-	| { kind: 'public-list'; service: ListService; id: number; name: string; owner: string };
+	| { kind: 'public-list'; service: ListService; id: number; name: string; owner: string }
+	| FilterSource;
 
 /** Films, shows, or both. On a chart shelf, "both" shows a Films/Shows switch. */
 export type ShelfMedia = 'both' | 'movie' | 'show';
@@ -93,6 +141,19 @@ export const isChart = (s: ShelfSource) =>
 
 const serviceName = (code: string) => SERVICES.find((s) => s.code === code)?.name ?? code;
 
+/** "Top rated Crime from the 1990s on Netflix". */
+function filterTitle(f: FilterSource): string {
+	const sort = SORTS.find((s) => s.key === f.sort)?.name ?? 'Popular';
+	const genre = GENRES.find((g) => g.key === f.genre)?.name;
+	return [
+		genre ? `${sort} ${genre}` : `${sort} titles`,
+		f.decade ? `from the ${f.decade}s` : '',
+		f.service ? `on ${serviceName(f.service)}` : ''
+	]
+		.filter(Boolean)
+		.join(' ');
+}
+
 /** The name a shelf gets unless you rename it. */
 export function defaultTitle(s: ShelfSource): string {
 	switch (s.kind) {
@@ -111,6 +172,8 @@ export function defaultTitle(s: ShelfSource): string {
 		case 'list':
 		case 'public-list':
 			return s.name;
+		case 'filter':
+			return filterTitle(s);
 	}
 }
 
@@ -133,6 +196,8 @@ export function sourceLabel(s: ShelfSource): string {
 			return `List by ${s.owner}`;
 		case 'public-list':
 			return `${LIST_SERVICE_NAMES[s.service]} list${s.owner ? ` by ${s.owner}` : ''}`;
+		case 'filter':
+			return 'Filters on TMDB';
 	}
 }
 
@@ -141,6 +206,11 @@ export function sameSource(a: ShelfSource, b: ShelfSource): boolean {
 	if (a.kind !== b.kind) return false;
 	if (a.kind === 'service' && b.kind === 'service') return a.service === b.service;
 	if (a.kind === 'list' && b.kind === 'list') return a.id === b.id;
+	if (a.kind === 'filter' && b.kind === 'filter') {
+		return (
+			a.genre === b.genre && a.decade === b.decade && a.service === b.service && a.sort === b.sort
+		);
+	}
 	if (a.kind === 'public-list' && b.kind === 'public-list') {
 		return a.service === b.service && a.id === b.id;
 	}
@@ -218,6 +288,16 @@ function parseSource(v: unknown): ShelfSource | null {
 			return service && Number.isSafeInteger(v.id) && (v.id as number) > 0 && name
 				? { kind: 'public-list', service, id: v.id as number, name, owner }
 				: null;
+		}
+		case 'filter': {
+			const genre = v.genre === null ? null : GENRES.find((g) => g.key === v.genre)?.key;
+			const decade = v.decade === null ? null : DECADES.find((d) => d === v.decade);
+			const service = v.service === null ? null : SERVICES.find((x) => x.code === v.service)?.code;
+			const sort = SORTS.find((x) => x.key === v.sort)?.key;
+			if (genre === undefined || decade === undefined || service === undefined || !sort) {
+				return null;
+			}
+			return { kind: 'filter', genre, decade, service, sort };
 		}
 		default:
 			return null;

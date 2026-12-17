@@ -9,13 +9,14 @@
  */
 import type { LibraryItem, LikedList } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
-import { SERVICES } from '#lib/shelves.ts';
+import { SERVICES, type FilterSource, type ShelfMedia } from '#lib/shelves.ts';
 import { cached, HOUR } from './cache';
 import { getLikedLists, getListItems, getWatchedTitles, LIST_TTL, prefix } from './library';
 import { provider, type ChartKind } from './providers';
 import {
 	getCollection,
 	getFacts,
+	getFiltered,
 	getPersonWork,
 	getPopularOn,
 	getTitle,
@@ -431,6 +432,27 @@ export function getServiceCharts() {
 			})
 		)
 	);
+}
+
+// ---------------------------------------------------------------------------
+// Filter shelves (customisable Discover, 0.6.0 step 3)
+// ---------------------------------------------------------------------------
+
+/**
+ * A filter shelf's titles from TMDB (no tracking-provider requests). With
+ * films and shows, the two take turns, so neither crowds out the other.
+ */
+export async function getFilterShelf(f: FilterSource, media: ShelfMedia): Promise<LibraryItem[]> {
+	const [movies, shows] = await Promise.all([
+		media === 'show' ? [] : getFiltered(f, 'movie'),
+		media === 'movie' ? [] : getFiltered(f, 'show')
+	]);
+	const out: LibraryItem[] = [];
+	for (let i = 0; i < Math.max(movies.length, shows.length); i++) {
+		if (movies[i]) out.push(toItem(movies[i]));
+		if (shows[i]) out.push(toItem(shows[i]));
+	}
+	return out;
 }
 
 // ---------------------------------------------------------------------------
