@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { episodeCode, sendKodi, type KodiCommand, type KodiSummary } from '#lib/kodi.ts';
@@ -30,6 +31,13 @@
 	});
 
 	let expanded = $state(false);
+
+	// Close the controls panel whenever the page changes (0.9.3). Otherwise a
+	// link tapped in the bar opens its page underneath the open panel, which
+	// covers most of a phone screen, so it looks as if nothing happened.
+	afterNavigate(() => {
+		expanded = false;
+	});
 	let busy = $state(false);
 	/** While dragging the scrub bar, show the drag position instead of Kodi's. */
 	let dragging = $state<number | null>(null);
@@ -439,9 +447,21 @@
 
 		<div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
 			{#if p}
-				<div class="h-14 w-10 shrink-0 overflow-hidden rounded bg-zinc-800">
-					{#if poster}<img src={poster} alt="" class="h-full w-full object-cover" />{/if}
-				</div>
+				<!-- The poster is a bigger target for the same page as the episode line,
+				     or the film's page (0.9.3). -->
+				{#if episodeLink ?? link}
+					<a
+						href={episodeLink ?? link}
+						aria-label="Open {subheading || heading}"
+						class="block h-14 w-10 shrink-0 overflow-hidden rounded bg-zinc-800"
+					>
+						{#if poster}<img src={poster} alt="" class="h-full w-full object-cover" />{/if}
+					</a>
+				{:else}
+					<div class="h-14 w-10 shrink-0 overflow-hidden rounded bg-zinc-800">
+						{#if poster}<img src={poster} alt="" class="h-full w-full object-cover" />{/if}
+					</div>
+				{/if}
 				<div class="min-w-0 flex-1">
 					{#if link}
 						<a href={link} class="block truncate text-sm font-medium hover:underline">{heading}</a>

@@ -3,6 +3,11 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.3, Now playing links (17 December 2026):
+
+- **Fix:** tapping the episode line in the Now playing bar while its controls were open seemed to do nothing, because the episode page opened underneath the open panel. The panel now closes whenever you go to another page.
+- **Bigger target:** the poster in the Now playing bar now opens the episode's page too (or the film's page for a film).
+
 0.9.2, re-release of 0.9.1 (17 December 2026):
 
 - No changes. 0.9.1's release went out, but GitHub Pages failed to publish the Kodi repository listing, so boxes couldn't see it.
