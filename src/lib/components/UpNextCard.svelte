@@ -14,6 +14,18 @@
 	const percent = $derived(item.total ? Math.round((item.watched / item.total) * 100) : 0);
 	const left = $derived(Math.max(item.total - item.watched, 0));
 
+	// The episode line opens the episode page (0.7.0); poster and title open the show.
+	const showHref = $derived(resolve('/show/[id]', { id: String(item.tmdbId) }));
+	const episodeHref = $derived(
+		item.season !== null && item.episode !== null
+			? resolve('/show/[id]/season/[season]/episode/[episode]', {
+					id: String(item.tmdbId),
+					season: String(item.season),
+					episode: String(item.episode)
+				})
+			: showHref
+	);
+
 	let saving = $state(false);
 	let done = $state(false);
 
@@ -39,11 +51,10 @@
 </script>
 
 <div class="relative transition {done ? 'opacity-50' : ''}">
-	<a
-		href={resolve('/show/[id]', { id: String(item.tmdbId) })}
+	<div
 		class="flex h-full gap-3 rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800 transition hover:ring-red-500"
 	>
-		<div class="w-20 shrink-0">
+		<a href={showHref} class="w-20 shrink-0">
 			<div class="aspect-[2/3] overflow-hidden rounded bg-zinc-800">
 				{#if poster}<img
 						src={poster}
@@ -52,13 +63,13 @@
 						class="h-full w-full object-cover"
 					/>{/if}
 			</div>
-		</div>
+		</a>
 		<div class="flex min-w-0 flex-1 flex-col">
-			<p class="truncate pr-20 font-medium">{item.title}</p>
-			<p class="truncate text-sm text-zinc-300">
+			<a href={showHref} class="truncate pr-20 font-medium hover:underline">{item.title}</a>
+			<a href={episodeHref} class="truncate text-sm text-zinc-300 hover:underline">
 				<span class="font-mono text-xs text-zinc-400">{item.code}</span>
 				{item.episodeTitle ?? ''}
-			</p>
+			</a>
 			<p class="mt-0.5 text-xs text-zinc-500">
 				{#if fresh}<span class="mr-1 rounded bg-emerald-600 px-1 font-semibold text-white">
 						{SHOW_STATE_LABEL[fresh]}
@@ -87,7 +98,7 @@
 				</div>
 			</div>
 		</div>
-	</a>
+	</div>
 	{#if item.season !== null && item.episode !== null}
 		<div class="absolute top-2.5 right-12">
 			<PlayButton
@@ -101,7 +112,7 @@
 				what="{item.title} {item.code}"
 			/>
 		</div>
-		<!-- Outside the link: a button inside <a> isn't valid HTML. -->
+		<!-- Outside the links: a button inside <a> isn't valid HTML. -->
 		<button
 			type="button"
 			onclick={markWatched}

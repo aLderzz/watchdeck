@@ -19,8 +19,10 @@
 		heading: string;
 		/** Extra buttons beside Play (e.g. the watched tick). */
 		actions?: import('svelte').Snippet;
+		/** Show Play (off on show pages, where the big Play button already starts it). */
+		play?: boolean;
 	};
-	let { showId, showTitle, episode, heading, actions }: Props = $props();
+	let { showId, showTitle, episode, heading, actions, play = true }: Props = $props();
 
 	const code = $derived(episodeCode(episode.season, episode.number));
 	const still = $derived(tmdbImage(episode.stillPath, 'w300'));
@@ -57,11 +59,16 @@
 		</div>
 	</a>
 	<div class="mt-3 flex items-center gap-2">
-		<PlayButton
-			label="Play"
-			target={{ type: 'episode', tmdbId: showId, season: episode.season, episode: episode.number }}
-			what="{showTitle} {code}"
-		/>
+		{#if play}<PlayButton
+				label="Play"
+				target={{
+					type: 'episode',
+					tmdbId: showId,
+					season: episode.season,
+					episode: episode.number
+				}}
+				what="{showTitle} {code}"
+			/>{/if}
 		{@render actions?.()}
 	</div>
 </section>

@@ -5,7 +5,11 @@
 	import type { CheckResult } from '#lib/api-status.ts';
 	import { compactNumber } from '#lib/format.ts';
 	import { describeRating, type TitleRatings } from '#lib/ratings.ts';
-	import type { TitleDetails } from '#lib/server/tmdb.ts';
+	import type { Episode, TitleDetails } from '#lib/server/tmdb.ts';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { edit } from '#lib/edit.ts';
+	import { trySave } from '#lib/toast.svelte.ts';
+	import EpisodeCard from './EpisodeCard.svelte';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import PosterCard from './PosterCard.svelte';
 	import PosterGrid from './PosterGrid.svelte';
@@ -41,23 +45,58 @@
 				? { target: { type: 'movie', tmdbId: title.id }, label: '' }
 				: null;
 		}
+		if (!nextUp) return null;
+		const { episode: next, started } = nextUp;
+		const code = episodeCode(next.season, next.number);
+		return {
+			target: { type: 'episode', tmdbId: title.id, season: next.season, episode: next.number },
+			label: started ? `Play next: ${code}` : `Play ${code}`
+		};
+	});
+
+	/**
+	 * Watched "season:episode" keys, shared by the Next up card and the
+	 * Seasons list so a tick in one shows in the other (0.7.0). Rebuilt when
+	 * another show loads.
+	 */
+	const watched = $derived(new SvelteSet(show?.ok ? show.data.watched : []));
+
+	/** The first aired episode after the last one you watched (S1E1 if you haven't started). */
+	const nextUp = $derived.by((): { episode: Episode; started: boolean } | null => {
 		if (!show?.ok) return null;
 		const aired = title.seasons
 			.flatMap((s) => show.data.episodes[s.number] ?? [])
 			.filter((e) => e.airDate && e.airDate <= today);
-		const watched = new Set(show.data.watched);
 		let last = -1;
 		aired.forEach((e, i) => {
 			if (watched.has(`${e.season}:${e.number}`)) last = i;
 		});
 		const next = aired.slice(last + 1).find((e) => !watched.has(`${e.season}:${e.number}`));
-		if (!next) return null;
-		const code = episodeCode(next.season, next.number);
-		return {
-			target: { type: 'episode', tmdbId: title.id, season: next.season, episode: next.number },
-			label: last === -1 ? `Play ${code}` : `Play next: ${code}`
-		};
+		return next ? { episode: next, started: last !== -1 } : null;
 	});
+
+	let ticking = $state(false);
+
+	/** Next up card's tick: mark the episode watched; the card then moves on to the next one. */
+	async function tickNext(e: Episode) {
+		if (ticking) return;
+		ticking = true;
+		const k = `${e.season}:${e.number}`;
+		const set = watched;
+		set.add(k);
+		const code = episodeCode(e.season, e.number);
+		const ok = await trySave(
+			() =>
+				edit({
+					action: 'episodes-watched',
+					tmdbId: title.id,
+					episodes: [{ season: e.season, number: e.number }]
+				}),
+			`${code} watched`
+		);
+		if (!ok) set.delete(k);
+		ticking = false;
+	}
 
 	const backdrop = $derived(tmdbImage(title.backdropPath, 'w1280'));
 	const poster = $derived(tmdbImage(title.posterPath, 'w500'));
@@ -188,6 +227,29 @@
 	</div>
 </section>
 
+<!-- Next up (0.7.0): only once you've started the show, so a new show's page isn't cluttered. -->
+{#if nextUp?.started}
+	<div class="mb-8">
+		<EpisodeCard
+			heading="Next up"
+			showId={title.id}
+			showTitle={title.title}
+			episode={nextUp.episode}
+		>
+			{#snippet actions()}
+				<button
+					type="button"
+					onclick={() => nextUp && tickNext(nextUp.episode)}
+					disabled={ticking}
+					class="rounded-md bg-emerald-800 px-3 py-1.5 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+				>
+					✓ Mark watched
+				</button>
+			{/snippet}
+		</EpisodeCard>
+	</div>
+{/if}
+
 <!-- Ratings: every source via MDBList; falls back to TMDB's own rating if MDBList is unavailable. -->
 <section class="mb-8">
 	<div class="-mx-4 flex [scrollbar-width:none] items-stretch gap-2 overflow-x-auto px-4 pb-1">
@@ -264,7 +326,13 @@
 </div>
 
 {#if show?.ok && title.seasons.length}
-	<Seasons showId={title.id} showTitle={title.title} seasons={title.seasons} progress={show.data} />
+	<Seasons
+		showId={title.id}
+		showTitle={title.title}
+		seasons={title.seasons}
+		progress={show.data}
+		{watched}
+	/>
 {:else if show && !show.ok}
 	<p class="mt-10 text-sm text-zinc-500">Episodes unavailable: {show.message}</p>
 {/if}

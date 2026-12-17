@@ -50,6 +50,17 @@
 			: resolve('/show/[id]', { id: String(p.tmdbId) });
 	});
 
+	// What's on Kodi now: the episode line opens its episode page (0.7.0),
+	// e.g. to look up a guest star mid-episode.
+	const episodeLink = $derived.by(() => {
+		if (p?.type !== 'episode' || !p.tmdbId || p.season == null || p.episode == null) return null;
+		return resolve('/show/[id]/season/[season]/episode/[episode]', {
+			id: String(p.tmdbId),
+			season: String(p.season),
+			episode: String(p.episode)
+		});
+	});
+
 	function clock(s: number): string {
 		const t = Math.max(0, Math.floor(s));
 		const h = Math.floor(t / 3600);
@@ -437,9 +448,15 @@
 					{:else}
 						<p class="truncate text-sm font-medium">{heading}</p>
 					{/if}
-					<p class="truncate text-xs text-zinc-400">
-						{subheading || (p.paused ? 'Paused' : `On ${device?.name ?? 'Kodi'}`)}
-					</p>
+					{#if episodeLink && subheading}
+						<a href={episodeLink} class="block truncate text-xs text-zinc-400 hover:underline">
+							{subheading}
+						</a>
+					{:else}
+						<p class="truncate text-xs text-zinc-400">
+							{subheading || (p.paused ? 'Paused' : `On ${device?.name ?? 'Kodi'}`)}
+						</p>
+					{/if}
 					<div class="mt-1.5 flex items-center gap-2 text-[10px] text-zinc-500 tabular-nums">
 						<span>{clock(time)}</span>
 						<span class="h-1 flex-1 overflow-hidden rounded bg-zinc-800">

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { SvelteSet } from 'svelte/reactivity';
+	import type { SvelteSet } from 'svelte/reactivity';
 	import { edit, type EpisodeRef } from '#lib/edit.ts';
 	import { friendlyDate } from '#lib/library.ts';
 	import type { ShowState } from '#lib/server/title-page.ts';
@@ -9,16 +9,24 @@
 	import { trySave } from '#lib/toast.svelte.ts';
 	import PlayButton from './PlayButton.svelte';
 
-	type Props = { showId: number; showTitle: string; seasons: SeasonInfo[]; progress: ShowState };
-	let { showId, showTitle, seasons, progress }: Props = $props();
+	type Props = {
+		showId: number;
+		showTitle: string;
+		seasons: SeasonInfo[];
+		progress: ShowState;
+		/**
+		 * Watched "season:episode" keys, shared with the page so the Next up card
+		 * and this list stay in step (0.7.0). Updated straight away when ticked,
+		 * and put back if a save fails.
+		 */
+		watched: SvelteSet<string>;
+	};
+	let { showId, showTitle, seasons, progress, watched }: Props = $props();
 
 	const key = (e: EpisodeRef) => `${e.season}:${e.number}`;
 	const today = new Date().toISOString().slice(0, 10);
 	const aired = (e: Episode) => !!e.airDate && e.airDate <= today;
 
-	// Watched episodes, updated straight away when ticked (and put back if a save fails).
-	// svelte-ignore state_referenced_locally
-	const watched = new SvelteSet(progress.watched);
 	let busy = $state(false);
 
 	const episodesOf = (n: number) => progress.episodes[n] ?? [];
