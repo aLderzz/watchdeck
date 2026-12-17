@@ -16,6 +16,7 @@ import {
 	getCollection,
 	getFacts,
 	getPersonWork,
+	getPopularOn,
 	getTitle,
 	getUpcoming,
 	type Candidate,
@@ -25,14 +26,18 @@ import {
 /** Charts change daily; keep them half a day. */
 const CHART_TTL = 12 * HOUR;
 
-/** The streaming services with a Top 10 shelf, by JustWatch provider code. */
+/**
+ * The streaming services with a Top 10 shelf, by JustWatch provider code
+ * (MDBList's Top 10s), and TMDB's provider ids for the same services (the
+ * "Popular on" shelves Trakt accounts get instead).
+ */
 export const SERVICES = [
-	{ code: 'nfx', name: 'Netflix' },
-	{ code: 'amp', name: 'Prime Video' },
-	{ code: 'dnp', name: 'Disney+' },
-	{ code: 'atp', name: 'Apple TV+' },
-	{ code: 'ntv', name: 'NOW' },
-	{ code: 'pmp', name: 'Paramount+' }
+	{ code: 'nfx', tmdb: '8', name: 'Netflix' },
+	{ code: 'amp', tmdb: '9|119', name: 'Prime Video' },
+	{ code: 'dnp', tmdb: '337', name: 'Disney+' },
+	{ code: 'atp', tmdb: '350', name: 'Apple TV+' },
+	{ code: 'ntv', tmdb: '39', name: 'NOW' },
+	{ code: 'pmp', tmdb: '531', name: 'Paramount+' }
 ] as const;
 
 const key = (i: { type: MediaType; tmdbId: number }) => `${i.type}-${i.tmdbId}`;
@@ -401,22 +406,41 @@ export async function anticipatedForYou(taste: Taste, watched: Set<string>) {
 export type ServiceChart = {
 	code: string;
 	name: string;
+	/** "top10": the weekly Top 10 (MDBList). "popular": most popular right now (TMDB). */
+	kind: 'top10' | 'popular';
 	movies: LibraryItem[];
 	shows: LibraryItem[];
 };
 
-/** A provider without streaming charts gives empty shelves, which the page hides. */
-async function chart(code: string, type: MediaType): Promise<LibraryItem[]> {
-	return (await provider().streamingTop10(code, type)) ?? [];
+type Service = (typeof SERVICES)[number];
+
+/**
+ * One service's shelf: the provider's weekly Top 10 if it has them (MDBList),
+ * otherwise what's most popular on that service from TMDB (Trakt accounts).
+ */
+async function chart(
+	s: Service,
+	type: MediaType
+): Promise<{ top10: boolean; items: LibraryItem[] }> {
+	const top10 = await provider().streamingTop10(s.code, type);
+	if (top10) return { top10: true, items: top10 };
+	const popular = await getPopularOn(s.tmdb, type);
+	return { top10: false, items: popular.map((c, i) => ({ ...toItem(c), rank: i + 1 })) };
 }
 
-/** This week's UK Top 10 films and shows for each service (JustWatch). */
+/** This week's Top 10 (or most popular) films and shows for each service. */
 export function getServiceCharts() {
 	return cached(`${prefix()}discover:charts`, CHART_TTL, () =>
 		Promise.all(
 			SERVICES.map(async (s): Promise<ServiceChart> => {
-				const [movies, shows] = await Promise.all([chart(s.code, 'movie'), chart(s.code, 'show')]);
-				return { code: s.code, name: s.name, movies, shows };
+				const [movies, shows] = await Promise.all([chart(s, 'movie'), chart(s, 'show')]);
+				return {
+					code: s.code,
+					name: s.name,
+					kind: movies.top10 ? 'top10' : 'popular',
+					movies: movies.items,
+					shows: shows.items
+				};
 			})
 		)
 	);

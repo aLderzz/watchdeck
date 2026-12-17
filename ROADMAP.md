@@ -30,6 +30,12 @@ Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each
 
 ## Remaining
 
+**In progress: Trakt integration** (draft PR, not merged). Session 1: MDBList behind a provider
+interface. Session 2: Sign in with Trakt (device code, sign-ins saved on the box). Session 3: the
+whole library on Trakt, plus "Popular on" shelves from TMDB. Tested against a fake Trakt only:
+still to try with a real Trakt account (owner), then release. Going public on Trakt needs
+Production access (privacy policy, attribution notice, Trakt's review).
+
 Going public: done 17 December 2026. This repo started fresh at v0.3.0 (earlier history is in a
 private archive); installing from the Watchdeck repository and an automatic update (0.3.1 to
 0.3.2) both work on the owner's CoreELEC box.

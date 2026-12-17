@@ -96,8 +96,8 @@
 
 {#if chart}
 	<Shelf
-		title="Top 10 on {chart.name}"
-		subtitle="This week in the UK"
+		title={chart.kind === 'top10' ? `Top 10 on ${chart.name}` : `Popular on ${chart.name}`}
+		subtitle={chart.kind === 'top10' ? 'This week in the UK' : 'Most popular right now'}
 		items={kinds.top10 === 'movies' ? chart.movies : chart.shows}
 		ranked
 		{watched}

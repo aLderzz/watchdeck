@@ -65,7 +65,7 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
   The layout load returns `user`, `kodi` (box names only, never logins) and `showStates`.
 - **Tracking providers** (`server/providers/`): `provider()` returns the signed-in account's
   `TrackingProvider` (interface in `providers/provider.ts`). Each account uses one provider, chosen
-  by its credential kind; Trakt is planned as the second one (no syncing between them).
+  by its credential kind: MDBList or Trakt (no syncing between them).
   - Providers return Watchdeck's own shapes and don't cache. `library.ts`, `edit.ts`,
     `calendar.ts` and `discover.ts` do the caching and shared logic, and never call a service directly.
 - **MDBList** (`server/providers/mdblist/`: `client.ts` HTTP, `convert.ts` shapes, `edit.ts`):
@@ -76,7 +76,11 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
   `client.ts` sends `trakt-api-version: 2`, `trakt-api-key` and the bearer token, refreshes tokens
   with less than a day left (one refresh at a time per sign-in) and retries once after a 401.
   Built-in app: `TRAKT_CLIENT_ID` (repo variable, built into the zip's `defaults.json`); people can
-  paste their own app's ID. Session 3 fills in the library methods (they say "coming soon" for now).
+  paste their own app's ID.
+  - Library calls take TMDB ids where Trakt allows (`/sync/*`); the rest look up Trakt's id once
+    (`ids.ts`, disk store `trakt-titles`, 7 d, which also holds Trakt's rating for title pages).
+  - Posters always come from TMDB (Trakt's rules: don't keep its artwork). No streaming Top 10s on
+    Trakt: Discover shows TMDB "Popular on <service>" shelves instead (`getPopularOn`).
 - **TMDB** (`server/tmdb.ts`): the raw title is cached once (`tmdb:raw:v1`) and normalised per region.
 - **API routes** (`routes/api/**`): POST endpoints accept **JSON only** (anything else gets 415),
   so another site's form can't trigger them. Validate every field (see `parse` in

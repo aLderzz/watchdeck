@@ -119,3 +119,25 @@ export async function send<T = unknown>(
 	const text = await res.text();
 	return text ? (JSON.parse(text) as T) : null;
 }
+
+/**
+ * Every page of a paged list (100 a page), up to `maxPages`. Trakt sometimes
+ * sends placeholder page counts, so we also stop at the first short page.
+ */
+export async function getAll<T>(
+	path: string,
+	params: Record<string, string> = {},
+	maxPages = 10
+): Promise<T[]> {
+	const out: T[] = [];
+	for (let page = 1; page <= maxPages; page++) {
+		const { data, page: counters } = await get<T[]>(path, {
+			...params,
+			page: String(page),
+			limit: '100'
+		});
+		out.push(...data);
+		if (data.length < 100 || (counters && page >= counters.pageCount)) break;
+	}
+	return out;
+}
