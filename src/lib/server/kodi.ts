@@ -239,13 +239,85 @@ export async function play(device: KodiDevice, target: PlayTarget, prefs: KodiPr
 	// Start from Kodi's video queue (playlist 1). Opened as a bare file, Kodi files a
 	// plugin:// item under its music player, and then reports no subtitles over
 	// JSON-RPC and won't switch them.
-	const VIDEO = 1;
+	const file = `plugin://${POV_ID}/${query}`;
+	// What's on now (for Next episode), so the watcher below can tell the new video apart.
+	const before = await playingFile(device).catch(() => null);
 	await rpc(device, 'Playlist.Clear', { playlistid: VIDEO });
-	await rpc(device, 'Playlist.Add', {
-		playlistid: VIDEO,
-		item: { file: `plugin://${POV_ID}/${query}` }
-	});
+	await rpc(device, 'Playlist.Add', { playlistid: VIDEO, item: { file } });
 	await rpc(device, 'Player.Open', { item: { playlistid: VIDEO, position: 0 } });
+	emptyQueueOncePlaying(device, before);
+}
+
+const VIDEO = 1;
+
+/** The file the video player is on, or null when no video (or no file yet) is playing. */
+async function playingFile(device: KodiDevice): Promise<string | null> {
+	const playerid = await videoPlayer(device);
+	if (playerid === null) return null;
+	const { item } = await rpc<{ item: { file?: string } }>(device, 'Player.GetItem', {
+		playerid,
+		properties: ['file']
+	});
+	return item.file || null;
+}
+
+/** One watcher per Kodi box: a newer Play replaces the older watcher. */
+const watchers = new Map<string, { cancelled: boolean }>();
+const WATCH_EVERY_MS = 2_000;
+// Long enough for POV to scrape and for someone to pick from its source list.
+const WATCH_FOR_MS = 5 * 60_000;
+
+/**
+ * Empty Kodi's video queue once POV's video has started (fix after 0.8.0).
+ *
+ * Why: POV doesn't hand its stream back to the queued plugin:// item. It starts the
+ * stream itself with its own Player().play(url), so the queued item stays in the
+ * queue, never "played". When the episode ends, Kodi moves on through the queue and
+ * lands on that item again, so POV starts the same episode over; stopping that
+ * leaves Kodi's "one or more items failed to play" playlist notice.
+ * Once the real video is running, the queue has done its job (starting in the video
+ * player, for subtitles), so clearing it leaves nothing to replay. Clearing the queue
+ * doesn't stop the video, because POV's stream isn't in it.
+ *
+ * Runs in the background, so the Play button still answers straight away.
+ */
+function emptyQueueOncePlaying(device: KodiDevice, before: string | null): void {
+	const previous = watchers.get(device.id);
+	if (previous) previous.cancelled = true;
+	const watch = { cancelled: false };
+	watchers.set(device.id, watch);
+	const started = Date.now();
+	const plugin = `plugin://${POV_ID}/`;
+	const finish = () => {
+		if (watchers.get(device.id) === watch) watchers.delete(device.id);
+	};
+
+	const check = async () => {
+		if (watch.cancelled) return;
+		try {
+			const file = await playingFile(device);
+			// A new video: not the one that was on before (Next episode), and not the
+			// plugin item itself, which is what Kodi shows while POV is still working.
+			if (file && file !== before && !file.startsWith(plugin)) {
+				// Only if the queue still holds just Watchdeck's item, so a queue
+				// someone built on the TV in the meantime is left alone.
+				const { items } = await rpc<{ items?: { file?: string }[] }>(device, 'Playlist.GetItems', {
+					playlistid: VIDEO,
+					properties: ['file']
+				});
+				if (items?.length === 1 && items[0].file?.startsWith(plugin)) {
+					await rpc(device, 'Playlist.Clear', { playlistid: VIDEO });
+				}
+				finish();
+				return;
+			}
+		} catch {
+			// The box went quiet for a moment; try again on the next tick.
+		}
+		if (Date.now() - started < WATCH_FOR_MS) setTimeout(() => void check(), WATCH_EVERY_MS);
+		else finish();
+	};
+	setTimeout(() => void check(), WATCH_EVERY_MS);
 }
 
 // ---------------------------------------------------------------------------

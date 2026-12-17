@@ -3,6 +3,10 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.8.1, no replay after an episode ends (17 December 2026):
+
+- **Fix:** when a film or episode started from Watchdeck finished, Kodi started it again, and stopping that showed a playlist error in the corner. Watchdeck starts POV from Kodi's video queue (for subtitles), but POV plays its stream on its own and leaves Watchdeck's item in the queue, so Kodi went back to it at the end. Watchdeck now empties the queue once POV's video is playing.
+
 0.8.0, new Home page (17 December 2026):
 
 - **Up next card:** the top of Home is one big card for the show most likely next for you tonight: something new since you caught up, or else the show you watched last. It shows the episode's still (or the show's backdrop when Hide spoilers is on), the episode, when it aired, your progress and a large Play button.

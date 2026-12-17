@@ -95,6 +95,11 @@ Later:
   dialog.
   - Suspected cause: POV treats an early stop as a bad source.
   - Untested: whether a stop after a few minutes, or a stop in POV itself, does the same.
+  - Possibly the same cause as the 0.8.1 fix: POV leaves Watchdeck's queued item unplayed. Retest
+    once 0.8.1 is on the box.
+- **Fixed in 0.8.1, not yet confirmed on the box:** a finished episode started again (POV plays
+  its own stream and left Watchdeck's item in Kodi's video queue; Watchdeck now empties the queue
+  once the video is playing).
 - **Not yet seen on real data:** the "New season" label. Nothing on the owner's list has aired a new
   season within the last 3 weeks.
 - **Not yet confirmed on the real phone or Kodi:**
