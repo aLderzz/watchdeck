@@ -37,6 +37,7 @@ Status as of 17 December 2026 (0.9.3). See `CHANGELOG.md` for details of each ph
 | —     | Fewer MDBList requests (0.9.0)       | Library cached until a change check says otherwise; "Out of date" line at the limit; no requests then                                               |
 | —     | Calendar days (0.9.1, 0.9.2)         | MDBList accounts date episodes by TMDB's air date, so evening US shows aren't a day late                                                            |
 | —     | Now playing links (0.9.3)            | Panel closes when the page changes; the poster opens the episode (or film) page                                                                     |
+| —     | POV started like its menus (0.9.4)   | The add-on's service starts POV with RunPlugin (asked over JSONRPC.NotifyAll); the video queue is only a fallback for boxes without the add-on     |
 
 ## Remaining
 
@@ -44,8 +45,8 @@ Status as of 17 December 2026 (0.9.3). See `CHANGELOG.md` for details of each ph
 
 - 0.9.3, once released: the episode line and the poster in Now playing open the episode page, with
   the panel open or closed.
-- 0.8.1 on the box: a finished episode no longer starts again.
-- The parked "Playback failed" bug after an early Stop (it may share 0.8.1's cause).
+- 0.9.4 on the box: a finished episode no longer starts again (0.8.1 didn't fix it), subtitles
+  still switch, Next episode works, and Stop (early and late) shows no "Playback failed".
 - Done: the "Out of date" line shows on Home while MDBList's limit is used up (seen on the phone,
   17 December 2026).
 
@@ -115,11 +116,15 @@ Later:
   dialog.
   - Suspected cause: POV treats an early stop as a bad source.
   - Untested: whether a stop after a few minutes, or a stop in POV itself, does the same.
-  - Possibly the same cause as the 0.8.1 fix: POV leaves Watchdeck's queued item unplayed. Retest
-    once 0.8.1 is on the box.
-- **Fixed in 0.8.1, not yet confirmed on the box:** a finished episode started again (POV plays
-  its own stream and left Watchdeck's item in Kodi's video queue; Watchdeck now empties the queue
-  once the video is playing).
+  - Likely cause (Kodi 21 source): Kodi waits on the queued plugin:// item, POV never resolves it,
+    and once POV exits Kodi counts the item as failed (its playlist timeout is 20 s). 0.9.4 no
+    longer queues anything on boxes with the add-on. Retest.
+- **Replay at the end, 0.9.4 not yet confirmed on the box:** 0.8.1 (empty the queue once the
+  video plays) didn't stop it on 0.9.2. POV 6 always plays with its own Player().play and never
+  calls setResolvedUrl, and Player.play resets Kodi's queue position to -1 without emptying the
+  queue, so Kodi's "play next" at the end lands on Watchdeck's item again. 0.9.4 starts POV with
+  RunPlugin through the add-on's service instead. Why the 0.8.1 clean-up didn't run is unknown:
+  watchdeck.log now says when it empties the queue.
 - **Not yet seen on real data:** the "New season" label. Nothing on the owner's list has aired a new
   season within the last 3 weeks.
 - **Not yet confirmed on the real phone or Kodi:**

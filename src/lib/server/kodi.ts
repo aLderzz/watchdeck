@@ -157,6 +157,9 @@ export class KodiError extends Error {
 	}
 }
 
+/** Kodi took the request but didn't answer within TIMEOUT_MS. */
+class KodiTimeout extends KodiError {}
+
 async function rpc<T>(device: KodiDevice, method: string, params?: object): Promise<T> {
 	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 	if (device.username || device.password) {
@@ -171,7 +174,9 @@ async function rpc<T>(device: KodiDevice, method: string, params?: object): Prom
 			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: params ?? {} }),
 			signal: AbortSignal.timeout(TIMEOUT_MS)
 		});
-	} catch {
+	} catch (err) {
+		const message = `Couldn't reach ${device.name} at ${device.host}:${device.port}. Is it on, and is “Allow remote control via HTTP” turned on in Kodi?`;
+		if (err instanceof Error && err.name === 'TimeoutError') throw new KodiTimeout(message);
 		throw new KodiError(
 			`Couldn't reach ${device.name} at ${device.host}:${device.port}. Is it on, and is “Allow remote control via HTTP” turned on in Kodi?`
 		);
@@ -235,17 +240,77 @@ export function povQuery(target: PlayTarget, sources: KodiPrefs['sources']): str
 
 /** Start playback. Kodi answers straight away; POV then finds a source on the TV. */
 export async function play(device: KodiDevice, target: PlayTarget, prefs: KodiPrefs) {
-	const query = povQuery(target, prefs.sources);
-	// Start from Kodi's video queue (playlist 1). Opened as a bare file, Kodi files a
-	// plugin:// item under its music player, and then reports no subtitles over
-	// JSON-RPC and won't switch them.
-	const file = `plugin://${POV_ID}/${query}`;
+	const file = `plugin://${POV_ID}/${povQuery(target, prefs.sources)}`;
+	if (await hasPlayHelper(device)) {
+		// Also clears an item an older Watchdeck left queued, which Kodi would replay.
+		await rpc(device, 'Playlist.Clear', { playlistid: VIDEO });
+		await rpc(device, 'JSONRPC.NotifyAll', {
+			sender: HELPER_ID,
+			message: 'play',
+			data: { url: file }
+		});
+		return;
+	}
+	await playFromQueue(device, file);
+}
+
+/**
+ * The Watchdeck add-on's service (0.9.4) starts POV with RunPlugin when asked, as
+ * POV's own menus do; see play_pov in kodi-addon/service.py for why that's better
+ * than anything JSON-RPC offers. Any box with it installed and on gets that way,
+ * whichever Watchdeck sends the Play; other boxes use playFromQueue.
+ */
+const HELPER_ID = 'service.watchdeck';
+const HELPER_SINCE = [0, 9, 4];
+const helperCache = new Map<string, { has: boolean; until: number }>();
+
+async function hasPlayHelper(device: KodiDevice): Promise<boolean> {
+	const key = `${device.host}:${device.port}`;
+	const hit = helperCache.get(key);
+	if (hit && hit.until > Date.now()) return hit.has;
+	let has = false;
+	try {
+		const { addon } = await rpc<{ addon: { version: string; enabled: boolean } }>(
+			device,
+			'Addons.GetAddonDetails',
+			{ addonid: HELPER_ID, properties: ['version', 'enabled'] }
+		);
+		const v = addon.version.split('.').map(Number);
+		const newer = HELPER_SINCE.findIndex((n, i) => (v[i] ?? 0) !== n);
+		has = addon.enabled && (newer === -1 || (v[newer] ?? 0) > HELPER_SINCE[newer]);
+	} catch (err) {
+		// Kodi answers "Invalid params" for an add-on that isn't installed.
+		if (!(err instanceof KodiError && err.code === -32602)) throw err;
+	}
+	// Ten minutes, so an add-on update is picked up soon without asking on every Play.
+	helperCache.set(key, { has, until: Date.now() + 10 * 60_000 });
+	return has;
+}
+
+/**
+ * Start POV from Kodi's video queue (playlist 1), for boxes without the add-on.
+ * Opened as a bare file, Kodi files a plugin:// item under its music player, and then
+ * reports no subtitles over JSON-RPC and won't switch them. The queue has its own
+ * problems with POV (replays; see emptyQueueOncePlaying), which this works around.
+ */
+async function playFromQueue(device: KodiDevice, file: string) {
 	// What's on now (for Next episode), so the watcher below can tell the new video apart.
 	const before = await playingFile(device).catch(() => null);
 	await rpc(device, 'Playlist.Clear', { playlistid: VIDEO });
 	await rpc(device, 'Playlist.Add', { playlistid: VIDEO, item: { file } });
-	await rpc(device, 'Player.Open', { item: { playlistid: VIDEO, position: 0 } });
-	emptyQueueOncePlaying(device, before);
+	// Watch from before Player.Open, because Kodi may not answer it (see below).
+	const watch = emptyQueueOncePlaying(device, before);
+	try {
+		await rpc(device, 'Player.Open', { item: { playlistid: VIDEO, position: 0 } });
+	} catch (err) {
+		// Kodi answers Player.Open only once the queued item has started, and POV never
+		// starts it: Kodi waits on POV for the whole episode. So no answer here is
+		// normal; the calls above show the box is reachable. (Fix in 0.9.4: before,
+		// this timeout threw, so the 0.8.1 queue fix never ran.)
+		if (err instanceof KodiTimeout) return;
+		watch.cancelled = true;
+		throw err;
+	}
 }
 
 const VIDEO = 1;
@@ -281,7 +346,7 @@ const WATCH_FOR_MS = 5 * 60_000;
  *
  * Runs in the background, so the Play button still answers straight away.
  */
-function emptyQueueOncePlaying(device: KodiDevice, before: string | null): void {
+function emptyQueueOncePlaying(device: KodiDevice, before: string | null): { cancelled: boolean } {
 	const previous = watchers.get(device.id);
 	if (previous) previous.cancelled = true;
 	const watch = { cancelled: false };
@@ -307,6 +372,11 @@ function emptyQueueOncePlaying(device: KodiDevice, before: string | null): void 
 				});
 				if (items?.length === 1 && items[0].file?.startsWith(plugin)) {
 					await rpc(device, 'Playlist.Clear', { playlistid: VIDEO });
+					console.log(`Kodi (${device.name}): video started, emptied the queue so it won't replay`);
+				} else {
+					console.log(
+						`Kodi (${device.name}): video started, queue left alone (${items?.length ?? 0} items)`
+					);
 				}
 				finish();
 				return;
@@ -315,9 +385,13 @@ function emptyQueueOncePlaying(device: KodiDevice, before: string | null): void 
 			// The box went quiet for a moment; try again on the next tick.
 		}
 		if (Date.now() - started < WATCH_FOR_MS) setTimeout(() => void check(), WATCH_EVERY_MS);
-		else finish();
+		else {
+			console.log(`Kodi (${device.name}): no new video within 5 minutes; queue left as it is`);
+			finish();
+		}
 	};
 	setTimeout(() => void check(), WATCH_EVERY_MS);
+	return watch;
 }
 
 // ---------------------------------------------------------------------------

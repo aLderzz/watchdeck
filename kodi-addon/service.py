@@ -11,6 +11,7 @@ running the built SvelteKit app in ./app.
   changes, and after a crash.
 - Uses port 80 when it's free (so the address is just http://<name>), else 8095.
 - Writes the server's output to watchdeck.log in the add-on data folder.
+- Starts POV for Watchdeck's Play buttons, the way POV's own menus do (0.9.4).
 """
 
 import json
@@ -270,6 +271,31 @@ class Server:
             self.log_file = None
 
 
+# Only POV play links: Watchdeck builds them from numbers and a few fixed words, so
+# anything else (another add-on, odd characters) is refused.
+POV_PLAY = re.compile(r"^plugin://plugin\.video\.pov/\?[A-Za-z0-9_=&%.-]+$")
+
+
+def play_pov(url):
+    """
+    Start POV with RunPlugin, as POV's own menus do (0.9.4).
+
+    Why not over JSON-RPC: JSON-RPC can only start a plugin:// link as a queued item
+    (Player.Open), and Kodi then waits for POV to hand that item a stream. POV never
+    does: it plays the stream itself. So Kodi kept waiting for the whole episode, went
+    back to the queued item when the episode ended (POV started it again), and reported
+    the item as failed once POV finished ("Playback failed" / the playlist error).
+    RunPlugin just runs POV, with nothing queued and nothing for Kodi to wait on.
+    (Addons.ExecuteAddon isn't an option: for a video add-on Kodi opens the link as a
+    folder in the Videos window, which made POV start again after Stop.)
+    """
+    if not POV_PLAY.match(url):
+        log(f"Refused to play {url!r}: not a POV play link", xbmc.LOGWARNING)
+        return
+    log("Starting POV for Watchdeck")
+    xbmc.executebuiltin(f"RunPlugin({url})")
+
+
 class Monitor(xbmc.Monitor):
     def __init__(self):
         super().__init__()
@@ -277,6 +303,16 @@ class Monitor(xbmc.Monitor):
 
     def onSettingsChanged(self):
         self.settings_changed = True
+
+    def onNotification(self, sender, method, data):
+        # Watchdeck's server sends JSONRPC.NotifyAll(sender, "play", {url}); Kodi
+        # passes it on to every add-on as "Other.play".
+        if sender != ADDON_ID or method != "Other.play":
+            return
+        try:
+            play_pov(json.loads(data)["url"])
+        except (ValueError, KeyError, TypeError) as err:
+            log(f"Couldn't read a play request: {err}", xbmc.LOGWARNING)
 
 
 def announce(server, ip):
