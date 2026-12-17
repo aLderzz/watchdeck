@@ -14,7 +14,8 @@ import {
 	type KodiPrefs
 } from '#lib/server/kodi.ts';
 import { refreshLibrary } from '#lib/server/library.ts';
-import { clearSession, userPrefix, writeRegion } from '#lib/server/session.ts';
+import { endSignIn } from '#lib/server/providers/trakt/auth.ts';
+import { clearSession, userPrefix, viewer, writeRegion } from '#lib/server/session.ts';
 import { getRegions } from '#lib/server/tmdb.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -158,7 +159,10 @@ export const actions: Actions = {
 		return done('kodi', 'Saved.');
 	},
 
-	signout: ({ cookies }) => {
+	signout: async ({ cookies }) => {
+		// Trakt integration: cancel the saved Trakt sign-in too, with Trakt and on the box.
+		const { cred } = viewer();
+		if (cred.kind === 'trakt') await endSignIn(cred.sid);
 		invalidate(userPrefix());
 		clearSession(cookies);
 		// Kodi logins belong to whoever was signed in on this browser.

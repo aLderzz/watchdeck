@@ -29,6 +29,21 @@ export const variables = defineEnvVars({
 		description: 'Folder for the JSON cache files (default: ./cache)',
 		schema: optional
 	},
+	// Trakt integration: where Trakt sign-ins are kept (encrypted). Not the
+	// cache folder, so clearing caches doesn't sign anyone out. The Kodi add-on
+	// points it at its data folder. Unset means ./data.
+	DATA_DIR: {
+		description: 'Folder for saved sign-ins (default: ./data)',
+		schema: optional
+	},
+	// Trakt integration: the built-in Trakt app's client ID. Not a secret (it's
+	// sent with every request and shown on Trakt's activate page), but kept out
+	// of the code like other settings. The release workflow builds it into the
+	// add-on zip. People can still use their own app's ID on the Welcome page.
+	TRAKT_CLIENT_ID: {
+		description: 'Client ID of the Watchdeck app on Trakt (trakt.tv › Settings › Your API Apps)',
+		schema: optional
+	},
 	// Phase 13 (Kodi add-on): the Kodi that Watchdeck runs beside. The add-on
 	// reads these from Kodi's own settings, so the box is already filled in.
 	// Unset on the PC, where every box is added by hand as before.

@@ -23,6 +23,8 @@ pnpm-debug.log*
 *.sqlite
 *.sqlite3
 cache/
+# Saved Trakt sign-ins (encrypted, but still private)
+data/
 
 # --- OS ---
 Thumbs.db

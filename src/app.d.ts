@@ -5,7 +5,8 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			/** Signed-in person (null on /welcome when signed out). */
-			user: { name: string; region: string } | null;
+			/** service: the tracking provider's name (Trakt integration). */
+			user: { name: string; region: string; service: 'MDBList' | 'Trakt' } | null;
 		}
 		// interface PageData {}
 		// interface PageState {}

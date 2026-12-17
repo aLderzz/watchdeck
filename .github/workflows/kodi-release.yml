@@ -85,6 +85,10 @@ jobs:
       - name: Build the add-on zip
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          # Trakt integration: the built-in Trakt app's client ID. Not a secret, so it's a
+          # repository *variable* (Settings > Secrets and variables > Actions > Variables).
+          # Optional: without it, "Sign in with Trakt" asks for the person's own app.
+          TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
         run: npm run kodi:zip
 
       # The repository zip, a .sha256 beside each zip, and the Pages site in dist/pages.

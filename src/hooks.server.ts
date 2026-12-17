@@ -11,10 +11,11 @@ import {
 	runAs,
 	SESSION_COOKIE
 } from '#lib/server/session.ts';
+import { getSignIn } from '#lib/server/providers/trakt/signins.ts';
 import { warmDiscover } from '#lib/server/warm.ts';
 
-/** Pages a signed-out visitor may open. */
-const isPublic = (path: string) => path === '/welcome';
+/** Pages a signed-out visitor may open (/welcome/trakt: Trakt sign-in checks). */
+const isPublic = (path: string) => path === '/welcome' || path === '/welcome/trakt';
 
 /**
  * Kodi add-on (Phase 13): on the box, Watchdeck is served over plain
@@ -32,12 +33,22 @@ function allowPlainHttpCookies(event: Parameters<Handle>[0]['event']) {
 
 export const handle: Handle = async ({ event, resolve }) => {
 	allowPlainHttpCookies(event);
-	const session = readSession(event.cookies);
-	// An unreadable or old-style cookie: drop it.
+	let session = readSession(event.cookies);
+	// Trakt integration: a Trakt cookie only points at a sign-in saved on the
+	// server. If that's gone (signed out elsewhere, or Trakt ended it), so is
+	// this session.
+	if (session?.cred.kind === 'trakt' && !(await getSignIn(session.cred.sid))) session = null;
+	// An unreadable, old-style or ended cookie: drop it.
 	if (!session && event.cookies.get(SESSION_COOKIE)) clearSession(event.cookies);
 
 	const region = readRegion(event.cookies, event.request.headers.get('accept-language'));
-	event.locals.user = session ? { name: session.name, region } : null;
+	event.locals.user = session
+		? {
+				name: session.name,
+				region,
+				service: session.cred.kind === 'trakt' ? 'Trakt' : 'MDBList'
+			}
+		: null;
 
 	const path = event.url.pathname;
 	if (!session) {

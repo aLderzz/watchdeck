@@ -8,7 +8,7 @@
  */
 import { cached, MINUTE } from '../../cache';
 import { ApiError, errorFromStatus, safeFetch } from '../../errors';
-import { runAs, userPrefix, viewer, type Credential } from '../../session';
+import { runAs, userPrefix, viewer, type MdblistCredential } from '../../session';
 
 export const SERVICE = 'MDBList';
 const BASE_URL = 'https://api.mdblist.com';
@@ -23,6 +23,7 @@ export type RateLimit = {
 /** Add the current viewer's credential to a request. */
 function authorise(url: URL, headers: Record<string, string>): Record<string, string> {
 	const { cred } = viewer();
+	if (cred.kind !== 'key') throw new ApiError(SERVICE, 'unauthorized', 'Not signed in to MDBList.');
 	url.searchParams.set('apikey', cred.key);
 	return headers;
 }
@@ -183,7 +184,9 @@ export function getUser() {
  * Check a credential before signing someone in: returns their MDBList id and
  * username, or throws (e.g. 'unauthorized' for a wrong key).
  */
-export async function fetchAccount(cred: Credential): Promise<{ uid: number; name: string }> {
+export async function fetchAccount(
+	cred: MdblistCredential
+): Promise<{ uid: number; name: string }> {
 	const { data } = await runAs({ uid: 0, name: '', cred, region: '' }, () =>
 		get<MdblistUser>('/user')
 	);
