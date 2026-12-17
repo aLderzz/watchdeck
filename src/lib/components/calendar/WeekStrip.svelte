@@ -26,7 +26,12 @@
 <div class="flex gap-2 overflow-x-auto pb-2 md:grid md:grid-cols-7">
 	{#each days as day, i (day)}
 		{@const list = map.get(day) ?? []}
-		<div class="w-36 shrink-0 rounded-lg bg-zinc-900 p-2 ring-1 ring-zinc-800 md:w-auto">
+		<!-- Today stands out (Home redesign, 0.8.0: it replaced the "Out today" row). -->
+		<div
+			class="shrink-0 rounded-lg p-2 ring-1 md:w-auto {i === 0
+				? 'w-44 bg-red-950/30 ring-red-900'
+				: 'w-36 bg-zinc-900 ring-zinc-800'}"
+		>
 			<p class="mb-2 text-xs font-semibold uppercase {i === 0 ? 'text-red-400' : 'text-zinc-400'}">
 				{dayName(day, i)}
 			</p>
