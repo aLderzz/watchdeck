@@ -302,6 +302,11 @@ export const trakt: TrackingProvider = {
 		return rows.flatMap((r): LikedList[] => (r.list ? [toLikedList(r.list)] : []));
 	},
 
+	async ownLists() {
+		const { data } = await get<TList[]>('/users/me/lists');
+		return data.map((l) => toLikedList(l));
+	},
+
 	async listInfo(id) {
 		const { data } = await get<TList>(`/lists/${id}`);
 		return toLikedList(data);

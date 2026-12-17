@@ -9,6 +9,7 @@
  */
 import type { LibraryItem, LikedList } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
+import { SERVICES } from '#lib/shelves.ts';
 import { cached, HOUR } from './cache';
 import { getLikedLists, getListItems, getWatchedTitles, LIST_TTL, prefix } from './library';
 import { provider, type ChartKind } from './providers';
@@ -25,20 +26,6 @@ import {
 
 /** Charts change daily; keep them half a day. */
 const CHART_TTL = 12 * HOUR;
-
-/**
- * The streaming services with a Top 10 shelf, by JustWatch provider code
- * (MDBList's Top 10s), and TMDB's provider ids for the same services (the
- * "Popular on" shelves Trakt accounts get instead).
- */
-export const SERVICES = [
-	{ code: 'nfx', tmdb: '8', name: 'Netflix' },
-	{ code: 'amp', tmdb: '9|119', name: 'Prime Video' },
-	{ code: 'dnp', tmdb: '337', name: 'Disney+' },
-	{ code: 'atp', tmdb: '350', name: 'Apple TV+' },
-	{ code: 'ntv', tmdb: '39', name: 'NOW' },
-	{ code: 'pmp', tmdb: '531', name: 'Paramount+' }
-] as const;
 
 const key = (i: { type: MediaType; tmdbId: number }) => `${i.type}-${i.tmdbId}`;
 

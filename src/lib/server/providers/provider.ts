@@ -83,6 +83,8 @@ export interface TrackingProvider {
 
 	/** Lists by other people that you've liked, most recent first. */
 	likedLists(): Promise<LikedList[]>;
+	/** Your own lists (customisable Discover, 0.6.0). */
+	ownLists(): Promise<LikedList[]>;
 	listInfo(id: number): Promise<LikedList>;
 	listItems(id: number): Promise<LibraryItem[]>;
 
