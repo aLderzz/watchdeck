@@ -1,7 +1,7 @@
 {
 	"name": "Watchdeck",
 	"short_name": "Watchdeck",
-	"description": "Your MDBList library, playing on Kodi",
+	"description": "Your MDBList or Trakt library, playing on Kodi",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",

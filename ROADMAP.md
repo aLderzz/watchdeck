@@ -28,15 +28,22 @@ Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each
 | —     | Ready to go public (part 2)        | Kodi repository add-on; releases publish addons.xml and artwork to GitHub Pages, zips stay on Releases                                              |
 | —     | API key only                       | "Sign in with MDBList" (OAuth) removed from the app, the add-on settings and the docs                                                               |
 | —     | Trakt integration (0.4.0)          | Sign in with Trakt instead of MDBList; whole library, edits and calendar on Trakt; "Popular on" shelves from TMDB                                   |
+| —     | Home screen and loading (0.5.0)    | "Add to home screen" guide on Home; "Still loading" note on slow pages; Trakt sign-in checked against the 1 February 2027 auth.trakt.tv rule        |
 
 ## Remaining
 
 **Trakt integration: done** in 0.4.0 (17 December 2026). MDBList sits behind a provider interface;
 Sign in with Trakt (device code, sign-ins saved on the box); the whole library on Trakt, plus
 "Popular on" shelves from TMDB. Tested by the owner with a real Trakt account on the dev server;
-not yet tried on the Kodi box. Still to do: going public on Trakt needs Production access
-(privacy policy, attribution notice, Trakt's review); until then only the owner and up to 16
-invited people can sign in with the built-in app.
+not yet tried on the Kodi box.
+
+Trakt's 1 February 2027 rule (sign-in only on auth.trakt.tv) checked in 0.5.0: device code,
+token refresh and sign-out already use auth.trakt.tv. The verified-GitHub rule (1 January 2027)
+is done on the owner's Trakt account.
+
+**Parked: wider Trakt access.** Opening the built-in Trakt app to everyone needs Production
+access (privacy policy, attribution notice, Trakt's review). Not needed while there are fewer
+than 16 users: the owner and up to 16 invited people can sign in with the built-in app.
 
 Going public: done 17 December 2026. This repo started fresh at v0.3.0 (earlier history is in a
 private archive); installing from the Watchdeck repository and an automatic update (0.3.1 to
@@ -44,9 +51,10 @@ private archive); installing from the Watchdeck repository and an automatic upda
 
 Later:
 
-1. **Install as an app (PWA):** manifest, icons, offline shell. Needs HTTPS (e.g. Tailscale or a
-   reverse proxy with a certificate). A service worker caches app code, so pull-to-reload should
-   then also check for a new worker and switch to it.
+1. **Full app install (PWA), parked:** the home screen shortcut and its guide are done (0.5.0). A
+   one-tap Install button and an offline shell need HTTPS (e.g. Tailscale or a reverse proxy with
+   a certificate). A service worker caches app code, so pull-to-reload should then also check for
+   a new worker and switch to it.
 2. **Access from outside the home:** not a priority. Would need HTTPS and a way in (e.g. Tailscale).
 
 ## Half-finished or unverified
@@ -56,7 +64,7 @@ Later:
   the TV yet. (The release workflow built v0.2.0 and v0.2.1 before the fresh start.)
 - **Node 22** (the last Node with a 32-bit ARM build, for CoreELEC Amlogic-ng) is supported until
   April 2027. Before then, move to a 64-bit CoreELEC build if the box gets one.
-- **Bug, deferred:** pressing Stop soon after playback starts can show Kodi's "Playback failed"
+- **Bug, parked (17 December 2026):** pressing Stop soon after playback starts can show Kodi's "Playback failed"
   dialog.
   - Suspected cause: POV treats an early stop as a bad source.
   - Untested: whether a stop after a few minutes, or a stop in POV itself, does the same.
@@ -69,3 +77,5 @@ Later:
   - D-pad hold-to-repeat feel.
   - Next episode and audio track switching from the bar.
   - Home "New for you" and the Calendar premieres highlight.
+  - The "Add to home screen" guide and the shortcut it makes (0.5.0), on Android and iPhone.
+  - The "Still loading" note on a slow first load (0.5.0).

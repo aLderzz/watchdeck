@@ -76,10 +76,7 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
-- **Trakt for everyone:** Trakt sign-in works now for the owner and up to 16 invited people;
-  opening it to everyone needs Trakt's approval.
-- **Install as an app** on your phone's home screen, with an offline shell (needs HTTPS).
-- **Fix:** stopping playback just after it starts can show Kodi's "Playback failed" message.
+- **Fix (parked for now):** stopping playback just after it starts can show Kodi's "Playback failed" message.
 - **Tested on a Raspberry Pi 4** (64-bit LibreELEC); so far only CoreELEC has been tried.
 - **Newer Node.js** on the box before Node 22's support ends in April 2027.
 

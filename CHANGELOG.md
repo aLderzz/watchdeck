@@ -3,6 +3,13 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.5.0 (17 December 2026):
+
+- **Add to home screen guide:** a card on Home explains how to add Watchdeck to your phone's home screen (Chrome: ⋮ › Add to Home screen; iPhone: Share › Add to Home Screen), with your phone's steps first. Watchdeck runs over plain HTTP, where browsers don't offer a one-tap Install button. The card hides when Watchdeck is opened from the shortcut, and × or "Done" hides it for good. The iPhone shortcut opens full screen and is named Watchdeck.
+- **Loading feedback:** when a page takes more than 4 seconds, a "Still loading" note with a spinner appears above the grey outlines, saying the first load after signing in can take a minute. Signing in with Trakt shows a spinner while your library loads.
+- **Trakt's 1 February 2027 change checked:** Trakt will only accept sign-ins on auth.trakt.tv. Watchdeck's sign-in, token refresh and sign-out already use it, so nothing changes.
+- The home screen description now mentions Trakt as well as MDBList.
+
 0.4.1 (17 December 2026):
 
 - **Fix: Sign in with Trakt on the Kodi box.** 0.4.0 was built without the built-in Trakt app's client ID, so the box asked for your own Trakt app. The release now also picks the ID up from a repository secret.

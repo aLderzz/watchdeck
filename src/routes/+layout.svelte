@@ -26,13 +26,20 @@
 	});
 
 	// Show placeholders only when a page takes a moment, so fast loads don't flicker.
+	// After a few seconds, also say that it's still working (0.5.0): the first load
+	// after signing in fetches the whole library and can take a minute, and grey
+	// shapes alone can look stuck.
 	let slow = $state(false);
+	let verySlow = $state(false);
 	$effect(() => {
 		if (!navigating.to) return;
 		const timer = setTimeout(() => (slow = true), 250);
+		const longTimer = setTimeout(() => (verySlow = true), 4000);
 		return () => {
 			clearTimeout(timer);
+			clearTimeout(longTimer);
 			slow = false;
+			verySlow = false;
 		};
 	});
 
@@ -134,6 +141,35 @@
 		style:--bars={`calc(${np.playing || np.pending ? '9rem' : '4.75rem'} + env(safe-area-inset-bottom))`}
 	>
 		{#if slow && navigating.to}
+			{#if verySlow}
+				<p
+					class="mb-6 flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-300 ring-1 ring-zinc-800"
+					role="status"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						class="h-4 w-4 shrink-0 animate-spin text-red-500"
+						fill="none"
+						aria-hidden="true"
+					>
+						<circle
+							cx="12"
+							cy="12"
+							r="9"
+							stroke="currentColor"
+							stroke-opacity="0.25"
+							stroke-width="3"
+						/>
+						<path
+							d="M21 12a9 9 0 0 0-9-9"
+							stroke="currentColor"
+							stroke-width="3"
+							stroke-linecap="round"
+						/>
+					</svg>
+					Still loading. The first load after signing in can take a minute.
+				</p>
+			{/if}
 			<PageSkeleton path={navigating.to.url.pathname} />
 		{:else}
 			{@render children()}
