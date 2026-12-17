@@ -33,6 +33,9 @@
 	const aired = (e: Episode) => !!e.airDate && e.airDate <= today;
 
 	let busy = $state(false);
+	// No watched state to go on (e.g. MDBList's daily limit reached, 0.7.1):
+	// ticking is paused so a save can't fail halfway or undo what you'd watched.
+	const locked = $derived(progress.progressError !== null);
 
 	const episodesOf = (n: number) => progress.episodes[n] ?? [];
 	const allEpisodes = $derived(seasons.flatMap((s) => episodesOf(s.number)));
@@ -47,7 +50,7 @@
 
 	async function change(episodes: Episode[], watch: boolean, message: string) {
 		const refs = episodes.map((e) => ({ season: e.season, number: e.number }));
-		if (!refs.length || busy) return;
+		if (!refs.length || busy || locked) return;
 		busy = true;
 		for (const r of refs) {
 			if (watch) watched.add(key(r));
@@ -125,6 +128,11 @@
 
 <section class="mt-10">
 	<h2 class="mb-1 text-lg font-semibold">Seasons</h2>
+	{#if locked}
+		<p class="mb-2 text-xs text-zinc-500">
+			Watched ticks unavailable: {progress.progressError} Try again later.
+		</p>
+	{/if}
 	<div class="divide-y divide-zinc-800 rounded-lg ring-1 ring-zinc-800">
 		{#each seasons as season (season.number)}
 			{@const eps = episodesOf(season.number)}
@@ -143,25 +151,28 @@
 						<span class="min-w-0 flex-1">
 							<span class="block truncate font-medium">{season.name}</span>
 							<span class="mt-1 flex items-center gap-2">
-								<span class="h-1.5 w-28 overflow-hidden rounded bg-zinc-800">
-									<span
-										class="block h-full {complete ? 'bg-emerald-600' : 'bg-red-500'}"
-										style="width: {airedEps.length ? (seen / airedEps.length) * 100 : 0}%"
-									></span>
-								</span>
+								{#if !locked}
+									<span class="h-1.5 w-28 overflow-hidden rounded bg-zinc-800">
+										<span
+											class="block h-full {complete ? 'bg-emerald-600' : 'bg-red-500'}"
+											style="width: {airedEps.length ? (seen / airedEps.length) * 100 : 0}%"
+										></span>
+									</span>
+								{/if}
 								<span class="text-xs text-zinc-400">
-									{seen}/{airedEps.length}{eps.length > airedEps.length
+									{locked ? `${airedEps.length} aired` : `${seen}/${airedEps.length}`}{eps.length >
+									airedEps.length
 										? ` · ${eps.length - airedEps.length} to come`
 										: ''}
 								</span>
 							</span>
 						</span>
 					</button>
-					{#if airedEps.length}
+					{#if airedEps.length && !locked}
 						<button
 							type="button"
 							onclick={() => toggleSeason(season.number, complete)}
-							disabled={busy}
+							disabled={busy || locked}
 							class="shrink-0 rounded-md px-2 py-1 text-xs ring-1 disabled:opacity-60 {complete
 								? 'text-zinc-400 ring-zinc-700 hover:text-white'
 								: 'bg-emerald-800 ring-emerald-600 hover:bg-emerald-700'}"
@@ -184,18 +195,20 @@
 							<!-- Each row: tick, still, name and a line of synopsis; tap for the episode page (0.7.0). -->
 							<li class="px-3 py-2 hover:bg-zinc-900">
 								<div class="flex items-center gap-3">
-									<button
-										type="button"
-										onclick={() => toggle(e)}
-										disabled={busy || !aired(e)}
-										aria-pressed={isWatched}
-										aria-label="{code(e)} {isWatched ? 'watched' : 'not watched'}"
-										class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ring-1 transition disabled:opacity-40 {isWatched
-											? 'bg-emerald-600 text-white ring-emerald-500'
-											: 'text-transparent ring-zinc-600 hover:text-zinc-500 hover:ring-zinc-400'}"
-									>
-										✓
-									</button>
+									{#if !locked}
+										<button
+											type="button"
+											onclick={() => toggle(e)}
+											disabled={busy || locked || !aired(e)}
+											aria-pressed={isWatched}
+											aria-label="{code(e)} {isWatched ? 'watched' : 'not watched'}"
+											class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ring-1 transition disabled:opacity-40 {isWatched
+												? 'bg-emerald-600 text-white ring-emerald-500'
+												: 'text-transparent ring-zinc-600 hover:text-zinc-500 hover:ring-zinc-400'}"
+										>
+											✓
+										</button>
+									{/if}
 									<!-- The still is a second link to the same page, hidden from screen readers. -->
 									<a
 										{href}
@@ -266,7 +279,7 @@
 										<button
 											type="button"
 											onclick={() => justThis(e)}
-											disabled={busy}
+											disabled={busy || locked}
 											class="flex-1 rounded-md px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
 										>
 											Just this one
@@ -274,7 +287,7 @@
 										<button
 											type="button"
 											onclick={() => watchUpTo(e)}
-											disabled={busy}
+											disabled={busy || locked}
 											class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
 										>
 											Up to here ({count})
