@@ -5,6 +5,7 @@
 	import { friendlyDate } from '#lib/library.ts';
 	import type { ShowState } from '#lib/server/title-page.ts';
 	import type { Episode, SeasonInfo } from '#lib/server/tmdb.ts';
+	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import { trySave } from '#lib/toast.svelte.ts';
 	import PlayButton from './PlayButton.svelte';
 
@@ -145,7 +146,14 @@
 					<ul class="pb-2">
 						{#each eps as e (e.number)}
 							{@const isWatched = watched.has(key(e))}
-							<li class="flex items-center gap-3 px-3 py-1.5 hover:bg-zinc-900">
+							{@const href = resolve('/show/[id]/season/[season]/episode/[episode]', {
+								id: String(showId),
+								season: String(e.season),
+								episode: String(e.number)
+							})}
+							{@const still = tmdbImage(e.stillPath, 'w185')}
+							<!-- Each row: tick, still, name and a line of synopsis; tap for the episode page (0.7.0). -->
+							<li class="flex items-center gap-3 px-3 py-2 hover:bg-zinc-900">
 								<button
 									type="button"
 									onclick={() => toggle(e)}
@@ -158,37 +166,53 @@
 								>
 									✓
 								</button>
-								<span class="w-8 shrink-0 font-mono text-xs text-zinc-500">E{e.number}</span>
-								<!-- Tap an episode for its page (episode pages, 0.7.0). -->
+								<!-- The still is a second link to the same page, hidden from screen readers. -->
 								<a
-									href={resolve('/show/[id]/season/[season]/episode/[episode]', {
-										id: String(showId),
-										season: String(e.season),
-										episode: String(e.number)
-									})}
-									class="min-w-0 flex-1"
+									{href}
+									tabindex="-1"
+									aria-hidden="true"
+									class="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-zinc-800 {isWatched
+										? 'opacity-60'
+										: ''}"
 								>
-									<span class="block truncate text-sm {isWatched ? 'text-zinc-400' : ''}">
-										{e.name}
-									</span>
-									<span class="text-[11px] text-zinc-500">
-										{e.airDate
-											? aired(e)
-												? friendlyDate(e.airDate)
-												: `Airs ${friendlyDate(e.airDate)}`
-											: 'Date TBA'}{e.runtime ? ` · ${e.runtime}m` : ''}
+									{#if still}
+										<img src={still} alt="" loading="lazy" class="h-full w-full object-cover" />
+									{/if}
+									<span
+										class="absolute bottom-0.5 left-0.5 rounded bg-zinc-950/80 px-1 font-mono text-[10px] text-zinc-300"
+									>
+										E{e.number}
 									</span>
 								</a>
-								{#if !isWatched && aired(e) && upTo(e).length > 1}
-									<button
-										type="button"
-										onclick={() => watchUpTo(e)}
-										disabled={busy}
-										class="shrink-0 text-[11px] text-zinc-400 hover:text-white"
-									>
-										Watched up to here
-									</button>
-								{/if}
+								<div class="min-w-0 flex-1">
+									<a {href} class="block">
+										<span class="block truncate text-sm {isWatched ? 'text-zinc-400' : ''}">
+											{e.name}
+										</span>
+										<span class="block text-[11px] text-zinc-500">
+											{e.airDate
+												? aired(e)
+													? friendlyDate(e.airDate)
+													: `Airs ${friendlyDate(e.airDate)}`
+												: 'Date TBA'}{e.runtime ? ` · ${e.runtime}m` : ''}{e.rating
+												? ` · ★ ${e.rating.value.toFixed(1)}`
+												: ''}
+										</span>
+										{#if e.overview}
+											<span class="block truncate text-[11px] text-zinc-400">{e.overview}</span>
+										{/if}
+									</a>
+									{#if !isWatched && aired(e) && upTo(e).length > 1}
+										<button
+											type="button"
+											onclick={() => watchUpTo(e)}
+											disabled={busy}
+											class="mt-0.5 text-[11px] text-zinc-400 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+										>
+											Watched up to here
+										</button>
+									{/if}
+								</div>
 								{#if aired(e)}
 									<PlayButton
 										variant="small"
