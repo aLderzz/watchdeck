@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import AddToHomeScreen from '#lib/components/AddToHomeScreen.svelte';
 	import WeekStrip from '#lib/components/calendar/WeekStrip.svelte';
 	import ContinueTile from '#lib/components/home/ContinueTile.svelte';
@@ -9,7 +8,6 @@
 	import PlayButton from '#lib/components/PlayButton.svelte';
 	import PosterCard from '#lib/components/PosterCard.svelte';
 	import { CONTINUE_COUNT, homeOrder, type HomeExtras } from '#lib/home.ts';
-	import type { KodiSummary } from '#lib/kodi.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -23,8 +21,6 @@
 	 * waits for them.
 	 */
 	let { data }: PageProps = $props();
-
-	const hasKodi = $derived(!!(page.data.kodi as KodiSummary | null)?.devices.length);
 
 	const dateLine = new Date().toLocaleDateString('en-GB', {
 		weekday: 'long',
@@ -89,13 +85,7 @@
 	<p class="mb-8 text-sm text-zinc-400">{data.upNext.message}</p>
 {:else if hero}
 	<section class="mb-7">
-		<UpNextHero item={hero} image={heroImage} {hasKodi} />
-		{#if !hasKodi}
-			<p class="mt-2 text-xs text-zinc-500">
-				Add your Kodi box in <a href={resolve('/settings')} class="underline">Settings</a> to play from
-				here.
-			</p>
-		{/if}
+		<UpNextHero item={hero} image={heroImage} />
 	</section>
 {/if}
 
@@ -127,7 +117,7 @@
 			<h2 class="text-lg font-semibold">Pick for tonight</h2>
 			<span class="text-xs text-zinc-400">From your watchlist</span>
 		</div>
-		<TonightPick picks={extras.picks} {hasKodi} />
+		<TonightPick picks={extras.picks} />
 	</section>
 {/if}
 

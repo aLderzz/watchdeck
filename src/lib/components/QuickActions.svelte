@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { edit } from '#lib/edit.ts';
 	import { playOnKodi, type KodiSummary, type PlayTarget } from '#lib/kodi.ts';
+	import { openKodiSetup } from '#lib/kodi-setup.svelte.ts';
 	import { notePlay } from '#lib/nowplaying.svelte.ts';
 	import { quick } from '#lib/quick.svelte.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
@@ -49,7 +50,12 @@
 	const close = () => (quick.item = null);
 
 	async function play() {
-		if (!item || !device || busy) return;
+		if (!item || busy) return;
+		if (!device) {
+			close();
+			openKodiSetup();
+			return;
+		}
 		busy = true;
 		const target: PlayTarget =
 			item.type === 'movie'
@@ -151,14 +157,15 @@
 		{#if !details}
 			<p class="px-5 py-6 text-center text-sm text-zinc-500">Loading…</p>
 		{:else}
-			{#if device && released}
+			<!-- Play shows with no box too (0.9.5): it opens the "Add your Kodi box" sheet. -->
+			{#if released}
 				<button type="button" onclick={play} disabled={busy} class={row}>
 					<span class="flex w-5 justify-center text-red-500">
 						<svg viewBox="0 0 16 16" aria-hidden="true" class="h-3.5 w-3.5 fill-current">
 							<path d="M4 2.5v11l9.5-5.5z" />
 						</svg>
 					</span>
-					{item.type === 'movie' ? `Play on ${device.name}` : `Play next episode on ${device.name}`}
+					{item.type === 'movie' ? 'Play' : 'Play next episode'} on {device?.name ?? 'Kodi'}
 				</button>
 			{/if}
 			{#if details.trailerUrl}

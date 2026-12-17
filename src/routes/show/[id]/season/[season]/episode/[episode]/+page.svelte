@@ -154,54 +154,57 @@
 				<span class="rounded bg-emerald-700 px-1.5 py-0.5 text-xs font-medium">✓ Watched</span>
 			{/if}
 		</p>
-	</div>
-</section>
-
-{#if aired}
-	<div class="mb-6 flex flex-wrap items-center gap-2">
-		<div class="w-full sm:w-auto">
-			<PlayButton
-				wide
-				label="Play {code}"
-				target={{ type: 'episode', tmdbId: show.id, season: ep.season, episode: ep.number }}
-				what="{show.title} {code}"
-			/>
-		</div>
-		{#if data.progress && asking}
-			<!-- "Up to here" also ticks the earlier unwatched episodes. -->
-			<div class="flex w-full gap-2">
+		<!-- Play and the watched tick sit in the header, right under the title (0.9.5),
+		     so they're on the first screen of a phone. Before it airs, a greyed-out
+		     button says when, so it's clear Play will come. -->
+		<div class="mt-4 flex flex-wrap items-center gap-2">
+			<div class="min-w-0 flex-1 sm:flex-none">
+				<PlayButton
+					wide
+					sticky
+					label="Play {code}"
+					unavailable={aired ? null : ep.airDate ? `Airs ${friendlyDate(ep.airDate)}` : 'Date TBA'}
+					target={{ type: 'episode', tmdbId: show.id, season: ep.season, episode: ep.number }}
+					what="{show.title} {code}"
+				/>
+			</div>
+			{#if aired && data.progress && asking}
+				<!-- "Up to here" also ticks the earlier unwatched episodes. -->
+				<div class="flex w-full gap-2">
+					<button
+						type="button"
+						onclick={toggle}
+						disabled={busy}
+						class="flex-1 rounded-md bg-zinc-950/60 px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+					>
+						Just this one
+					</button>
+					<button
+						type="button"
+						onclick={watchUpTo}
+						disabled={busy}
+						class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+					>
+						Up to here ({earlier.length + 1})
+					</button>
+				</div>
+			{:else if aired && data.progress}
 				<button
 					type="button"
 					onclick={toggle}
 					disabled={busy}
-					class="flex-1 rounded-md px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+					aria-pressed={watched}
+					class="shrink-0 rounded-md px-3 py-3 text-sm font-medium ring-1 disabled:opacity-60 sm:py-1.5 {watched
+						? 'bg-zinc-950/60 text-zinc-300 ring-zinc-700 hover:text-white'
+						: 'bg-emerald-800 ring-emerald-600 hover:bg-emerald-700'}"
 				>
-					Just this one
+					{watched ? 'Mark unwatched' : '✓ Mark watched'}
 				</button>
-				<button
-					type="button"
-					onclick={watchUpTo}
-					disabled={busy}
-					class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
-				>
-					Up to here ({earlier.length + 1})
-				</button>
-			</div>
-		{:else if data.progress}
-			<button
-				type="button"
-				onclick={toggle}
-				disabled={busy}
-				aria-pressed={watched}
-				class="flex-1 rounded-md px-3 py-2 text-sm font-medium ring-1 disabled:opacity-60 sm:flex-none sm:py-1.5 {watched
-					? 'text-zinc-300 ring-zinc-700 hover:text-white'
-					: 'bg-emerald-800 ring-emerald-600 hover:bg-emerald-700'}"
-			>
-				{watched ? 'Mark unwatched' : '✓ Mark watched'}
-			</button>
-		{/if}
+			{/if}
+		</div>
 	</div>
-{/if}
+</section>
+
 {#if data.progressError}
 	<p class="mb-6 text-xs text-zinc-500">Watched state unavailable: {data.progressError}</p>
 {/if}
@@ -310,3 +313,6 @@
 		{/if}
 	</nav>
 {/if}
+
+<!-- Room for the phone's sticky Play bar (0.9.5), so it never covers the last lines. -->
+{#if aired}<div class="h-14 sm:hidden" aria-hidden="true"></div>{/if}

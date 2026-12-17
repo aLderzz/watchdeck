@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { SHOW_STATE_LABEL, type ShowState as LibraryState } from '#lib/library.ts';
+	import { friendlyDate, SHOW_STATE_LABEL, type ShowState as LibraryState } from '#lib/library.ts';
 	import type { CheckResult } from '#lib/api-status.ts';
 	import { compactNumber } from '#lib/format.ts';
 	import { describeRating, type TitleRatings } from '#lib/ratings.ts';
@@ -39,20 +39,27 @@
 	 * What ▶ Play starts: the film once it's out; for shows, the first aired
 	 * episode after the last one you watched (S1E1 if you haven't started).
 	 */
-	const playTarget = $derived.by((): { target: PlayTarget; label: string } | null => {
-		if (title.type === 'movie') {
-			return title.releaseDate && title.releaseDate <= today
-				? { target: { type: 'movie', tmdbId: title.id }, label: '' }
-				: null;
+	const playTarget = $derived.by(
+		(): { target: PlayTarget; label: string; unavailable?: string } | null => {
+			if (title.type === 'movie') {
+				const target: PlayTarget = { type: 'movie', tmdbId: title.id };
+				if (title.releaseDate && title.releaseDate <= today) return { target, label: '' };
+				// Not out yet: a greyed-out button says when (0.9.5), so it's clear Play will come.
+				return {
+					target,
+					label: '',
+					unavailable: title.releaseDate ? `Out ${friendlyDate(title.releaseDate)}` : 'Date TBA'
+				};
+			}
+			if (!nextUp) return null;
+			const { episode: next, started } = nextUp;
+			const code = episodeCode(next.season, next.number);
+			return {
+				target: { type: 'episode', tmdbId: title.id, season: next.season, episode: next.number },
+				label: started ? `Play next: ${code}` : `Play ${code}`
+			};
 		}
-		if (!nextUp) return null;
-		const { episode: next, started } = nextUp;
-		const code = episodeCode(next.season, next.number);
-		return {
-			target: { type: 'episode', tmdbId: title.id, season: next.season, episode: next.number },
-			label: started ? `Play next: ${code}` : `Play ${code}`
-		};
-	});
+	);
 
 	/**
 	 * Watched "season:episode" keys, shared by the Next up card and the
@@ -195,22 +202,18 @@
 						{/if}
 					</p>
 				{/if}
-				{#if title.genres.length}
-					<p class="mt-3 flex flex-wrap gap-2">
-						{#each title.genres as genre (genre)}
-							<span class="rounded-full bg-zinc-800/80 px-2.5 py-0.5 text-xs">{genre}</span>
-						{/each}
-					</p>
-				{/if}
 			</div>
 		</div>
 		<div class="sm:pl-54">
+			<!-- Play straight under the title, before anything else (0.9.5): it's the app's main feature. -->
 			{#if playTarget}
 				<div class="mt-4">
 					<PlayButton
 						wide
+						sticky
 						target={playTarget.target}
 						label={playTarget.label || undefined}
+						unavailable={playTarget.unavailable}
 						what={playTarget.target.type === 'episode'
 							? `${title.title} ${episodeCode(playTarget.target.season, playTarget.target.episode)}`
 							: title.title}
@@ -224,6 +227,13 @@
 				dropped={show?.ok ? show.data.dropped : null}
 				ontrailer={title.trailerUrl ? () => (trailerOpen = true) : undefined}
 			/>
+			{#if title.genres.length}
+				<p class="mt-4 flex flex-wrap gap-2">
+					{#each title.genres as genre (genre)}
+						<span class="rounded-full bg-zinc-800/80 px-2.5 py-0.5 text-xs">{genre}</span>
+					{/each}
+				</p>
+			{/if}
 		</div>
 	</div>
 </section>
@@ -374,3 +384,9 @@
 {#if trailerOpen && title.trailerUrl}
 	<TrailerPlayer url={title.trailerUrl} title={title.title} onclose={() => (trailerOpen = false)} />
 {/if}
+
+<!-- Room for the phone's sticky Play bar (0.9.5), so it never covers the last lines. -->
+{#if playTarget && !playTarget.unavailable}<div
+		class="h-14 sm:hidden"
+		aria-hidden="true"
+	></div>{/if}
