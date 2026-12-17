@@ -3,6 +3,10 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.3.2 (17 December 2026):
+
+- No changes to the app: a release to check that boxes update by themselves from the Watchdeck repository.
+
 0.3.1 (17 December 2026):
 
 - **Fix: "Could not connect to repository"** after adding the github.io source in Kodi's file manager. Kodi remembers which files a source listed and then refuses other files in that folder, including `addons.xml.sha256`; the site's page now lists `addons.xml` and its checksum too.
