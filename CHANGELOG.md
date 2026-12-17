@@ -3,6 +3,10 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.1, calendar days for MDBList accounts (17 December 2026):
+
+- **Fix:** on MDBList accounts, US shows that air in the evening (Boston Blue, Sheriff Country and others) showed on the Calendar and in This week a day late. MDBList dates episodes by their air time in UK time, so 9 pm on a Friday in New York became Saturday. 0.4.0 fixed this for Trakt accounts only. Episodes now use TMDB's air date, which is the day they air where the show is made, matching Trakt accounts. This costs no extra MDBList requests.
+
 0.9.0, fewer MDBList requests (17 December 2026):
 
 - **Cached until something changes:** your library used to be fetched again every 15 minutes whether or not anything had changed. Now it stays cached and, at most every 5 minutes while you use the app, Watchdeck asks MDBList (or Trakt) one cheap question: what changed since last time? Only the parts that changed are fetched again: a new watch refreshes Up Next and history, a watchlist change refreshes the watchlist, and so on. Opening the app costs about 1 request instead of about 10. Changes made outside Watchdeck (POV marking an episode watched, an edit on the MDBList site) still show within 5 minutes.
