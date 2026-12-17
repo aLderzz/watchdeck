@@ -3,6 +3,11 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.4.1 (17 December 2026):
+
+- **Fix: Sign in with Trakt on the Kodi box.** 0.4.0 was built without the built-in Trakt app's client ID, so the box asked for your own Trakt app. The release now also picks the ID up from a repository secret.
+- 0.4.0's update didn't reach boxes (GitHub Pages failed to publish), so this release carries it.
+
 0.4.0, Trakt integration (17 December 2026):
 
 - **Sign in with Trakt:** the Welcome page shows a code to enter at Trakt's activate page on any phone or computer, and signs you in once you approve. Each account uses Trakt or MDBList, never both, and nothing syncs between them.
