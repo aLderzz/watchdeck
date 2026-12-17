@@ -52,8 +52,17 @@
 		return ok;
 	}
 
+	// Ticking with unwatched episodes before this one asks "just this one or up to here?".
+	// Resets to false when previous/next loads another episode.
+	let asking = $derived.by(() => (void ep.id, false));
+
 	async function toggle() {
 		const watch = !watched;
+		if (watch && earlier.length && !asking) {
+			asking = true;
+			return;
+		}
+		asking = false;
 		watched = watch;
 		const ok = await save(
 			[{ season: ep.season, number: ep.number }],
@@ -64,8 +73,8 @@
 	}
 
 	async function watchUpTo() {
+		asking = false;
 		const refs = [...earlier, { season: ep.season, number: ep.number }];
-		if (!confirm(`Mark ${refs.length} episodes of ${show.title} watched?`)) return;
 		const before = earlier;
 		watched = true;
 		earlier = [];
@@ -145,7 +154,27 @@
 				what="{show.title} {code}"
 			/>
 		</div>
-		{#if data.progress}
+		{#if data.progress && asking}
+			<!-- "Up to here" also ticks the earlier unwatched episodes. -->
+			<div class="flex w-full gap-2">
+				<button
+					type="button"
+					onclick={toggle}
+					disabled={busy}
+					class="flex-1 rounded-md px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+				>
+					Just this one
+				</button>
+				<button
+					type="button"
+					onclick={watchUpTo}
+					disabled={busy}
+					class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+				>
+					Up to here ({earlier.length + 1})
+				</button>
+			</div>
+		{:else if data.progress}
 			<button
 				type="button"
 				onclick={toggle}
@@ -157,16 +186,6 @@
 			>
 				{watched ? 'Mark unwatched' : '✓ Mark watched'}
 			</button>
-			{#if !watched && earlier.length}
-				<button
-					type="button"
-					onclick={watchUpTo}
-					disabled={busy}
-					class="flex-1 rounded-md px-3 py-2 text-sm text-zinc-300 ring-1 ring-zinc-700 hover:text-white disabled:opacity-60 sm:flex-none sm:py-1.5"
-				>
-					Watched up to here
-				</button>
-			{/if}
 		{/if}
 	</div>
 {/if}

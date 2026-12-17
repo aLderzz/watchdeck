@@ -61,9 +61,26 @@
 	const code = (e: Episode) =>
 		`S${String(e.season).padStart(2, '0')}E${String(e.number).padStart(2, '0')}`;
 
+	/**
+	 * Ticking an episode with unwatched ones before it asks "just this one or
+	 * up to here?" with two big buttons under the row (0.7.0), instead of a
+	 * small "Watched up to here" link on every row.
+	 */
+	let asking = $state<string | null>(null);
+
 	function toggle(e: Episode) {
 		const watch = !watched.has(key(e));
+		if (watch && upTo(e).length > 1) {
+			asking = asking === key(e) ? null : key(e);
+			return;
+		}
+		asking = null;
 		void change([e], watch, watch ? `${code(e)} watched` : `${code(e)} unwatched`);
+	}
+
+	function justThis(e: Episode) {
+		asking = null;
+		void change([e], true, `${code(e)} watched`);
 	}
 
 	/** Unwatched aired episodes up to and including this one, across seasons. */
@@ -73,9 +90,8 @@
 	}
 
 	function watchUpTo(e: Episode) {
+		asking = null;
 		const list = upTo(e);
-		if (list.length > 1 && !confirm(`Mark ${list.length} episodes of ${showTitle} watched?`))
-			return;
 		void change(list, true, `${list.length} episodes watched`);
 	}
 
@@ -153,77 +169,90 @@
 							})}
 							{@const still = tmdbImage(e.stillPath, 'w185')}
 							<!-- Each row: tick, still, name and a line of synopsis; tap for the episode page (0.7.0). -->
-							<li class="flex items-center gap-3 px-3 py-2 hover:bg-zinc-900">
-								<button
-									type="button"
-									onclick={() => toggle(e)}
-									disabled={busy || !aired(e)}
-									aria-pressed={isWatched}
-									aria-label="{code(e)} {isWatched ? 'watched' : 'not watched'}"
-									class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ring-1 transition disabled:opacity-40 {isWatched
-										? 'bg-emerald-600 text-white ring-emerald-500'
-										: 'text-transparent ring-zinc-600 hover:text-zinc-500 hover:ring-zinc-400'}"
-								>
-									✓
-								</button>
-								<!-- The still is a second link to the same page, hidden from screen readers. -->
-								<a
-									{href}
-									tabindex="-1"
-									aria-hidden="true"
-									class="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-zinc-800 {isWatched
-										? 'opacity-60'
-										: ''}"
-								>
-									{#if still}
-										<img src={still} alt="" loading="lazy" class="h-full w-full object-cover" />
-									{/if}
-									<span
-										class="absolute bottom-0.5 left-0.5 rounded bg-zinc-950/80 px-1 font-mono text-[10px] text-zinc-300"
+							<li class="px-3 py-2 hover:bg-zinc-900">
+								<div class="flex items-center gap-3">
+									<button
+										type="button"
+										onclick={() => toggle(e)}
+										disabled={busy || !aired(e)}
+										aria-pressed={isWatched}
+										aria-label="{code(e)} {isWatched ? 'watched' : 'not watched'}"
+										class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ring-1 transition disabled:opacity-40 {isWatched
+											? 'bg-emerald-600 text-white ring-emerald-500'
+											: 'text-transparent ring-zinc-600 hover:text-zinc-500 hover:ring-zinc-400'}"
 									>
-										E{e.number}
-									</span>
-								</a>
-								<div class="min-w-0 flex-1">
-									<a {href} class="block">
-										<span class="block truncate text-sm {isWatched ? 'text-zinc-400' : ''}">
-											{e.name}
-										</span>
-										<span class="block text-[11px] text-zinc-500">
-											{e.airDate
-												? aired(e)
-													? friendlyDate(e.airDate)
-													: `Airs ${friendlyDate(e.airDate)}`
-												: 'Date TBA'}{e.runtime ? ` · ${e.runtime}m` : ''}{e.rating
-												? ` · ★ ${e.rating.value.toFixed(1)}`
-												: ''}
-										</span>
-										{#if e.overview}
-											<span class="block truncate text-[11px] text-zinc-400">{e.overview}</span>
+										✓
+									</button>
+									<!-- The still is a second link to the same page, hidden from screen readers. -->
+									<a
+										{href}
+										tabindex="-1"
+										aria-hidden="true"
+										class="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-zinc-800 {isWatched
+											? 'opacity-60'
+											: ''}"
+									>
+										{#if still}
+											<img src={still} alt="" loading="lazy" class="h-full w-full object-cover" />
 										{/if}
+										<span
+											class="absolute bottom-0.5 left-0.5 rounded bg-zinc-950/80 px-1 font-mono text-[10px] text-zinc-300"
+										>
+											E{e.number}
+										</span>
 									</a>
-									{#if !isWatched && aired(e) && upTo(e).length > 1}
+									<div class="min-w-0 flex-1">
+										<a {href} class="block">
+											<span class="block truncate text-sm {isWatched ? 'text-zinc-400' : ''}">
+												{e.name}
+											</span>
+											<span class="block text-[11px] text-zinc-500">
+												{e.airDate
+													? aired(e)
+														? friendlyDate(e.airDate)
+														: `Airs ${friendlyDate(e.airDate)}`
+													: 'Date TBA'}{e.runtime ? ` · ${e.runtime}m` : ''}{e.rating
+													? ` · ★ ${e.rating.value.toFixed(1)}`
+													: ''}
+											</span>
+											{#if e.overview}
+												<span class="block truncate text-[11px] text-zinc-400">{e.overview}</span>
+											{/if}
+										</a>
+									</div>
+									{#if aired(e)}
+										<PlayButton
+											variant="small"
+											target={{
+												type: 'episode',
+												tmdbId: showId,
+												season: e.season,
+												episode: e.number
+											}}
+											what="{showTitle} {code(e)}"
+										/>
+									{/if}
+								</div>
+								{#if asking === key(e)}
+									{@const count = upTo(e).length}
+									<div class="mt-2 flex gap-2 pl-10">
+										<button
+											type="button"
+											onclick={() => justThis(e)}
+											disabled={busy}
+											class="flex-1 rounded-md px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+										>
+											Just this one
+										</button>
 										<button
 											type="button"
 											onclick={() => watchUpTo(e)}
 											disabled={busy}
-											class="mt-0.5 text-[11px] text-zinc-400 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+											class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
 										>
-											Watched up to here
+											Up to here ({count})
 										</button>
-									{/if}
-								</div>
-								{#if aired(e)}
-									<PlayButton
-										variant="small"
-										target={{
-											type: 'episode',
-											tmdbId: showId,
-											season: e.season,
-											episode: e.number
-										}}
-										what="{showTitle} {code(e)}"
-									/>
+									</div>
 								{/if}
 							</li>
 						{/each}
