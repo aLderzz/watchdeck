@@ -70,66 +70,14 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 - Caches (artwork details, ratings) live in Kodi's add-on data folder. Nothing is sent anywhere
   except to MDBList, TMDB and your own Kodi (and YouTube, when you play a trailer).
 
-## Development
+## Upcoming
 
-Watchdeck is a SvelteKit app (TypeScript, Svelte 5, Tailwind CSS). It can also run on a PC for
-development; the add-on runs the same build on the box with its own Node runtime. History of how it
-was built is in [CHANGELOG.md](CHANGELOG.md) and what's next in [ROADMAP.md](ROADMAP.md).
+- **Install as an app** on your phone's home screen, with an offline shell (needs HTTPS).
+- **Fix:** stopping playback just after it starts can show Kodi's "Playback failed" message.
+- **Tested on a Raspberry Pi 4** (64-bit LibreELEC); so far only CoreELEC has been tried.
+- **Newer Node.js** on the box before Node 22's support ends in April 2027.
 
-### Build and run
-
-Requires Node.js LTS (`winget install OpenJS.NodeJS.LTS`).
-
-```powershell
-npm install              # first time only
-copy .env.example .env   # then fill in your keys
-npm run dev              # dev server at http://localhost:5173
-```
-
-Other scripts:
-
-| Command                      | What it does                                    |
-| ---------------------------- | ----------------------------------------------- |
-| `npm run build`              | Production build into `build/`                  |
-| `npm run kodi:zip`           | Kodi add-on zip into `dist/` (after a build)    |
-| `node --env-file=.env build` | Run the production build (port 3000 by default) |
-| `npm run check`              | TypeScript / Svelte type check                  |
-| `npm run lint`               | Prettier + ESLint checks                        |
-| `npm run format`             | Auto-format all files                           |
-
-Project layout: pages live in `src/routes/`, shared code in `src/lib/`, and anything that must stay server-side (API keys, MDBList/TMDB calls) goes in `src/lib/server/` — SvelteKit refuses to bundle that folder into browser code.
-
-### Configuration
-
-Needs a gitignored `.env` file — copy `.env.example`:
-
-- `TMDB_READ_TOKEN` — the "API Read Access Token" from your TMDB account API settings (not the short API key)
-- `SESSION_SECRET` — a long random string that encrypts sign-in cookies. Generate one in PowerShell: `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) }))`
-
-The app doesn't read `MDBLIST_API_KEY`: everyone signs in by pasting their own MDBList API key. Keeping it in `.env` is harmless and handy for test scripts.
-
-When running the production build behind a different address, set `ORIGIN` (e.g. `ORIGIN=https://watchdeck.example.com`), or sign-in forms are rejected as cross-site.
-
-### Releasing
-
-Bump `version` in `package.json`, merge, then push a matching tag (`git tag v0.3.0` then
-`git push origin v0.3.0`). The **Kodi add-on release** workflow then:
-
-- builds the add-on zip, with the `TMDB_READ_TOKEN` repository secret built in;
-- builds the repository zip and a `.sha256` beside each zip (`npm run kodi:repo`);
-- publishes them as a GitHub release;
-- publishes `addons.xml`, artwork and the repository zip to GitHub Pages, so boxes see the new
-  version within a day.
-
-Kodi refuses a changed zip with the same version, so every release needs a new version. Bump the
-version in `kodi-repository/addon.xml` only when the repository add-on itself changes.
-
-One-time setup: the `TMDB_READ_TOKEN` secret; Settings › Pages › Source: **GitHub Actions**; and
-under Settings › Environments › `github-pages`, a deployment rule for tags `v*` (GitHub allows only
-`main` at first).
-
-To build locally instead: `npm run build`, `npm run kodi:zip` (takes the token from `.env`), then
-`npm run kodi:repo` (writes `dist/pages/`).
+What's changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 

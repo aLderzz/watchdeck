@@ -107,6 +107,18 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
   - Real-device checks (phone, Kodi 21.3 on CoreELEC) are done by the owner.
 - **Production cookies are Secure:** over plain HTTP on the LAN, use the dev server.
 
+## Releasing (the README no longer covers development)
+
+- Bump `version` in `package.json` (Kodi refuses a changed zip with the same version), merge,
+  then push a matching tag: `git tag v0.3.1` then `git push origin v0.3.1`.
+- The **Kodi add-on release** workflow builds the zip (with the `TMDB_READ_TOKEN` secret built in),
+  runs `npm run kodi:repo`, publishes the release (zips + `.sha256`) and deploys `dist/pages` to
+  GitHub Pages, so boxes with `repository.watchdeck` update within a day.
+- Bump `kodi-repository/addon.xml`'s version only when the repository add-on itself changes.
+- Locally: `npm run build`, `npm run kodi:zip` (token from `.env`), `npm run kodi:repo`.
+- Setup for a fresh `.env`: copy `.env.example`; `SESSION_SECRET` in PowerShell:
+  `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) }))`.
+
 ## Config (`.env`, gitignored; template in `.env.example`)
 
 - `TMDB_READ_TOKEN`, `SESSION_SECRET` (32+ chars; changing it signs everyone out).
@@ -119,7 +131,8 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
 - Plan first for anything beyond a small change; wait for the owner's OK.
 - Work on a branch; commit small and in the imperative mood; push the branch.
 - Ask before merging to main.
-- Update `README.md` (status per phase) with user-facing changes.
+- With user-facing changes, update `CHANGELOG.md` and the README's **Upcoming** list (keep it short; the
+  owner wants it kept current as features land or get planned).
 
 ### Session routine (one feature per session)
 
@@ -128,7 +141,7 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
   branch for it.
 - **Wrap up:** when the owner says "wrap up":
   1. Make sure check, lint and build pass, and that everything is committed and pushed.
-  2. Update `README.md` and `ROADMAP.md` (done, remaining, unverified).
+  2. Update `CHANGELOG.md`, the README's Upcoming list and `ROADMAP.md` (done, remaining, unverified).
   3. Save anything non-obvious to memory.
   4. Ask before merging to main.
   5. Finish by confirming the working tree is clean and synced, so the session can be archived.
