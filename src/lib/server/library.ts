@@ -94,6 +94,11 @@ export function getLikedLists() {
 	return cached(`${prefix()}liked`, LIBRARY_TTL, () => provider().likedLists());
 }
 
+/** Your own lists (customisable Discover, 0.6.0). */
+export function getOwnLists() {
+	return cached(`${prefix()}own-lists`, LIBRARY_TTL, () => provider().ownLists());
+}
+
 /** A list's details: from the liked-lists cache when possible, else one request. */
 export async function getListInfo(id: number): Promise<LikedList> {
 	const liked = await getLikedLists().catch(() => [] as LikedList[]);

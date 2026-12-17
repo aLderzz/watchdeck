@@ -9,12 +9,14 @@
  */
 import type { LibraryItem, LikedList } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
+import { SERVICES, type FilterSource, type ShelfMedia } from '#lib/shelves.ts';
 import { cached, HOUR } from './cache';
 import { getLikedLists, getListItems, getWatchedTitles, LIST_TTL, prefix } from './library';
 import { provider, type ChartKind } from './providers';
 import {
 	getCollection,
 	getFacts,
+	getFiltered,
 	getPersonWork,
 	getPopularOn,
 	getTitle,
@@ -25,20 +27,6 @@ import {
 
 /** Charts change daily; keep them half a day. */
 const CHART_TTL = 12 * HOUR;
-
-/**
- * The streaming services with a Top 10 shelf, by JustWatch provider code
- * (MDBList's Top 10s), and TMDB's provider ids for the same services (the
- * "Popular on" shelves Trakt accounts get instead).
- */
-export const SERVICES = [
-	{ code: 'nfx', tmdb: '8', name: 'Netflix' },
-	{ code: 'amp', tmdb: '9|119', name: 'Prime Video' },
-	{ code: 'dnp', tmdb: '337', name: 'Disney+' },
-	{ code: 'atp', tmdb: '350', name: 'Apple TV+' },
-	{ code: 'ntv', tmdb: '39', name: 'NOW' },
-	{ code: 'pmp', tmdb: '531', name: 'Paramount+' }
-] as const;
 
 const key = (i: { type: MediaType; tmdbId: number }) => `${i.type}-${i.tmdbId}`;
 
@@ -444,6 +432,27 @@ export function getServiceCharts() {
 			})
 		)
 	);
+}
+
+// ---------------------------------------------------------------------------
+// Filter shelves (customisable Discover, 0.6.0 step 3)
+// ---------------------------------------------------------------------------
+
+/**
+ * A filter shelf's titles from TMDB (no tracking-provider requests). With
+ * films and shows, the two take turns, so neither crowds out the other.
+ */
+export async function getFilterShelf(f: FilterSource, media: ShelfMedia): Promise<LibraryItem[]> {
+	const [movies, shows] = await Promise.all([
+		media === 'show' ? [] : getFiltered(f, 'movie'),
+		media === 'movie' ? [] : getFiltered(f, 'show')
+	]);
+	const out: LibraryItem[] = [];
+	for (let i = 0; i < Math.max(movies.length, shows.length); i++) {
+		if (movies[i]) out.push(toItem(movies[i]));
+		if (shows[i]) out.push(toItem(shows[i]));
+	}
+	return out;
 }
 
 // ---------------------------------------------------------------------------

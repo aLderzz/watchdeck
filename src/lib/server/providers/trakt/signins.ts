@@ -16,7 +16,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import * as env from '$app/env/private';
+import { DATA_DIR } from '../../data-dir';
 import { seal, unseal } from '../../session';
 
 export type TraktSignIn = {
@@ -36,7 +36,6 @@ export type TraktSignIn = {
 
 type Stored = Record<string, TraktSignIn>;
 
-export const DATA_DIR = path.resolve(env.DATA_DIR ?? 'data');
 const FILE = path.join(DATA_DIR, 'trakt-signins.json');
 
 let cache: Stored | null = null;

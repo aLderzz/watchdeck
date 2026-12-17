@@ -12,7 +12,7 @@ import type { MediaType } from '#lib/media.ts';
 import type { TitleRatings } from '#lib/ratings.ts';
 import { cachedOnDisk } from '../../disk-cache';
 import { ApiError } from '../../errors';
-import { region } from '../../session';
+import { region, viewer } from '../../session';
 import type { ChartKind, TrackingProvider, WatchedTitle } from '../provider';
 import { get, getUser, lastKnownRateLimit, SERVICE } from './client';
 import {
@@ -239,6 +239,13 @@ export const mdblist: TrackingProvider = {
 			append_to_response: 'poster'
 		});
 		return data.lists.map(toLikedList);
+	},
+
+	async ownLists() {
+		// Answers with a bare array; accept a { lists } wrapper too, like /lists/liked.
+		const { data } = await get<RawLikedList[] | { lists?: RawLikedList[] }>('/lists/user');
+		const lists = Array.isArray(data) ? data : (data.lists ?? []);
+		return lists.map((l) => toLikedList({ ...l, user_name: l.user_name ?? viewer().name }));
 	},
 
 	async listInfo(id) {

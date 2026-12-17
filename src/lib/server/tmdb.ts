@@ -72,6 +72,7 @@ export function getImageConfig() {
 // ---------------------------------------------------------------------------
 
 import type { MediaType } from '#lib/media.ts';
+import { GENRES, SERVICES, type FilterSource } from '#lib/shelves.ts';
 export type { MediaType };
 const tmdbPath = (type: MediaType) => (type === 'movie' ? 'movie' : 'tv');
 
@@ -792,6 +793,72 @@ export function getPopularOn(providers: string, type: MediaType, count = 10) {
 		return res.results
 			.filter((r) => !(r.genre_ids ?? []).some((g) => NOT_WORK_GENRES.has(g)))
 			.slice(0, count)
+			.map((r) => toCandidate(r, type, names));
+	});
+}
+
+// ---------------------------------------------------------------------------
+// Filter shelves (customisable Discover, 0.6.0 step 3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Titles matching a filter shelf's genre, decade and streaming service, from
+ * TMDB discover (three pages, up to 60). Cached 12 hours, per region when a
+ * service is set (what's on a service depends on the country).
+ */
+export function getFiltered(f: FilterSource, type: MediaType): Promise<Candidate[]> {
+	const genre = GENRES.find((g) => g.key === f.genre);
+	const genreId = genre ? (type === 'movie' ? genre.movie : genre.tv) : null;
+	// TV has no genre to match (e.g. Horror): no shows on this shelf.
+	if (genre && genreId === null) return Promise.resolve([]);
+	const where = f.service ? region() : '';
+	const key = `tmdb:filter:v1:${type}:${f.genre}:${f.decade}:${f.service}:${f.sort}:${where}`;
+
+	return cached(key, 12 * HOUR, async () => {
+		const field = type === 'movie' ? 'primary_release_date' : 'first_air_date';
+		const today = new Date().toISOString().slice(0, 10);
+		const params: Record<string, string> = { include_adult: 'false' };
+		if (genreId !== null) params.with_genres = String(genreId);
+		if (f.decade) {
+			params[`${field}.gte`] = `${f.decade}-01-01`;
+			params[`${field}.lte`] = `${f.decade + 9}-12-31`;
+		}
+		const service = SERVICES.find((s) => s.code === f.service);
+		if (service) {
+			params.with_watch_providers = service.tmdb;
+			params.watch_region = where;
+			params.with_watch_monetization_types = 'flatrate';
+		}
+		if (f.sort === 'top-rated') {
+			params.sort_by = 'vote_average.desc';
+			// Enough votes that a handful of 10s can't top the list.
+			params['vote_count.gte'] = type === 'movie' ? '300' : '150';
+		} else if (f.sort === 'newest') {
+			params.sort_by = `${field}.desc`;
+			// Out already, and noticed by someone.
+			params[`${field}.lte`] =
+				f.decade && f.decade + 9 < Number(today.slice(0, 4)) ? `${f.decade + 9}-12-31` : today;
+			params['vote_count.gte'] = '10';
+		} else {
+			params.sort_by = 'popularity.desc';
+		}
+
+		// Talk shows, news and the like aren't what anyone browses for, but
+		// keep the chosen genre (Documentary is one of them).
+		const skip = new Set([...NOT_WORK_GENRES].filter((g) => g !== genreId));
+		const [names, ...pages] = await Promise.all([
+			genreNames(),
+			...[1, 2, 3].map((page) =>
+				get<{ results: RawCandidate[] }>(
+					`discover/${tmdbPath(type)}?${new URLSearchParams({ ...params, page: String(page) })}`
+				)
+			)
+		]);
+		const seen = new Set<number>();
+		return pages
+			.flatMap((p) => p.results)
+			.filter((r) => !seen.has(r.id) && seen.add(r.id))
+			.filter((r) => !(r.genre_ids ?? []).some((g) => skip.has(g)))
 			.map((r) => toCandidate(r, type, names));
 	});
 }

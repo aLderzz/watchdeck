@@ -9,7 +9,7 @@
  */
 import { ApiError, errorFromStatus, safeFetch } from '../../errors';
 import { viewer } from '../../session';
-import { activeSignIn, SERVICE } from './auth';
+import { activeSignIn, builtInClientId, SERVICE } from './auth';
 import type { TraktSignIn } from './signins';
 
 const BASE_URL = 'https://api.trakt.tv';
@@ -51,6 +51,25 @@ export function headers(signIn: Pick<TraktSignIn, 'clientId' | 'accessToken'>) {
 	};
 }
 
+/**
+ * Headers for reading Trakt's public data without a Trakt sign-in
+ * (customisable Discover, 0.6.0): MDBList accounts can browse and show
+ * Trakt's public lists using the built-in Trakt app's client ID alone.
+ */
+function publicHeaders() {
+	const clientId = builtInClientId();
+	if (!clientId) {
+		throw new ApiError(SERVICE, 'unauthorized', 'Trakt lists need the built-in Trakt app.');
+	}
+	return {
+		'Content-Type': 'application/json',
+		Accept: 'application/json',
+		'User-Agent': USER_AGENT,
+		'trakt-api-version': '2',
+		'trakt-api-key': clientId
+	};
+}
+
 /** Seconds from a Retry-After header, if it's a sensible number. */
 function retryAfterMs(res: Response): number | null {
 	const seconds = Number(res.headers.get('retry-after'));
@@ -64,22 +83,24 @@ function retryAfterMs(res: Response): number | null {
 async function request(
 	method: 'GET' | 'POST' | 'PUT' | 'DELETE',
 	url: URL,
-	body?: unknown
+	body?: unknown,
+	/** A public read: works for any account, signed in to Trakt or not. */
+	anyone = false
 ): Promise<Response> {
-	const sid = signInId();
+	const sid = anyone && viewer().cred.kind !== 'trakt' ? null : signInId();
 	const send = async (force = false) => {
-		const signIn = await activeSignIn(sid, force);
+		const h = sid === null ? publicHeaders() : headers(await activeSignIn(sid, force));
 		return limited(() =>
 			safeFetch(SERVICE, url, {
 				method,
-				headers: headers(signIn),
+				headers: h,
 				body: body === undefined ? undefined : JSON.stringify(body)
 			})
 		);
 	};
 
 	let res = await send();
-	if (res.status === 401) res = await send(true);
+	if (res.status === 401 && sid !== null) res = await send(true);
 	if (res.status === 429 && method === 'GET') {
 		const wait = retryAfterMs(res);
 		if (wait !== null && wait <= MAX_RETRY_WAIT_MS) {
@@ -96,11 +117,12 @@ export type Page = { page: number; pageCount: number };
 /** Read from a Trakt endpoint, with the page counters for paged lists. */
 export async function get<T>(
 	path: string,
-	params: Record<string, string> = {}
+	params: Record<string, string> = {},
+	anyone = false
 ): Promise<{ data: T; page: Page | null }> {
 	const url = new URL(path, BASE_URL);
 	for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-	const res = await request('GET', url);
+	const res = await request('GET', url, undefined, anyone);
 	const page = Number(res.headers.get('x-pagination-page'));
 	const pageCount = Number(res.headers.get('x-pagination-page-count'));
 	return {
@@ -127,15 +149,16 @@ export async function send<T = unknown>(
 export async function getAll<T>(
 	path: string,
 	params: Record<string, string> = {},
-	maxPages = 10
+	maxPages = 10,
+	anyone = false
 ): Promise<T[]> {
 	const out: T[] = [];
 	for (let page = 1; page <= maxPages; page++) {
-		const { data, page: counters } = await get<T[]>(path, {
-			...params,
-			page: String(page),
-			limit: '100'
-		});
+		const { data, page: counters } = await get<T[]>(
+			path,
+			{ ...params, page: String(page), limit: '100' },
+			anyone
+		);
 		out.push(...data);
 		if (data.length < 100 || (counters && page >= counters.pageCount)) break;
 	}

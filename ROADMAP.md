@@ -32,6 +32,21 @@ Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each
 
 ## Remaining
 
+**Customisable Discover (0.6.0): built, and tested by the owner on the dev server with a real
+MDBList account (17 December 2026).**
+Discover only (Home later if wanted).
+
+- Shelf editor (`/discover/edit`, also from Settings; Done bar above the tab bar): add, remove,
+  rename, reorder; per-shelf films/shows/both, hide watched, hide watchlisted, how many. Layouts
+  saved per account in `DATA_DIR/discover-layouts.json`; new accounts get the old shelves. Up to 20.
+- Public lists ("Find lists"; `/api/lists`, `server/public-lists.ts`): search, Trakt's trending and
+  popular lists or MDBList's top lists, and pasted trakt.tv or mdblist.com links. Every account can
+  use Trakt's public lists (MDBList accounts via the built-in Trakt app's ID, no sign-in); MDBList's
+  only for MDBList accounts. A shelf doesn't like the list.
+- Filter shelves ("Filters"; `getFiltered` in `tmdb.ts`): genre, decade, service, popular/top
+  rated/newest, films/shows/both chosen in the tab, from TMDB only.
+- Unverified: the whole feature on the Kodi box and with a Trakt account.
+
 **Trakt integration: done** in 0.4.0 (17 December 2026). MDBList sits behind a provider interface;
 Sign in with Trakt (device code, sign-ins saved on the box); the whole library on Trakt, plus
 "Popular on" shelves from TMDB. Tested by the owner with a real Trakt account on the dev server;

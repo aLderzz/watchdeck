@@ -263,6 +263,19 @@
 	</div>
 
 	<div>
+		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Discover</h2>
+		<p class="mt-2 text-sm text-zinc-400">
+			Choose which shelves Discover shows, and in what order. Saved on this box for your account.
+		</p>
+		<a
+			href={resolve('/discover/edit')}
+			class="mt-3 inline-block rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+		>
+			Edit shelves
+		</a>
+	</div>
+
+	<div>
 		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Connections</h2>
 		<p class="mt-2 text-sm">
 			<a href={resolve('/status')} class="underline hover:text-zinc-200">

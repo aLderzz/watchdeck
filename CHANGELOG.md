@@ -3,7 +3,18 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
-0.5.0 (17 December 2026):
+0.6.0, customisable Discover (17 December 2026):
+
+- **Edit shelves:** a button at the bottom of Discover (and in Settings) opens a list of your shelves. Move them up or down, rename them, remove them, or add more. A Done button stays above the tab bar and takes you back to Discover. Each shelf can show films, shows or both, hide titles you've watched or have on your watchlist, and show up to 10, 20, 30 or 50 titles. Changes save straight away.
+- **Shelves you can add:** Top picks, the streaming charts (with a button per service, or one service on its own), Trending, Most watched, Most anticipated, and any of your own lists or lists you've liked. Up to 20 shelves.
+- **Saved on the box, per account:** your layout is kept in the add-on's data folder (`data/discover-layouts.json`), so it follows you to every phone you sign in on. New accounts start with the same shelves as before, and "Reset to default shelves" brings them back.
+- The "Hide watched" and "Hide watchlisted" buttons at the top of Discover are now options on each shelf.
+- **Find lists:** a third tab when adding a shelf. Before you type it shows Trakt's trending and popular lists, or MDBList's top lists; type to search, or paste a trakt.tv or mdblist.com list link. Adding a list as a shelf doesn't like it or save it to your account.
+  - Every account can use Trakt's public lists. MDBList accounts read them with the built-in Trakt app's ID, with no Trakt sign-in.
+  - MDBList's public lists are for MDBList accounts only, because MDBList always needs an API key.
+- **Filter shelves:** a Filters tab builds a shelf from any mix of genre, decade and streaming service, films, shows or both, ordered by popular, top rated or newest (e.g. "Top rated Crime films from the 1990s on Netflix"). Titles come from TMDB, so these shelves cost no MDBList or Trakt requests. TMDB has no Horror, Thriller, Romance or History genre for TV, so those shelves show films only.
+
+0.5.0 (17 December 2026; not released on its own, included in 0.6.0):
 
 - **Add to home screen guide:** a card on Home explains how to add Watchdeck to your phone's home screen (Chrome: ⋮ › Add to Home screen; iPhone: Share › Add to Home Screen), with your phone's steps first. Watchdeck runs over plain HTTP, where browsers don't offer a one-tap Install button. The card hides when Watchdeck is opened from the shortcut, and × or "Done" hides it for good. The iPhone shortcut opens full screen and is named Watchdeck.
 - **Loading feedback:** when a page takes more than 4 seconds, a "Still loading" note with a spinner appears above the grey outlines, saying the first load after signing in can take a minute. Signing in with Trakt shows a spinner while your library loads.

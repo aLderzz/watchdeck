@@ -11,7 +11,8 @@ on your phone over home Wi-Fi.
 
 - **Home:** new episodes of shows you're caught up on, Continue watching, out today and this week.
 - **Discover:** picks based on what you've watched, streaming Top 10s (MDBList) or what's popular on
-  each service (Trakt), trending and most anticipated.
+  each service (Trakt), trending and most anticipated. Arrange the shelves yourself and add your own
+  lists, public lists from Trakt or MDBList, or genre, decade and service filters.
 - **Calendar:** new episodes, premieres and film releases for your watchlist and shows.
 - **Title, show and person pages:** ratings from every source, cast, where to stream, trailers.
 - **Tracking:** watchlist, mark watched, episode ticks and history, all saved to your Trakt or MDBList account.

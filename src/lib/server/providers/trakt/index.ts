@@ -61,7 +61,7 @@ async function eachLimited<T, R>(items: T[], fn: (item: T) => Promise<R>, limit 
 }
 
 /** Posters from TMDB (cached for weeks), since Trakt's artwork isn't ours to keep. */
-async function withPosters<
+export async function withPosters<
 	T extends { type?: MediaType; tmdbId: number; posterPath: string | null }
 >(items: T[], type?: MediaType): Promise<T[]> {
 	return eachLimited(items, async (item) => {
@@ -300,6 +300,11 @@ export const trakt: TrackingProvider = {
 	async likedLists() {
 		const rows = await getAll<{ list?: TList }>('/users/me/likes/lists', {}, 1);
 		return rows.flatMap((r): LikedList[] => (r.list ? [toLikedList(r.list)] : []));
+	},
+
+	async ownLists() {
+		const { data } = await get<TList[]>('/users/me/lists');
+		return data.map((l) => toLikedList(l));
 	},
 
 	async listInfo(id) {
