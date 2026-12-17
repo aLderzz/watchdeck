@@ -39,11 +39,14 @@ if wanted).
   rename, reorder; per-shelf films/shows/both, hide watched, hide watchlisted, how many. Sources:
   the built-in shelves and your own or liked lists. Layouts saved per account in
   `DATA_DIR/discover-layouts.json`; new accounts get the old shelves. Up to 20 shelves.
-- Step 2, next: public lists. Search, plus popular and trending lists before you type, and paste a
-  trakt.tv or mdblist.com link. Decided: every account can use Trakt's public lists (read with the
-  built-in Trakt app's ID, no sign-in); MDBList's public lists only for MDBList accounts (they need
-  an MDBList API key). A shelf doesn't like the list, so free Trakt limits aren't touched. Exact
-  MDBList list-search and top-lists calls still to be confirmed against the API.
+- Step 2, done on the branch: public lists ("Find lists" tab; `/api/lists`, `server/public-lists.ts`).
+  Search, Trakt's trending and popular lists or MDBList's top lists before you type, and a pasted
+  trakt.tv or mdblist.com link. Every account can use Trakt's public lists (MDBList accounts read
+  them with the built-in Trakt app's ID, no sign-in); MDBList's public lists only for MDBList
+  accounts (they need an API key). A shelf doesn't like the list. Caches are shared between
+  accounts. MDBList's `/lists/search`, `/lists/top` and `/lists/<user>/<slug>` shapes checked
+  against the real API (17 December 2026). Trakt's list endpoints not yet tried for real: a local
+  `.env` needs `TRAKT_CLIENT_ID` for MDBList accounts to see Trakt lists.
 - Step 3: TMDB filter shelves (genre, decade, service).
 - Bump to 0.6.0 when all three are in, so 0.5.0 can be released first.
 - Unverified: MDBList's `/lists/user` (your own lists) response shape, and Trakt's

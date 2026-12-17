@@ -9,7 +9,10 @@ until the project went public; the README now covers installing and using it.
 - **Shelves you can add:** Top picks, the streaming charts (with a button per service, or one service on its own), Trending, Most watched, Most anticipated, and any of your own lists or lists you've liked. Up to 20 shelves.
 - **Saved on the box, per account:** your layout is kept in the add-on's data folder (`data/discover-layouts.json`), so it follows you to every phone you sign in on. New accounts start with the same shelves as before, and "Reset to default shelves" brings them back.
 - The "Hide watched" and "Hide watchlisted" buttons at the top of Discover are now options on each shelf.
-- Still to come in 0.6.0: finding public lists (search, popular and trending lists, or a pasted link), and shelves from TMDB filters such as a genre or decade.
+- **Find lists:** a third tab when adding a shelf. Before you type it shows Trakt's trending and popular lists, or MDBList's top lists; type to search, or paste a trakt.tv or mdblist.com list link. Adding a list as a shelf doesn't like it or save it to your account.
+  - Every account can use Trakt's public lists. MDBList accounts read them with the built-in Trakt app's ID, with no Trakt sign-in.
+  - MDBList's public lists are for MDBList accounts only, because MDBList always needs an API key.
+- Still to come in 0.6.0: shelves from TMDB filters such as a genre or decade.
 
 0.5.0 (17 December 2026):
 

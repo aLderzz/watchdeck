@@ -13,6 +13,8 @@ import {
 import { check } from '#lib/server/errors.ts';
 import { getLayout } from '#lib/server/layouts.ts';
 import { getListItems, getWatchedIds, getWatchlist } from '#lib/server/library.ts';
+import { publicListItems } from '#lib/server/public-lists.ts';
+import { LIST_SERVICE_NAMES } from '#lib/shelves.ts';
 import { defaultTitle, type ShelfConfig, type ShelfMedia } from '#lib/shelves.ts';
 import type { PageServerLoad } from './$types';
 
@@ -55,19 +57,41 @@ export const load: PageServerLoad = async () => {
 	const listIds = [
 		...new Set(shelves.flatMap((s) => (s.source.kind === 'list' ? [s.source.id] : [])))
 	];
-	const [taste, likedShelves, charts, trending, mostWatched, watchedIds, watchlist, lists] =
-		await Promise.all([
-			check(getTaste),
-			check(getListShelves),
-			has('services') || has('service') ? check(getServiceCharts) : skip<ServiceChart[]>(),
-			has('trending') ? check(getTrending) : skip<Awaited<ReturnType<typeof getTrending>>>(),
-			has('most-watched')
-				? check(getMostWatched)
-				: skip<Awaited<ReturnType<typeof getMostWatched>>>(),
-			check(getWatchedIds),
-			check(getWatchlist),
-			Promise.all(listIds.map(async (id) => [id, await check(() => getListItems(id))] as const))
-		]);
+	const publicIds = [
+		...new Set(
+			shelves.flatMap((s) =>
+				s.source.kind === 'public-list' ? [`${s.source.service}:${s.source.id}`] : []
+			)
+		)
+	];
+	const [
+		taste,
+		likedShelves,
+		charts,
+		trending,
+		mostWatched,
+		watchedIds,
+		watchlist,
+		lists,
+		publicLists
+	] = await Promise.all([
+		check(getTaste),
+		check(getListShelves),
+		has('services') || has('service') ? check(getServiceCharts) : skip<ServiceChart[]>(),
+		has('trending') ? check(getTrending) : skip<Awaited<ReturnType<typeof getTrending>>>(),
+		has('most-watched')
+			? check(getMostWatched)
+			: skip<Awaited<ReturnType<typeof getMostWatched>>>(),
+		check(getWatchedIds),
+		check(getWatchlist),
+		Promise.all(listIds.map(async (id) => [id, await check(() => getListItems(id))] as const)),
+		Promise.all(
+			publicIds.map(async (key) => {
+				const [service, id] = key.split(':') as ['trakt' | 'mdblist', string];
+				return [key, await check(() => publicListItems(service, Number(id)))] as const;
+			})
+		)
+	]);
 
 	const watched = new Set<string>(
 		watchedIds.ok
@@ -90,6 +114,7 @@ export const load: PageServerLoad = async () => {
 		heroItems(picks.map((i) => ({ ...i, note: 'Top pick for you' })))
 	]);
 	const listItems = new Map(lists);
+	const publicItems = new Map(publicLists);
 
 	const view = (shelf: ShelfConfig): ShelfView => {
 		const base = {
@@ -160,6 +185,11 @@ export const load: PageServerLoad = async () => {
 			}
 			case 'list':
 				return items(listItems.get(s.id), s.owner ? `List by ${s.owner}` : '');
+			case 'public-list':
+				return items(
+					publicItems.get(`${s.service}:${s.id}`),
+					`${LIST_SERVICE_NAMES[s.service]} list${s.owner ? ` by ${s.owner}` : ''}`
+				);
 		}
 	};
 

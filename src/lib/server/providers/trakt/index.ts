@@ -61,7 +61,7 @@ async function eachLimited<T, R>(items: T[], fn: (item: T) => Promise<R>, limit 
 }
 
 /** Posters from TMDB (cached for weeks), since Trakt's artwork isn't ours to keep. */
-async function withPosters<
+export async function withPosters<
 	T extends { type?: MediaType; tmdbId: number; posterPath: string | null }
 >(items: T[], type?: MediaType): Promise<T[]> {
 	return eachLimited(items, async (item) => {

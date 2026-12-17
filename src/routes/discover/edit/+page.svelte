@@ -7,6 +7,7 @@
 		defaultTitle,
 		isChart,
 		LIMITS,
+		LIST_SERVICE_NAMES,
 		MAX_SHELVES,
 		MAX_TITLE,
 		newShelf,
@@ -14,6 +15,8 @@
 		SERVICES,
 		sourceLabel,
 		type Layout,
+		type ListService,
+		type PublicList,
 		type ShelfConfig,
 		type ShelfSource
 	} from '#lib/shelves.ts';
@@ -36,7 +39,7 @@
 	/** The shelf whose options are open. */
 	let open = $state<string | null>(null);
 	let adding = $state(false);
-	let addTab = $state<'built-in' | 'lists'>('built-in');
+	let addTab = $state<'built-in' | 'lists' | 'find'>('built-in');
 	let status = $state<'saved' | 'saving' | 'idle'>('idle');
 	let confirmReset = $state(false);
 
@@ -154,6 +157,79 @@
 		name: l.name,
 		owner: l.owner
 	});
+
+	// ---------------------------------------------------------------------------
+	// Find lists: anyone's public lists, by search, the charts of lists, or a link.
+	// ---------------------------------------------------------------------------
+
+	// svelte-ignore state_referenced_locally
+	let findService = $state<ListService>(data.listServices[0] ?? 'trakt');
+	let query = $state('');
+	let found = $state<{ title: string; lists: PublicList[] }[] | null>(null);
+	let finding = $state(false);
+	let findError = $state<string | null>(null);
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	/** Answers can come back out of order; only show the latest. */
+	let latest = 0;
+
+	const looksLikeLink = (q: string) => /trakt\.tv\/|mdblist\.com\//i.test(q);
+
+	async function find() {
+		const q = query.trim();
+		const params = new URLSearchParams(
+			looksLikeLink(q) ? { link: q } : q ? { service: findService, q } : { service: findService }
+		);
+		const ticket = ++latest;
+		finding = true;
+		findError = null;
+		try {
+			const res = await fetch(`/api/lists?${params}`);
+			const answer = (await res.json().catch(() => ({}))) as {
+				shelves?: { title: string; lists: PublicList[] }[];
+				list?: PublicList;
+				message?: string;
+			};
+			if (ticket !== latest) return;
+			if (!res.ok) throw new Error(answer.message ?? `Error ${res.status}`);
+			found = answer.list
+				? [{ title: 'From your link', lists: [answer.list] }]
+				: (answer.shelves ?? []);
+		} catch (err) {
+			if (ticket !== latest) return;
+			found = null;
+			findError = err instanceof Error ? err.message : String(err);
+		} finally {
+			if (ticket === latest) finding = false;
+		}
+	}
+
+	function onQuery() {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => void find(), looksLikeLink(query) ? 0 : 500);
+	}
+
+	function openFind() {
+		addTab = 'find';
+		if (!found && !finding) void find();
+	}
+
+	const publicSource = (l: PublicList): ShelfSource => ({
+		kind: 'public-list',
+		service: l.service,
+		id: l.id,
+		name: l.name,
+		owner: l.owner
+	});
+
+	const listDetail = (l: PublicList) =>
+		[
+			l.owner && `By ${l.owner}`,
+			`${l.itemCount} titles`,
+			l.likes ? `${l.likes.toLocaleString()} likes` : '',
+			LIST_SERVICE_NAMES[l.service]
+		]
+			.filter(Boolean)
+			.join(' · ');
 
 	const smallButton =
 		'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-zinc-300 ring-1 ring-zinc-700 hover:text-white disabled:opacity-30';
@@ -319,6 +395,9 @@
 						Built-in
 					</Chip>
 					<Chip pressed={addTab === 'lists'} onclick={() => (addTab = 'lists')}>Your lists</Chip>
+					{#if data.listServices.length}
+						<Chip pressed={addTab === 'find'} onclick={openFind}>Find lists</Chip>
+					{/if}
 				</div>
 				<button
 					type="button"
@@ -335,6 +414,8 @@
 						{@render option(source, defaultTitle(source), sourceLabel(source))}
 					{/each}
 				</ul>
+			{:else if addTab === 'find'}
+				{@render findLists()}
 			{:else}
 				{@render listGroup('Your lists', data.ownLists, "You haven't made any lists yet.")}
 				{@render listGroup('Lists you like', data.likedLists, "You haven't liked any lists yet.")}
@@ -370,6 +451,58 @@
 			<span class="shrink-0 text-xs text-zinc-400">{done ? 'Added' : 'Add'}</span>
 		</button>
 	</li>
+{/snippet}
+
+{#snippet findLists()}
+	{#if data.listServices.length > 1}
+		<div class="mb-3 flex gap-2">
+			{#each data.listServices as service (service)}
+				<Chip
+					pressed={findService === service}
+					onclick={() => {
+						findService = service;
+						void find();
+					}}
+				>
+					{LIST_SERVICE_NAMES[service]}
+				</Chip>
+			{/each}
+		</div>
+	{/if}
+	<form
+		onsubmit={(e) => {
+			e.preventDefault();
+			clearTimeout(searchTimer);
+			void find();
+		}}
+	>
+		<input
+			type="search"
+			bind:value={query}
+			oninput={onQuery}
+			maxlength={500}
+			placeholder="Search lists, or paste a trakt.tv or mdblist.com link"
+			aria-label="Search lists, or paste a link"
+			class="mb-3 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
+		/>
+	</form>
+	{#if findError}
+		<p class="mb-3 text-sm text-red-400">{findError}</p>
+	{:else if finding && !found}
+		<p class="mb-3 text-sm text-zinc-400">Looking…</p>
+	{/if}
+	{#each found ?? [] as group (group.title)}
+		<h3 class="mt-2 {label}">{group.title}</h3>
+		{#if group.lists.length}
+			<ul class="mb-3 divide-y divide-zinc-800 {finding ? 'opacity-60' : ''}">
+				{#each group.lists as list (`${list.service}-${list.id}`)}
+					{@render option(publicSource(list), list.name, listDetail(list))}
+				{/each}
+			</ul>
+		{:else}
+			<p class="mb-3 text-sm text-zinc-400">No lists found.</p>
+		{/if}
+	{/each}
 {/snippet}
 
 {#snippet listGroup(

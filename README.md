@@ -76,7 +76,7 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
-- **Customisable Discover (0.6.0, in progress):** add, remove, rename and reorder shelves (done); public lists from Trakt and MDBList, and genre or decade shelves (next).
+- **Customisable Discover (0.6.0, in progress):** add, remove, rename and reorder shelves, and add public lists from Trakt or MDBList (done); genre or decade shelves (next).
 - **Fix (parked for now):** stopping playback just after it starts can show Kodi's "Playback failed" message.
 - **Tested on a Raspberry Pi 4** (64-bit LibreELEC); so far only CoreELEC has been tried.
 - **Newer Node.js** on the box before Node 22's support ends in April 2027.
