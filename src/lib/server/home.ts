@@ -1,0 +1,206 @@
+/**
+ * The Home page's extras (Home redesign, 0.8.0): artwork for the Up next card
+ * and the Continue row, watchlist films to start, tonight's pick and the
+ * week's count.
+ *
+ * Almost all of it is TMDB (free, cached for a day or more). The only
+ * tracking-provider calls are ones other pages already cache (watchlist,
+ * watched ids, history, taste), so Home costs no extra MDBList requests once
+ * those are warm. Every part is optional: if one fails, its section is just
+ * left out.
+ */
+import type { FilmToStart, HomeExtras, TonightPick, WeekCount } from '#lib/home.ts';
+import type { LibraryItem, UpNextItem } from '#lib/library.ts';
+import { genreAffinity, getTaste, type Taste } from './discover';
+import { getHistory, getWatchedIds, getWatchlist } from './library';
+import type { WatchedIds } from './providers';
+import { getEpisodeDetails, getFacts, getTitle } from './tmdb';
+
+/** How many films the "Start a film" row shows. */
+const FILM_COUNT = 12;
+/** How many suggestions "Pick for tonight" cycles through with Shuffle. */
+const PICK_COUNT = 8;
+/**
+ * Watchlist titles looked at for the pick, most recently added first. Each
+ * needs its genres from TMDB once (kept on disk for a fortnight), so a huge
+ * watchlist doesn't cost hundreds of calls on the first visit.
+ */
+const PICK_POOL = 60;
+
+const DAY_MS = 86_400_000;
+
+const settle = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+
+/** Released by today (or no date known, which usually means it's old). */
+const released = (i: LibraryItem, today: string) => !i.releaseDate || i.releaseDate <= today;
+
+const newestAdded = (a: LibraryItem, b: LibraryItem) =>
+	Date.parse(b.addedAt ?? '0') - Date.parse(a.addedAt ?? '0');
+
+/** Show backdrops for the Up next card and Continue row (one cached TMDB call each). */
+async function backdrops(shows: UpNextItem[]): Promise<Record<number, string | null>> {
+	const pairs = await Promise.all(
+		shows.map(async (s) => {
+			const t = await settle(getTitle('show', s.tmdbId), null);
+			return [s.tmdbId, t?.backdropPath ?? null] as const;
+		})
+	);
+	return Object.fromEntries(pairs);
+}
+
+/** The next episode's still for the Up next card. */
+async function heroStill(hero: UpNextItem | undefined): Promise<string | null> {
+	if (!hero || hero.season === null || hero.episode === null) return null;
+	const ep = await settle(getEpisodeDetails(hero.tmdbId, hero.season, hero.episode), null);
+	return ep?.stillPath ?? null;
+}
+
+/** Watchlist films that are out and not yet watched, newest added first. */
+async function filmsToStart(
+	watchlist: LibraryItem[],
+	watched: WatchedIds | null,
+	today: string
+): Promise<FilmToStart[]> {
+	const films = watchlist
+		.filter((i) => i.type === 'movie' && released(i, today) && !watched?.movies.has(i.tmdbId))
+		.toSorted(newestAdded)
+		.slice(0, FILM_COUNT);
+	return Promise.all(
+		films.map(async (f) => {
+			// getTitle is cached a day and shaped for your region, so this is the
+			// same "Where to watch" the film's page shows.
+			const t = await settle(getTitle('movie', f.tmdbId), null);
+			return {
+				tmdbId: f.tmdbId,
+				title: f.title,
+				year: f.year,
+				posterPath: f.posterPath ?? t?.posterPath ?? null,
+				streamingOn: t?.streaming.flatrate[0]?.name ?? null
+			};
+		})
+	);
+}
+
+function runtimeText(minutes: number | null): string | null {
+	if (!minutes) return null;
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`;
+}
+
+/** "Fits your taste for Drama and Thriller." from the genres you watch most. */
+function whyText(taste: Taste | null, genres: string[], addedAt: string | null): string {
+	const liked = genres
+		.map((g) => ({ g, v: taste ? genreAffinity(taste, [g]) : 0 }))
+		.filter((x) => x.v >= 0.3)
+		.sort((a, b) => b.v - a.v)
+		.slice(0, 2)
+		.map((x) => x.g);
+	if (liked.length) return `Fits your taste for ${liked.join(' and ')}.`;
+	if (addedAt) {
+		const added = new Date(addedAt).toLocaleDateString('en-GB', {
+			month: 'long',
+			year: 'numeric'
+		});
+		return `On your watchlist since ${added}.`;
+	}
+	return 'From your watchlist.';
+}
+
+/**
+ * Tonight's pick: unwatched, released titles from your watchlist, ranked by how
+ * well their genres match what you watch (Discover's taste) plus their score.
+ * A few go to the page so Shuffle can show another without a reload.
+ */
+async function tonightPicks(
+	watchlist: LibraryItem[],
+	watched: WatchedIds | null,
+	taste: Taste | null,
+	today: string
+): Promise<TonightPick[]> {
+	const pool = watchlist
+		.filter(
+			(i) =>
+				released(i, today) &&
+				!(i.type === 'movie' ? watched?.movies : watched?.shows)?.has(i.tmdbId)
+		)
+		.toSorted(newestAdded)
+		.slice(0, PICK_POOL);
+	const withGenres = await Promise.all(
+		pool.map(async (i) => {
+			if (i.genres?.length) return { item: i, genres: i.genres };
+			const facts = await settle(getFacts(i.type, i.tmdbId), null);
+			return { item: i, genres: facts?.genres ?? [] };
+		})
+	);
+	const ranked = withGenres
+		.map((x) => ({
+			...x,
+			points: (taste ? genreAffinity(taste, x.genres) : 0) * 60 + (x.item.score ?? 60) * 0.4
+		}))
+		.sort((a, b) => b.points - a.points)
+		.slice(0, PICK_COUNT);
+
+	return Promise.all(
+		ranked.map(async ({ item, genres }) => {
+			const t = await settle(getTitle(item.type, item.tmdbId), null);
+			const meta = [
+				item.type === 'movie' ? 'Film' : 'Show',
+				item.year ? String(item.year) : null,
+				item.type === 'movie' ? runtimeText(t?.runtime ?? null) : t?.showInfo?.split(' · ')[0],
+				genres.slice(0, 2).join(', ') || null
+			]
+				.filter(Boolean)
+				.join(' · ');
+			const where = t?.streaming.flatrate[0]?.name;
+			const why = whyText(taste, genres, item.addedAt);
+			return {
+				type: item.type,
+				tmdbId: item.tmdbId,
+				title: item.title,
+				year: item.year,
+				posterPath: item.posterPath ?? t?.posterPath ?? null,
+				meta,
+				why: where ? `${why} On ${where}.` : why
+			};
+		})
+	);
+}
+
+/** Episodes and films you watched in the last 7 days. */
+async function weekCount(): Promise<WeekCount | null> {
+	const history = await settle(getHistory(), null);
+	if (!history) return null;
+	const since = Date.now() - 7 * DAY_MS;
+	const recent = history.filter((h) => Date.parse(h.watchedAt) >= since);
+	return {
+		episodes: recent.filter((h) => h.type === 'show').length,
+		films: recent.filter((h) => h.type === 'movie').length
+	};
+}
+
+/**
+ * Everything extra for Home. `shows` is Up Next in Home's order (homeOrder);
+ * `today` is the local "YYYY-MM-DD".
+ */
+export async function getHomeExtras(
+	shows: UpNextItem[],
+	today: string,
+	hideSpoilers: boolean
+): Promise<HomeExtras> {
+	const [watchlist, watched, taste] = await Promise.all([
+		settle(getWatchlist(), [] as LibraryItem[]),
+		settle(getWatchedIds(), null),
+		settle(getTaste(), null)
+	]);
+	const [art, still, films, picks, week] = await Promise.all([
+		backdrops(shows),
+		// Hide spoilers (0.7.0): an unwatched episode's still can give things away,
+		// so the card falls back to the show's backdrop.
+		hideSpoilers ? Promise.resolve(null) : heroStill(shows[0]),
+		filmsToStart(watchlist, watched, today),
+		tonightPicks(watchlist, watched, taste, today),
+		weekCount()
+	]);
+	return { backdrops: art, heroStill: still, films, picks, week };
+}

@@ -3,6 +3,17 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.8.0, new Home page (17 December 2026):
+
+- **Up next card:** the top of Home is one big card for the show most likely next for you tonight: something new since you caught up, or else the show you watched last. It shows the episode's still (or the show's backdrop when Hide spoilers is on), the episode, when it aired, your progress and a large Play button.
+- **Continue watching is one row:** the rest of the shows you're watching sit in a sideways row of wide cards with the show's backdrop, a round Play button and a progress bar, so a phone shows several at once instead of three tall cards. "New for you" is merged in: those shows come first, with their green "New episode" or "New season" tag. "All" shows how many there are.
+- **Pick for tonight:** a title from your watchlist that fits what you watch (the same taste Discover uses), with why it was picked, where it streams and a Play button. Shuffle shows another.
+- **Start a film:** films from your watchlist that are out and not yet watched, newest added first, each with Play and the service it streams on.
+- **This week includes today:** Today is the first, highlighted card of the week strip, replacing the separate "Out today" row.
+- **Slimmer header:** the date and a small "This week: 6 episodes, 1 film" count on one line, in place of the big greeting.
+- "Recently added to your watchlist" is gone from Home; Start a film and Pick for tonight cover the watchlist now.
+- Artwork, the pick, films and the week's count load a moment after the page, so Home shows up as fast as before.
+
 0.7.1, episodes when MDBList is out (17 December 2026):
 
 - **Episodes always show:** a show's season list comes from TMDB, so it now stays when MDBList can't answer (e.g. the daily request limit is used up). Before, the whole list was replaced by "Episodes unavailable".

@@ -1,6 +1,6 @@
 # Watchdeck roadmap
 
-Status as of 17 December 2026 (Phase 13, 0.7.0). See `CHANGELOG.md` for details of each phase.
+Status as of 17 December 2026 (Phase 13, 0.8.0). See `CHANGELOG.md` for details of each phase.
 
 ## Completed
 
@@ -33,6 +33,11 @@ Status as of 17 December 2026 (Phase 13, 0.7.0). See `CHANGELOG.md` for details 
 | —     | Episode pages (0.7.0)              | Episode pages with still, synopsis, crew and guest stars; richer season list; Next up card; episode links from Now playing; Hide spoilers           |
 
 ## Remaining
+
+**New Home page (0.8.0): built, not yet tried with real data (17 December 2026).** Mockup agreed
+with the owner first. Checked here with made-up data at phone size only (no MDBList or TMDB from
+the cloud session). Unverified: real artwork, the pick's ranking and "why" lines, the film row's
+services, Hide spoilers on the Up next card, a Trakt account, and the Kodi box.
 
 **Episode pages (0.7.0): built, and tested by the owner on the dev server (17 December 2026).**
 Unverified: on the Kodi box, with a Trakt account, and the Now playing link to the episode while
