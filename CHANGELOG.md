@@ -3,6 +3,15 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.5, Play front and centre (17 December 2026):
+
+- **Play always shows:** Play buttons used to hide themselves until a Kodi box was added in this browser's Settings (boxes are saved per browser), so on a new phone or the dev server there was no Play anywhere, with no hint why. Now Play always shows; with no box saved, a tap opens a short "Add your Kodi box" sheet that links to Settings. Home's Up next card and Pick for tonight show Play too, and the long-press menu offers it.
+- **Not out yet:** episodes that haven't aired and films that aren't out show a greyed-out "Airs Fri 1 Jan" or "Out Tue 26 Jan" button instead of nothing, so it's clear Play will come.
+- **Episode pages:** a big Play button now sits in the header, right under the episode's title, with Mark watched beside it.
+- **Film and show pages:** Play sits straight under the title; the genres moved below the buttons.
+- **Sticky Play on phones:** once the big Play button scrolls off a film, show or episode page, a slim Play bar stays just above the tab bar (and above Now playing).
+- **Easier to tap:** the round Play buttons in lists (season lists, Start a film) are filled red and bigger, since phones have no hover to show they're buttons. Continue watching and Up Next have a big Play in the middle of the artwork.
+
 0.9.4, Play starts POV the way POV's own menus do (17 December 2026):
 
 - **Fix, take two:** a finished episode still started again on 0.9.2, and stopping that showed a playlist error. The cause is deeper than 0.8.1 thought: Watchdeck started POV by queueing its link in Kodi's video queue, Kodi then waits for POV to hand that queued item a stream, and POV never does (it plays the stream itself). So Kodi kept the item waiting all episode, went back to it at the end, and called it failed when POV finished.

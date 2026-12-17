@@ -1,48 +1,52 @@
 # Watchdeck roadmap
 
-Status as of 17 December 2026 (0.9.3). See `CHANGELOG.md` for details of each phase.
+Status as of 17 December 2026 (0.9.5). See `CHANGELOG.md` for details of each phase.
 
 ## Completed
 
-| Phase | What                                 | Highlights                                                                                                                                          |
-| ----- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Connect                              | API key checks, account and limits (`/status`)                                                                                                      |
-| 2     | Search and detail pages              | Posters, backdrops, ratings from every source, cast, where to watch                                                                                 |
-| 3     | Lists, watchlist, calendar           | Liked lists, watchlist with date banners, agenda/month calendar                                                                                     |
-| 4     | Discover                             | Top picks, streaming Top 10s, trending, most watched, most anticipated                                                                              |
-| 5     | Person pages                         | Filmographies with your watched progress, "best you haven't seen"                                                                                   |
-| 6     | Editing                              | Watchlist, mark watched (with dates), episode ticks, drop shows, like lists                                                                         |
-| 7     | Bring your own MDBList               | Sign in with your MDBList API key (OAuth sign-in later removed); encrypted cookie sessions; per-user caches and region                              |
-| 8     | Play on Kodi                         | Start films and episodes in POV; several Kodi boxes                                                                                                 |
-| 9     | Now playing                          | Bar with pause, stop, seek, subtitles, audio, next episode                                                                                          |
-| 10    | Phone-first                          | Bottom tab bar, D-pad Kodi remote, in-app trailers                                                                                                  |
-| 11    | Phone polish                         | Tonight home, poster quick menu (long-press / ⋯), loading outlines, pull to refresh, library kept across restarts                                   |
-| 12    | UI cleanup                           | Tidier posters and title pages, chips for filters, header hides on scroll, show posters in History, streaming-only "Where to watch"                 |
-| —     | Real-device fixes (after Phase 12)   | Remote fits the phone screen; gesture-bar spacing on every page; subtitles work (POV started from Kodi's video queue)                               |
-| —     | Subtitles and Now playing            | Subtitle timing (±0.1 s / ±0.5 s, Reset); Subtitles and Audio as collapsible rows; short audio labels                                               |
-| —     | Show states                          | ✓ Watched / In progress / Caught up / New episode / New season tags; Home "New for you"; Calendar "Premieres" chip and "You're caught up" highlight |
-| —     | Pull to reload                       | Pull down reloads the app (new code, no MDBList calls); new versions auto-load in production; Resync moved to Settings                              |
-| 13    | Kodi add-on                          | Runs on the Kodi box itself; any local name on port 80; this box pre-filled; built-in TMDB token; home screen icon; Discover warms up; releases     |
-| —     | New logo and Kodi screenshots        | Fanned deck of cards with a W on each (app, home screen and Kodi icon); four phone screenshots on the Kodi add-on's info page                       |
-| —     | Ready to go public (part 1)          | MIT licence; README for outside users (history in CHANGELOG); "Alternative" start method removed                                                    |
-| —     | Ready to go public (part 2)          | Kodi repository add-on; releases publish addons.xml and artwork to GitHub Pages, zips stay on Releases                                              |
-| —     | API key only                         | "Sign in with MDBList" (OAuth) removed from the app, the add-on settings and the docs                                                               |
-| —     | Trakt integration (0.4.0)            | Sign in with Trakt instead of MDBList; whole library, edits and calendar on Trakt; "Popular on" shelves from TMDB                                   |
-| —     | Home screen and loading (0.5.0)      | "Add to home screen" guide on Home; "Still loading" note on slow pages; Trakt sign-in checked against the 1 February 2027 auth.trakt.tv rule        |
-| —     | Customisable Discover (0.6.0)        | Shelf editor, public lists from Trakt and MDBList, filter shelves from TMDB; layouts saved per account on the box                                   |
-| —     | Episode pages (0.7.0)                | Episode pages with still, synopsis, crew and guest stars; richer season list; Next up card; episode links from Now playing; Hide spoilers           |
-| —     | Episodes when MDBList is out (0.7.1) | Season lists come from TMDB, so they stay when MDBList can't answer; ticks pause with a note                                                        |
-| —     | New Home page (0.8.0)                | Up next card, Continue watching row, Pick for tonight, Start a film; This week includes today                                                       |
-| —     | No replay at the end (0.8.1)         | Watchdeck empties Kodi's video queue once POV's video plays, so a finished episode doesn't restart                                                  |
-| —     | Fewer MDBList requests (0.9.0)       | Library cached until a change check says otherwise; "Out of date" line at the limit; no requests then                                               |
-| —     | Calendar days (0.9.1, 0.9.2)         | MDBList accounts date episodes by TMDB's air date, so evening US shows aren't a day late                                                            |
-| —     | Now playing links (0.9.3)            | Panel closes when the page changes; the poster opens the episode (or film) page                                                                     |
-| —     | POV started like its menus (0.9.4)   | The add-on's service starts POV with RunPlugin (asked over JSONRPC.NotifyAll); the video queue is only a fallback for boxes without the add-on     |
+| Phase | What                                 | Highlights                                                                                                                                           |
+| ----- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Connect                              | API key checks, account and limits (`/status`)                                                                                                       |
+| 2     | Search and detail pages              | Posters, backdrops, ratings from every source, cast, where to watch                                                                                  |
+| 3     | Lists, watchlist, calendar           | Liked lists, watchlist with date banners, agenda/month calendar                                                                                      |
+| 4     | Discover                             | Top picks, streaming Top 10s, trending, most watched, most anticipated                                                                               |
+| 5     | Person pages                         | Filmographies with your watched progress, "best you haven't seen"                                                                                    |
+| 6     | Editing                              | Watchlist, mark watched (with dates), episode ticks, drop shows, like lists                                                                          |
+| 7     | Bring your own MDBList               | Sign in with your MDBList API key (OAuth sign-in later removed); encrypted cookie sessions; per-user caches and region                               |
+| 8     | Play on Kodi                         | Start films and episodes in POV; several Kodi boxes                                                                                                  |
+| 9     | Now playing                          | Bar with pause, stop, seek, subtitles, audio, next episode                                                                                           |
+| 10    | Phone-first                          | Bottom tab bar, D-pad Kodi remote, in-app trailers                                                                                                   |
+| 11    | Phone polish                         | Tonight home, poster quick menu (long-press / ⋯), loading outlines, pull to refresh, library kept across restarts                                    |
+| 12    | UI cleanup                           | Tidier posters and title pages, chips for filters, header hides on scroll, show posters in History, streaming-only "Where to watch"                  |
+| —     | Real-device fixes (after Phase 12)   | Remote fits the phone screen; gesture-bar spacing on every page; subtitles work (POV started from Kodi's video queue)                                |
+| —     | Subtitles and Now playing            | Subtitle timing (±0.1 s / ±0.5 s, Reset); Subtitles and Audio as collapsible rows; short audio labels                                                |
+| —     | Show states                          | ✓ Watched / In progress / Caught up / New episode / New season tags; Home "New for you"; Calendar "Premieres" chip and "You're caught up" highlight  |
+| —     | Pull to reload                       | Pull down reloads the app (new code, no MDBList calls); new versions auto-load in production; Resync moved to Settings                               |
+| 13    | Kodi add-on                          | Runs on the Kodi box itself; any local name on port 80; this box pre-filled; built-in TMDB token; home screen icon; Discover warms up; releases      |
+| —     | New logo and Kodi screenshots        | Fanned deck of cards with a W on each (app, home screen and Kodi icon); four phone screenshots on the Kodi add-on's info page                        |
+| —     | Ready to go public (part 1)          | MIT licence; README for outside users (history in CHANGELOG); "Alternative" start method removed                                                     |
+| —     | Ready to go public (part 2)          | Kodi repository add-on; releases publish addons.xml and artwork to GitHub Pages, zips stay on Releases                                               |
+| —     | API key only                         | "Sign in with MDBList" (OAuth) removed from the app, the add-on settings and the docs                                                                |
+| —     | Trakt integration (0.4.0)            | Sign in with Trakt instead of MDBList; whole library, edits and calendar on Trakt; "Popular on" shelves from TMDB                                    |
+| —     | Home screen and loading (0.5.0)      | "Add to home screen" guide on Home; "Still loading" note on slow pages; Trakt sign-in checked against the 1 February 2027 auth.trakt.tv rule         |
+| —     | Customisable Discover (0.6.0)        | Shelf editor, public lists from Trakt and MDBList, filter shelves from TMDB; layouts saved per account on the box                                    |
+| —     | Episode pages (0.7.0)                | Episode pages with still, synopsis, crew and guest stars; richer season list; Next up card; episode links from Now playing; Hide spoilers            |
+| —     | Episodes when MDBList is out (0.7.1) | Season lists come from TMDB, so they stay when MDBList can't answer; ticks pause with a note                                                         |
+| —     | New Home page (0.8.0)                | Up next card, Continue watching row, Pick for tonight, Start a film; This week includes today                                                        |
+| —     | No replay at the end (0.8.1)         | Watchdeck empties Kodi's video queue once POV's video plays, so a finished episode doesn't restart                                                   |
+| —     | Fewer MDBList requests (0.9.0)       | Library cached until a change check says otherwise; "Out of date" line at the limit; no requests then                                                |
+| —     | Calendar days (0.9.1, 0.9.2)         | MDBList accounts date episodes by TMDB's air date, so evening US shows aren't a day late                                                             |
+| —     | Now playing links (0.9.3)            | Panel closes when the page changes; the poster opens the episode (or film) page                                                                      |
+| —     | POV started like its menus (0.9.4)   | The add-on's service starts POV with RunPlugin (asked over JSONRPC.NotifyAll); the video queue is only a fallback for boxes without the add-on       |
+| —     | Play front and centre (0.9.5)        | Play always shows (no box: "Add your Kodi box" sheet); "Airs …" when not out; big Play on episode pages; sticky Play bar on phones; red list buttons |
 
 ## Remaining
 
 **To test now (playback doesn't use MDBList):**
 
+- 0.9.5 on the phone: Play on episode pages, the sticky Play bar (it sits above Now playing
+  while something plays), the "Add your Kodi box" sheet in a browser with no box, and the bigger
+  Play buttons on Continue watching, Up Next and the season lists.
 - 0.9.3, once released: the episode line and the poster in Now playing open the episode page, with
   the panel open or closed.
 - 0.9.4 on the box: a finished episode no longer starts again (0.8.1 didn't fix it), subtitles
