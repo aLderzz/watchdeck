@@ -3,7 +3,7 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
-Trakt integration (not released yet):
+0.4.0, Trakt integration (17 December 2026):
 
 - **Sign in with Trakt:** the Welcome page shows a code to enter at Trakt's activate page on any phone or computer, and signs you in once you approve. Each account uses Trakt or MDBList, never both, and nothing syncs between them.
 - **Your own Trakt app (optional):** paste its client ID under "Use your own Trakt app". Otherwise the app built into the release is used (`TRAKT_CLIENT_ID`, a repository variable, written into the zip's `defaults.json`).
@@ -13,6 +13,8 @@ Trakt integration (not released yet):
   - Every edit: watchlist, mark watched or unwatched, episode ticks, drop show, like list.
   - The rating shown is Trakt's own. Posters still come from TMDB.
 - **Discover with Trakt:** trending, most watched this week and most anticipated come from Trakt. Trakt has no streaming Top 10s, so Trakt accounts get **"Popular on Netflix"** (and the other services) from TMDB instead.
+- **Calendar days:** Trakt gives air times in UTC, so episodes are dated by the day they air where the show is made (a US show at 9 pm on Friday stays on Friday), matching MDBList.
+- **First sign-in:** the Welcome page says the first library load can take a minute while posters are fetched.
 - **Under the hood:** MDBList now sits behind a tracking-provider interface (`src/lib/server/providers/`), with Trakt as the second provider.
 
 0.3.2 (17 December 2026):

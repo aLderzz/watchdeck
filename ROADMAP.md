@@ -27,14 +27,16 @@ Status as of 17 December 2026 (Phase 13). See `CHANGELOG.md` for details of each
 | —     | Ready to go public (part 1)        | MIT licence; README for outside users (history in CHANGELOG); "Alternative" start method removed                                                    |
 | —     | Ready to go public (part 2)        | Kodi repository add-on; releases publish addons.xml and artwork to GitHub Pages, zips stay on Releases                                              |
 | —     | API key only                       | "Sign in with MDBList" (OAuth) removed from the app, the add-on settings and the docs                                                               |
+| —     | Trakt integration (0.4.0)          | Sign in with Trakt instead of MDBList; whole library, edits and calendar on Trakt; "Popular on" shelves from TMDB                                   |
 
 ## Remaining
 
-**In progress: Trakt integration** (draft PR, not merged). Session 1: MDBList behind a provider
-interface. Session 2: Sign in with Trakt (device code, sign-ins saved on the box). Session 3: the
-whole library on Trakt, plus "Popular on" shelves from TMDB. Tested against a fake Trakt only:
-still to try with a real Trakt account (owner), then release. Going public on Trakt needs
-Production access (privacy policy, attribution notice, Trakt's review).
+**Trakt integration: done** in 0.4.0 (17 December 2026). MDBList sits behind a provider interface;
+Sign in with Trakt (device code, sign-ins saved on the box); the whole library on Trakt, plus
+"Popular on" shelves from TMDB. Tested by the owner with a real Trakt account on the dev server;
+not yet tried on the Kodi box. Still to do: going public on Trakt needs Production access
+(privacy policy, attribution notice, Trakt's review); until then only the owner and up to 16
+invited people can sign in with the built-in app.
 
 Going public: done 17 December 2026. This repo started fresh at v0.3.0 (earlier history is in a
 private archive); installing from the Watchdeck repository and an automatic update (0.3.1 to
