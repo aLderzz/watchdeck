@@ -17,6 +17,11 @@
 # Run workflow; tag pushes also need a tag rule "v*" under Settings >
 # Environments > github-pages > Deployment branches and tags.
 # See scripts/build-kodi-repo.mjs.
+#
+# If only the Pages deploy fails (0.9.2: GitHub's artifact lookup failed twice
+# in a row), use "Re-run failed jobs": the deploy is its own job, so that
+# re-runs just the deploy. Run workflow again on an already released version
+# also works: it skips the release and republishes the Kodi repository.
 name: Kodi add-on release
 
 on:
@@ -37,9 +42,6 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -60,8 +62,10 @@ jobs:
               exit 1
             fi
             if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
-              echo "::error::v$version is already released: bump the version in package.json first"
-              exit 1
+              # Already released (e.g. its Pages deploy failed): republish the
+              # Kodi repository only. Bump the version for a new release.
+              echo "::warning::v$version is already released, so this only republishes the Kodi repository. Bump the version in package.json for a new release."
+              echo "REPUBLISH=1" >> "$GITHUB_ENV"
             fi
           elif [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version $version"
@@ -97,6 +101,7 @@ jobs:
         run: npm run kodi:repo
 
       - name: Publish the release
+        if: env.REPUBLISH != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -111,5 +116,13 @@ jobs:
         with:
           path: dist/pages
 
+  # A job of its own, so "Re-run failed jobs" can retry just this step.
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - id: pages
         uses: actions/deploy-pages@v5
