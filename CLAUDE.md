@@ -58,7 +58,12 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
 - **Loading data:** `+page.server.ts` loads wrap calls in `check(fn)`, which returns
   `{ ok: true, data } | { ok: false, message }`. Pages show errors inline instead of crashing.
   The layout load returns `user`, `kodi` (box names only, never logins) and `showStates`.
-- **MDBList** (`server/mdblist.ts`):
+- **Tracking providers** (`server/providers/`): `provider()` returns the signed-in account's
+  `TrackingProvider` (interface in `providers/provider.ts`). Each account uses one provider, chosen
+  by its credential kind; Trakt is planned as the second one (no syncing between them).
+  - Providers return Watchdeck's own shapes and don't cache. `library.ts`, `edit.ts`,
+    `calendar.ts` and `discover.ts` do the caching and shared logic, and never call a service directly.
+- **MDBList** (`server/providers/mdblist/`: `client.ts` HTTP, `convert.ts` shapes, `edit.ts`):
   - Use it only for tracking, lists and ratings; display data comes from TMDB.
   - Requests are concurrency-limited. Up Next pages through results with `offset` (100 per page).
 - **TMDB** (`server/tmdb.ts`): the raw title is cached once (`tmdb:raw:v1`) and normalised per region.
