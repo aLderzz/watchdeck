@@ -1,6 +1,6 @@
 # Watchdeck
 
-Your [MDBList](https://mdblist.com) library on your phone, playing on your Kodi box.
+Your [Trakt](https://trakt.tv) or [MDBList](https://mdblist.com) library on your phone, playing on your Kodi box.
 
 Watchdeck is a phone-first web app for films and TV. It shows what's next in the shows you watch,
 your watchlist, a release calendar and recommendations, and starts playback on Kodi with one tap.
@@ -10,10 +10,11 @@ on your phone over home Wi-Fi.
 ## What it does
 
 - **Home:** new episodes of shows you're caught up on, Continue watching, out today and this week.
-- **Discover:** picks based on what you've watched, streaming Top 10s, trending and most anticipated.
+- **Discover:** picks based on what you've watched, streaming Top 10s (MDBList) or what's popular on
+  each service (Trakt), trending and most anticipated.
 - **Calendar:** new episodes, premieres and film releases for your watchlist and shows.
 - **Title, show and person pages:** ratings from every source, cast, where to stream, trailers.
-- **Tracking:** watchlist, mark watched, episode ticks and history, all saved to your MDBList account.
+- **Tracking:** watchlist, mark watched, episode ticks and history, all saved to your Trakt or MDBList account.
 - **Play on Kodi:** one tap starts a film or episode; a Now playing bar with pause, seek, subtitles
   (including timing), audio tracks and next episode; and a full remote with a D-pad and keyboard.
 
@@ -21,8 +22,9 @@ on your phone over home Wi-Fi.
 
 - **A Kodi box on ARM:** CoreELEC (Amlogic-ng, 32-bit) or LibreELEC 12 on a Raspberry Pi 4 (64-bit;
   not yet tested on a real Pi). Kodi 21 is what it's tested on.
-- **An MDBList account.** Watchdeck keeps no data of its own: tracking and lists live in MDBList.
-  Sign in with your MDBList API key (mdblist.com › Preferences › API).
+- **A Trakt or MDBList account.** Tracking and lists live there, not in Watchdeck.
+  - **Trakt:** press "Sign in with Trakt" and enter the code it shows at Trakt's activate page.
+  - **MDBList:** sign in with your MDBList API key (mdblist.com › Preferences › API).
 - **Kodi's web control on:** Settings › Services › Control › **Allow remote control via HTTP**.
   The add-on reads the port and login from Kodi itself.
 - **For instant play: the POV add-on.** Play buttons currently work only with
@@ -67,12 +69,15 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 - Your MDBList API key is encrypted into a cookie on your phone; the box keeps only a random
   key to decrypt it, made on first run.
+- A Trakt sign-in is saved encrypted on the box (in the add-on's data folder), and your phone's
+  cookie only points to it. Signing out cancels it with Trakt and deletes it.
 - Caches (artwork details, ratings) live in Kodi's add-on data folder. Nothing is sent anywhere
-  except to MDBList, TMDB and your own Kodi (and YouTube, when you play a trailer).
+  except to Trakt or MDBList, TMDB and your own Kodi (and YouTube, when you play a trailer).
 
 ## Upcoming
 
-- **Trakt integration:** use Watchdeck with your Trakt account as well as MDBList.
+- **Trakt for everyone:** Trakt sign-in works now for the owner and up to 16 invited people;
+  opening it to everyone needs Trakt's approval.
 - **Install as an app** on your phone's home screen, with an offline shell (needs HTTPS).
 - **Fix:** stopping playback just after it starts can show Kodi's "Playback failed" message.
 - **Tested on a Raspberry Pi 4** (64-bit LibreELEC); so far only CoreELEC has been tried.
@@ -86,4 +91,4 @@ What's changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Attribution
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Ratings, list and watch-tracking data via MDBList. Streaming availability data from JustWatch (via TMDB).
+This product uses the TMDB API but is not endorsed or certified by TMDB. Watchdeck uses Trakt but is not endorsed or certified by Trakt. Ratings, list and watch-tracking data via Trakt or MDBList. Streaming availability data from JustWatch (via TMDB).

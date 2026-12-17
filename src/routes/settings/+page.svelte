@@ -38,7 +38,7 @@
 	<div>
 		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Account</h2>
 		<p class="mt-2">
-			Signed in to MDBList as <strong>{user?.name}</strong>
+			Signed in to {user?.service} as <strong>{user?.name}</strong>
 		</p>
 		<form method="POST" action="?/signout" class="mt-3">
 			<button class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">
@@ -51,7 +51,7 @@
 		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Library</h2>
 		<p class="mt-2 text-sm text-zinc-400">
 			Your library is kept for 15 minutes, and changes you make here update it straight away. Resync
-			only if something changed outside Watchdeck and you need it now: each resync uses MDBList
+			only if something changed outside Watchdeck and you need it now: each resync uses {user?.service}
 			requests.
 		</p>
 		<form method="POST" action="?/resync" use:enhance={submit} class="mt-3">
@@ -59,7 +59,7 @@
 				disabled={busy}
 				class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-60"
 			>
-				Resync with MDBList
+				Resync with {user?.service}
 			</button>
 		</form>
 		{#if form?.section === 'sync'}
@@ -266,7 +266,7 @@
 		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Connections</h2>
 		<p class="mt-2 text-sm">
 			<a href={resolve('/status')} class="underline hover:text-zinc-200">
-				Check MDBList and TMDB status
+				Check {user?.service} and TMDB status
 			</a>
 		</p>
 	</div>

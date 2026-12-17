@@ -763,3 +763,35 @@ export function getRegions(): Promise<Region[]> {
 			.toSorted((a, b) => a.name.localeCompare(b.name));
 	});
 }
+
+// ---------------------------------------------------------------------------
+// Popular on a streaming service (Trakt integration)
+// ---------------------------------------------------------------------------
+
+/**
+ * The most popular titles on one streaming service in your region right now
+ * (TMDB discover, filtered by "where to watch", which JustWatch supplies to
+ * TMDB). Trakt accounts get these in place of MDBList's weekly Top 10s, which
+ * Trakt has no equivalent of. `providers` is TMDB's provider id, or several
+ * joined with "|" (e.g. Prime Video has two). Cached 12 hours.
+ */
+export function getPopularOn(providers: string, type: MediaType, count = 10) {
+	const where = region();
+	return cached(`tmdb:popular-on:${providers}:${type}:${where}`, 12 * HOUR, async () => {
+		const params = new URLSearchParams({
+			with_watch_providers: providers,
+			watch_region: where,
+			with_watch_monetization_types: 'flatrate',
+			sort_by: 'popularity.desc',
+			include_adult: 'false'
+		});
+		const [res, names] = await Promise.all([
+			get<{ results: RawCandidate[] }>(`discover/${tmdbPath(type)}?${params}`),
+			genreNames()
+		]);
+		return res.results
+			.filter((r) => !(r.genre_ids ?? []).some((g) => NOT_WORK_GENRES.has(g)))
+			.slice(0, count)
+			.map((r) => toCandidate(r, type, names));
+	});
+}

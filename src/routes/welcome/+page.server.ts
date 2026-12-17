@@ -1,6 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ApiError } from '#lib/server/errors.ts';
-import { fetchAccount } from '#lib/server/mdblist.ts';
+import { fetchAccount } from '#lib/server/providers/mdblist/client.ts';
+import { builtInClientId } from '#lib/server/providers/trakt/auth.ts';
+import { beginTraktSignIn } from '#lib/server/providers/trakt/device.ts';
 import { safePath, sessionsReady, writeSession } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -9,7 +11,9 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, to);
 	return {
 		to,
-		ready: sessionsReady()
+		ready: sessionsReady(),
+		// Without a built-in Trakt app, the page opens "Use your own Trakt app".
+		traktBuiltIn: builtInClientId() !== null
 	};
 };
 
@@ -39,5 +43,31 @@ export const actions: Actions = {
 			return fail(400, { message });
 		}
 		redirect(303, to);
+	},
+
+	/**
+	 * Trakt integration: start "Sign in with Trakt". Returns the code to show;
+	 * the page then checks /welcome/trakt until it's approved.
+	 */
+	trakt: async ({ request, cookies }) => {
+		if (!sessionsReady()) {
+			return fail(503, { trakt: true, message: 'SESSION_SECRET is not set on the server.' });
+		}
+		const form = await request.formData();
+		const text = (name: string) => {
+			const value = form.get(name);
+			return typeof value === 'string' ? value.trim() : '';
+		};
+		try {
+			const result = await beginTraktSignIn(cookies, text('clientId'), safePath(text('to')));
+			if (!result.ok) return fail(400, { trakt: true, message: result.message });
+			return { trakt: true, code: result };
+		} catch (err) {
+			const message =
+				err instanceof ApiError && err.kind === 'unauthorized'
+					? 'Trakt didn’t accept that client ID.'
+					: 'Couldn’t reach Trakt. Try again in a moment.';
+			return fail(400, { trakt: true, message });
+		}
 	}
 };

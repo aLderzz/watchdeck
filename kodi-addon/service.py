@@ -102,13 +102,17 @@ def session_secret():
     return secret
 
 
-def builtin_tmdb_token():
-    """The TMDB token baked in when the zip was built (defaults.json), or ''."""
+def builtin_default(name):
+    """A value baked in when the zip was built (defaults.json), or ''."""
     try:
         with open(os.path.join(ADDON_PATH, "defaults.json"), encoding="utf-8") as f:
-            return str(json.load(f).get("tmdbToken") or "").strip()
+            return str(json.load(f).get(name) or "").strip()
     except (OSError, ValueError):
         return ""
+
+
+def builtin_tmdb_token():
+    return builtin_default("tmdbToken")
 
 
 def box_ip():
@@ -213,6 +217,10 @@ class Server:
                 "HOST": "0.0.0.0",
                 "PORT": str(self.port),
                 "CACHE_DIR": os.path.join(DATA_DIR, "cache"),
+                # Trakt integration: saved Trakt sign-ins, kept apart from the caches.
+                "DATA_DIR": os.path.join(DATA_DIR, "data"),
+                # The built-in Trakt app for "Sign in with Trakt" ('' if the zip has none).
+                "TRAKT_CLIENT_ID": builtin_default("traktClientId"),
                 "SESSION_SECRET": session_secret(),
                 "TMDB_READ_TOKEN": settings.tmdb_token,
             }

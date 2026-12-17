@@ -17,11 +17,18 @@ import * as env from '$app/env/private';
 import { ApiError } from './errors';
 
 /**
- * A pasted MDBList API key. ("Sign in with MDBList", OAuth, was removed before
- * going public: everyone brings their own key. `kind` stays so cookies saved
- * earlier still read the same.)
+ * How this person signs in, which also picks their tracking provider
+ * (providers/index.ts):
+ * - `key`: a pasted MDBList API key, kept in the cookie. ("Sign in with
+ *   MDBList", OAuth, was removed before going public.)
+ * - `trakt` (Trakt integration): a random id of a Trakt sign-in saved on the
+ *   server (providers/trakt/signins.ts). Trakt's tokens change every time they
+ *   refresh, so they can't live in each browser's cookie: one phone refreshing
+ *   would sign the others out.
  */
-export type Credential = { kind: 'key'; key: string };
+export type Credential = { kind: 'key'; key: string } | { kind: 'trakt'; sid: string };
+
+export type MdblistCredential = Extract<Credential, { kind: 'key' }>;
 
 /** What the session cookie holds. */
 export type Session = { v: 1; uid: number; name: string; cred: Credential };
@@ -47,7 +54,7 @@ export function runAs<T>(viewer: Viewer, fn: () => T): T {
 /** The signed-in person for this request; throws if nobody is. */
 export function viewer(): Viewer {
 	const v = store.getStore();
-	if (!v) throw new ApiError('MDBList', 'unauthorized', 'Not signed in to MDBList.');
+	if (!v) throw new ApiError('Watchdeck', 'unauthorized', 'Not signed in.');
 	return v;
 }
 
@@ -56,9 +63,14 @@ export function region(): string {
 	return store.getStore()?.region ?? DEFAULT_REGION;
 }
 
-/** Cache-key prefix that keeps one person's data apart from everyone else's. */
+/**
+ * Cache-key prefix that keeps one person's data apart from everyone else's.
+ * Trakt and MDBList number their accounts separately, so Trakt accounts get
+ * their own letter (Trakt integration).
+ */
 export function userPrefix(): string {
-	return `u${viewer().uid}:`;
+	const { uid, cred } = viewer();
+	return `${cred.kind === 'trakt' ? 't' : 'u'}${uid}:`;
 }
 
 // ---------------------------------------------------------------------------
@@ -107,7 +119,12 @@ export function readSession(cookies: Cookies): Session | null {
 	const session = unseal<Session>(cookies.get(SESSION_COOKIE));
 	// A cookie from the old "Sign in with MDBList" holds tokens, not a key:
 	// treat it as signed out, so that person pastes their key once.
-	return session?.v === 1 && session.cred?.kind === 'key' ? session : null;
+	if (session?.v !== 1) return null;
+	const cred = session.cred;
+	const ok =
+		(cred?.kind === 'key' && typeof cred.key === 'string') ||
+		(cred?.kind === 'trakt' && typeof cred.sid === 'string');
+	return ok ? session : null;
 }
 
 export function writeSession(cookies: Cookies, session: Session): void {

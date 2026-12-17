@@ -146,8 +146,13 @@
 			: ''}"
 	>
 		<p>
-			Data via <a href="https://mdblist.com" class="underline hover:text-zinc-300">MDBList</a>. This
-			product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from
+			{#if data.user?.service === 'Trakt'}
+				Data via <a href="https://trakt.tv" class="underline hover:text-zinc-300">Trakt</a>.
+				Watchdeck uses Trakt but is not endorsed or certified by Trakt.
+			{:else}
+				Data via <a href="https://mdblist.com" class="underline hover:text-zinc-300">MDBList</a>.
+			{/if}
+			This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from
 			<a href="https://www.justwatch.com" class="underline hover:text-zinc-300">JustWatch</a>.
 		</p>
 	</footer>

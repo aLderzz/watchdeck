@@ -6,7 +6,7 @@
 import { error } from '@sveltejs/kit';
 import { ApiError, check } from './errors';
 import { getDroppedIds, getMoviePlays, getShowProgress, libraryStatus, type Play } from './library';
-import { getRatings } from './mdblist';
+import { provider } from './providers';
 import { getEpisodes, getTitle, type Episode, type MediaType } from './tmdb';
 
 export type ShowState = {
@@ -22,7 +22,7 @@ export async function loadTitle(type: MediaType, idParam: string) {
 	if (!Number.isInteger(id) || id <= 0) error(404, 'Not found');
 
 	// Start the optional requests together. check() never throws: it returns ok/error for the page.
-	const ratings = check(() => getRatings(type, id));
+	const ratings = check(() => provider().ratings(type, id));
 	const library = check(() => libraryStatus(type, id));
 	try {
 		const title = await getTitle(type, id);

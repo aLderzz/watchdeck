@@ -15,6 +15,11 @@
  * need to sign in with their MDBList API key. It is never in the source code. Anyone can
  * still enter their own token in the add-on settings, which wins.
  *
+ * Built-in Trakt app (Trakt integration): TRAKT_CLIENT_ID goes into
+ * defaults.json the same way, for "Sign in with Trakt". A client ID isn't a
+ * secret, but it stays out of the source like the token. People can still use
+ * their own Trakt app's ID on the Welcome page.
+ *
  * Node downloads are checked against nodejs.org's SHA-256 list and kept in
  * .kodi-build/ so later builds don't download them again. No extra npm
  * packages: Node's own zlib does the compressing (scripts/kodi-zip.mjs).
@@ -93,13 +98,23 @@ writeFileSync(addonXml, readFileSync(addonXml, 'utf8').replace('@VERSION@', vers
 // conventionally carry it as LICENSE.txt.
 cpSync(path.join(ROOT, 'LICENSE'), path.join(stage, 'LICENSE.txt'));
 
-// The built-in TMDB token (see the top of this file).
+// The built-in TMDB token and Trakt app (see the top of this file).
 const tmdbToken = process.env.TMDB_READ_TOKEN?.trim();
-if (tmdbToken) {
-	writeFileSync(path.join(stage, 'defaults.json'), JSON.stringify({ tmdbToken }) + '\n');
-} else {
+const traktClientId = process.env.TRAKT_CLIENT_ID?.trim();
+if (tmdbToken || traktClientId) {
+	writeFileSync(
+		path.join(stage, 'defaults.json'),
+		JSON.stringify({ tmdbToken, traktClientId }) + '\n'
+	);
+}
+if (!tmdbToken) {
 	console.warn(
 		'No TMDB_READ_TOKEN in .env: the zip has no built-in token, so users must enter their own.'
+	);
+}
+if (!traktClientId) {
+	console.warn(
+		'No TRAKT_CLIENT_ID in .env: "Sign in with Trakt" needs each person\'s own Trakt app.'
 	);
 }
 
