@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { edit, type EpisodeRef } from '#lib/edit.ts';
 	import { friendlyDate } from '#lib/library.ts';
@@ -158,7 +159,15 @@
 									✓
 								</button>
 								<span class="w-8 shrink-0 font-mono text-xs text-zinc-500">E{e.number}</span>
-								<span class="min-w-0 flex-1">
+								<!-- Tap an episode for its page (episode pages, 0.7.0). -->
+								<a
+									href={resolve('/show/[id]/season/[season]/episode/[episode]', {
+										id: String(showId),
+										season: String(e.season),
+										episode: String(e.number)
+									})}
+									class="min-w-0 flex-1"
+								>
 									<span class="block truncate text-sm {isWatched ? 'text-zinc-400' : ''}">
 										{e.name}
 									</span>
@@ -169,7 +178,7 @@
 												: `Airs ${friendlyDate(e.airDate)}`
 											: 'Date TBA'}{e.runtime ? ` · ${e.runtime}m` : ''}
 									</span>
-								</span>
+								</a>
 								{#if !isWatched && aired(e) && upTo(e).length > 1}
 									<button
 										type="button"

@@ -17,6 +17,28 @@ export type ShowState = {
 	dropped: boolean;
 };
 
+/**
+ * A show's episodes and which you've watched. Shared by the show page and
+ * the episode page (0.7.0). Episode progress costs a tracker request, so it's
+ * only asked for when the tracker says you've watched some of the show.
+ */
+export async function loadShowState(
+	id: number,
+	seasons: number[],
+	watchedIt: boolean
+): Promise<ShowState> {
+	const [episodes, dropped] = await Promise.all([
+		getEpisodes(id, seasons),
+		watchedIt ? getDroppedIds() : new Set<number>()
+	]);
+	const today = new Date().toISOString().slice(0, 10);
+	const aired = Object.values(episodes)
+		.flat()
+		.filter((e) => e.airDate && e.airDate <= today);
+	const watched = watchedIt ? await getShowProgress(id, aired) : [];
+	return { episodes, watched, dropped: dropped.has(id) };
+}
+
 export async function loadTitle(type: MediaType, idParam: string) {
 	const id = Number(idParam);
 	if (!Number.isInteger(id) || id <= 0) error(404, 'Not found');
@@ -37,21 +59,13 @@ export async function loadTitle(type: MediaType, idParam: string) {
 				: Promise.resolve({ ok: true as const, data: [] as Play[] });
 		const show =
 			type === 'show'
-				? check(async (): Promise<ShowState> => {
-						const [episodes, dropped] = await Promise.all([
-							getEpisodes(
-								id,
-								title.seasons.map((s) => s.number)
-							),
-							watchedIt ? getDroppedIds() : new Set<number>()
-						]);
-						const today = new Date().toISOString().slice(0, 10);
-						const aired = Object.values(episodes)
-							.flat()
-							.filter((e) => e.airDate && e.airDate <= today);
-						const watched = watchedIt ? await getShowProgress(id, aired) : [];
-						return { episodes, watched, dropped: dropped.has(id) };
-					})
+				? check(() =>
+						loadShowState(
+							id,
+							title.seasons.map((s) => s.number),
+							watchedIt
+						)
+					)
 				: Promise.resolve(null);
 
 		return {

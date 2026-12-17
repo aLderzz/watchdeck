@@ -701,7 +701,55 @@ export type Episode = {
 	name: string;
 	airDate: string | null;
 	runtime: number | null;
+	/** Episode pages (0.7.0): synopsis and still for the season list and Next up card. */
+	overview: string;
+	stillPath: string | null;
+	/** TMDB user rating, 0–10, or null if too few votes. */
+	rating: { value: number; votes: number } | null;
 };
+
+/** Everything the episode page needs (0.7.0). */
+export type EpisodeDetails = Episode & {
+	directors: { id: number; name: string }[];
+	writers: { id: number; name: string }[];
+	guestStars: CastMember[];
+};
+
+type RawEpisode = {
+	id: number;
+	season_number: number;
+	episode_number: number;
+	name: string;
+	air_date: string | null;
+	runtime: number | null;
+	overview?: string;
+	still_path?: string | null;
+	vote_average?: number;
+	vote_count?: number;
+};
+
+/**
+ * Episodes get far fewer votes than whole shows, so a lower bar than
+ * MIN_VOTES: a handful of votes is still a rough guide for one episode.
+ */
+const MIN_EPISODE_VOTES = 5;
+
+function toEpisode(e: RawEpisode): Episode {
+	return {
+		id: e.id,
+		season: e.season_number,
+		number: e.episode_number,
+		name: e.name,
+		airDate: e.air_date || null,
+		runtime: e.runtime,
+		overview: e.overview ?? '',
+		stillPath: e.still_path ?? null,
+		rating:
+			e.vote_average && (e.vote_count ?? 0) >= MIN_EPISODE_VOTES
+				? { value: Math.round(e.vote_average * 10) / 10, votes: e.vote_count ?? 0 }
+				: null
+	};
+}
 
 /**
  * Episode lists for a show's seasons. TMDB allows 20 appended seasons per
@@ -709,19 +757,11 @@ export type Episode = {
  * dates and titles as they near air).
  */
 export function getEpisodes(showId: number, seasons: number[]) {
-	return cached(`tmdb:episodes:v2:${showId}:${seasons.join(',')}`, 12 * HOUR, async () => {
+	// v3 (0.7.0): episodes carry their synopsis, still and rating.
+	return cached(`tmdb:episodes:v3:${showId}:${seasons.join(',')}`, 12 * HOUR, async () => {
 		const chunks: number[][] = [];
 		for (let i = 0; i < seasons.length; i += 20) chunks.push(seasons.slice(i, i + 20));
-		type RawSeason = {
-			episodes?: {
-				id: number;
-				season_number: number;
-				episode_number: number;
-				name: string;
-				air_date: string | null;
-				runtime: number | null;
-			}[];
-		};
+		type RawSeason = { episodes?: RawEpisode[] };
 		const responses = await Promise.all(
 			chunks.map((chunk) =>
 				get<Record<string, RawSeason>>(
@@ -734,17 +774,46 @@ export function getEpisodes(showId: number, seasons: number[]) {
 			for (const n of seasons) {
 				const raw = res[`season/${n}`];
 				if (!raw) continue;
-				bySeason[n] = (raw.episodes ?? []).map((e) => ({
-					id: e.id,
-					season: e.season_number,
-					number: e.episode_number,
-					name: e.name,
-					airDate: e.air_date,
-					runtime: e.runtime
-				}));
+				bySeason[n] = (raw.episodes ?? []).map(toEpisode);
 			}
 		}
 		return bySeason;
+	});
+}
+
+/**
+ * One episode with its crew and guest stars (episode pages, 0.7.0). The
+ * season lists above leave these out: guest stars for every episode of a
+ * long show would make the show page heavy. Cached 12 hours.
+ */
+export function getEpisodeDetails(showId: number, season: number, number: number) {
+	return cached(`tmdb:episode:v1:${showId}:${season}:${number}`, 12 * HOUR, async () => {
+		const raw = await get<
+			RawEpisode & {
+				crew?: { id: number; name: string; job: string }[];
+				guest_stars?: RawCast[];
+			}
+		>(`tv/${showId}/season/${season}/episode/${number}`);
+		const crew = raw.crew ?? [];
+		// One person can be listed twice (e.g. "Writer" and "Story"), so keep the first of each.
+		const people = (jobs: string[]) => {
+			const seen = new Set<number>();
+			return crew
+				.filter((c) => jobs.includes(c.job) && !seen.has(c.id) && seen.add(c.id))
+				.map((c) => ({ id: c.id, name: c.name }));
+		};
+		const details: EpisodeDetails = {
+			...toEpisode(raw),
+			directors: people(['Director']),
+			writers: people(['Writer', 'Teleplay', 'Story', 'Screenplay']),
+			guestStars: (raw.guest_stars ?? []).slice(0, 20).map((c) => ({
+				id: c.id,
+				name: c.name,
+				character: c.character ?? '',
+				profilePath: c.profile_path
+			}))
+		};
+		return details;
 	});
 }
 
