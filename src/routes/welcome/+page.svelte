@@ -28,7 +28,11 @@
 				const result = (await res.json()) as CheckResult;
 				if (stopped) return;
 				if (result.state === 'done') {
-					traktStatus = 'Signed in. Loading your library…';
+					// The first load fetches the whole Trakt library and a TMDB poster for
+					// every title (cached after that), so it can sit here a while. Say so,
+					// rather than look stuck (found in phone testing).
+					traktStatus =
+						'Signed in. Loading your library… The first time can take a minute while Watchdeck fetches your posters.';
 					// A full load, so every page picks up the new account.
 					window.location.href = result.to;
 					return;

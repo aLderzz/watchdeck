@@ -317,7 +317,9 @@ export const trakt: TrackingProvider = {
 	/** Episodes of shows you follow, and streaming releases of films on your watchlist. */
 	async calendar(start, end) {
 		const [shows, movies, watchlist] = await Promise.all([
-			calendarRows<TCalendarShow>('shows', start, end),
+			// A day either side: an episode's local air day can differ from its
+			// UTC day (see airDay), and the filter below trims the extras.
+			calendarRows<TCalendarShow>('shows', addDays(start, -1), addDays(end, 1)),
 			calendarRows<TCalendarMovie>('streaming', start, end),
 			watchlistKeys().catch(() => new Set<string>())
 		]);

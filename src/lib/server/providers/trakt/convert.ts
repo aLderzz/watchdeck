@@ -32,6 +32,8 @@ export type TShow = {
 	votes?: number | null;
 	/** "returning series", "ended", "canceled"… (extended=full). */
 	status?: string | null;
+	/** When it airs where it's made, e.g. { timezone: 'America/New_York' } (extended=full). */
+	airs?: { day?: string | null; time?: string | null; timezone?: string | null } | null;
 };
 
 export type TEpisode = {
@@ -146,15 +148,30 @@ function episodeTag(e: TEpisode): string | null {
 }
 
 /**
- * Calendar rows → CalendarEvents. Trakt gives UTC times; the day is taken in
- * UTC, which matches UK days in winter (and is at most an hour off in summer).
+ * The day an episode airs where the show is made. Trakt gives UTC times, so a
+ * US show at 9 pm on a Friday is 02:00 on Saturday in UTC; taking the UTC day
+ * put it a day late (found in phone testing). TMDB and MDBList use the local
+ * day, so this matches what MDBList accounts see.
  */
+export function airDay(utc: string, timezone: string | null | undefined): string {
+	if (timezone) {
+		try {
+			// en-CA formats dates as YYYY-MM-DD.
+			return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date(utc));
+		} catch {
+			// Unknown zone name: fall back to the UTC day below.
+		}
+	}
+	return utc.slice(0, 10);
+}
+
+/** Calendar rows → CalendarEvents, dated by the show's own air day (above). */
 export function showEvent(row: TCalendarShow, watchlist: Set<string>): CalendarEvent | null {
 	const tmdbId = row.show.ids.tmdb;
 	if (!tmdbId) return null;
 	return {
 		id: `ep-${row.episode.ids?.trakt ?? `${tmdbId}-${episodeCode(row.episode)}`}`,
-		date: row.first_aired.slice(0, 10),
+		date: airDay(row.first_aired, row.show.airs?.timezone),
 		type: 'show',
 		tmdbId,
 		title: row.show.title,
