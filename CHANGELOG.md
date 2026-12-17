@@ -5,7 +5,7 @@ until the project went public; the README now covers installing and using it.
 
 0.6.0, customisable Discover (in progress):
 
-- **Edit shelves:** a button at the bottom of Discover (and in Settings) opens a list of your shelves. Move them up or down, rename them, remove them, or add more. Each shelf can show films, shows or both, hide titles you've watched or have on your watchlist, and show up to 10, 20, 30 or 50 titles. Changes save straight away.
+- **Edit shelves:** a button at the bottom of Discover (and in Settings) opens a list of your shelves. Move them up or down, rename them, remove them, or add more. A Done button stays above the tab bar and takes you back to Discover. Each shelf can show films, shows or both, hide titles you've watched or have on your watchlist, and show up to 10, 20, 30 or 50 titles. Changes save straight away.
 - **Shelves you can add:** Top picks, the streaming charts (with a button per service, or one service on its own), Trending, Most watched, Most anticipated, and any of your own lists or lists you've liked. Up to 20 shelves.
 - **Saved on the box, per account:** your layout is kept in the add-on's data folder (`data/discover-layouts.json`), so it follows you to every phone you sign in on. New accounts start with the same shelves as before, and "Reset to default shelves" brings them back.
 - The "Hide watched" and "Hide watchlisted" buttons at the top of Discover are now options on each shelf.

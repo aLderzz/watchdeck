@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -84,6 +85,26 @@
 			}
 		});
 		return queue;
+	}
+
+	/**
+	 * Back to Discover. Changes are already saved as you go; this only
+	 * finishes a save still waiting (e.g. mid-rename) before leaving.
+	 */
+	let leaving = $state(false);
+	async function done() {
+		leaving = true;
+		if (status === 'saving') {
+			clearTimeout(timer);
+			await flush();
+			// Read through a function: TypeScript can't see that flush() changed it.
+			const saved = () => status === 'saved';
+			if (!saved()) {
+				leaving = false;
+				return; // The save failed: stay, so nothing is lost (a message says why).
+			}
+		}
+		await goto(resolve('/discover'));
 	}
 
 	async function reset() {
@@ -240,19 +261,22 @@
 	<title>Edit shelves · Discover · Watchdeck</title>
 </svelte:head>
 
-<a href={resolve('/discover')} class="mb-3 inline-block text-sm text-zinc-400 hover:text-white">
-	‹ Discover
-</a>
-
 <PageHeader
 	title="Edit shelves"
-	subtitle="Choose what's on Discover, and in what order. Changes save to this box, for every phone you use."
+	subtitle="Choose what's on Discover, and in what order. Changes save as you go, to this box, for every phone you use."
 	keepSubtitle
 />
 
-<p class="mb-3 h-4 text-xs text-zinc-400" aria-live="polite">
-	{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}
-</p>
+{#snippet doneButton()}
+	<button
+		type="button"
+		onclick={() => void done()}
+		disabled={leaving}
+		class="rounded-md bg-zinc-100 px-4 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-60"
+	>
+		{leaving ? 'Saving…' : 'Done'}
+	</button>
+{/snippet}
 
 <ol class="mb-6 max-w-lg space-y-2">
 	{#each shelves as shelf, i (shelf.id)}
@@ -423,7 +447,7 @@
 		</section>
 	{/if}
 
-	<div class="mb-8 border-t border-zinc-800 pt-4">
+	<div class="mb-4 border-t border-zinc-800 pt-4">
 		<button
 			type="button"
 			onclick={reset}
@@ -433,6 +457,16 @@
 			{confirmReset ? 'Tap again to reset' : 'Reset to default shelves'}
 		</button>
 	</div>
+</div>
+
+<!-- Always in reach: a Done button above the tab bar, with the save status beside it. -->
+<div
+	class="sticky z-20 -mx-4 mb-4 flex max-w-lg items-center justify-between gap-3 border-t border-zinc-800 bg-zinc-950/95 px-4 py-3 backdrop-blur max-sm:bottom-[calc(var(--bars)-0.75rem)] sm:bottom-0"
+>
+	<p class="text-xs text-zinc-400" aria-live="polite">
+		{status === 'saving' ? 'Saving…' : status === 'saved' ? 'All changes saved' : ''}
+	</p>
+	{@render doneButton()}
 </div>
 
 {#snippet option(source: ShelfSource, title: string, detail: string)}
