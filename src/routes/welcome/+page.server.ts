@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ApiError } from '#lib/server/errors.ts';
-import { fetchAccount } from '#lib/server/mdblist.ts';
+import { fetchAccount } from '#lib/server/providers/mdblist/client.ts';
 import { safePath, sessionsReady, writeSession } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 

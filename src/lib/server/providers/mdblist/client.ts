@@ -1,15 +1,14 @@
 /**
- * MDBList API client (server-only).
+ * MDBList API client (server-only). Only the MDBList provider (./index.ts) and
+ * the sign-in page use it; everything else goes through `provider()`.
  * Docs: https://api.mdblist.com — auth is the signed-in person's own API key,
  * sent as an `apikey` query parameter (Phase 7).
  * Free tier: 1,000 requests/day per account; personal-use results may be
  * cached up to 7 days.
  */
-import { cached, DAY, MINUTE } from './cache';
-import { cachedOnDisk } from './disk-cache';
-import type { TitleRatings } from '#lib/ratings.ts';
-import { ApiError, errorFromStatus, safeFetch } from './errors';
-import { runAs, userPrefix, viewer, type Credential } from './session';
+import { cached, MINUTE } from '../../cache';
+import { ApiError, errorFromStatus, safeFetch } from '../../errors';
+import { runAs, userPrefix, viewer, type Credential } from '../../session';
 
 export const SERVICE = 'MDBList';
 const BASE_URL = 'https://api.mdblist.com';
@@ -67,6 +66,11 @@ const lastKnownByUser = new Map<number, RateLimit>();
 
 function remember(rateLimit: RateLimit): void {
 	if (rateLimit.remaining !== null) lastKnownByUser.set(viewer().uid, rateLimit);
+}
+
+/** The last rate-limit counters seen for the current viewer, if any. */
+export function lastKnownRateLimit(): RateLimit | undefined {
+	return lastKnownByUser.get(viewer().uid);
 }
 
 /**
@@ -187,54 +191,4 @@ export async function fetchAccount(cred: Credential): Promise<{ uid: number; nam
 		throw new ApiError(SERVICE, 'http', 'MDBList did not return an account id.');
 	}
 	return { uid: data.user_id, name: data.username };
-}
-
-// ---------------------------------------------------------------------------
-// Ratings
-// ---------------------------------------------------------------------------
-
-/**
- * Stop fetching ratings once fewer than this many requests are left today,
- * keeping the rest for watch tracking and lists.
- */
-export const RATINGS_RESERVE = 200;
-
-type RawTitle = {
-	score: number | null;
-	ratings?: { source: string; value: number | null; votes: number | null }[];
-};
-
-/** True if the reserve is reached and the daily counter hasn't reset yet. */
-function inReserve(): boolean {
-	const lastKnown = lastKnownByUser.get(viewer().uid);
-	if (!lastKnown || lastKnown.remaining === null) return false;
-	const resetPassed = lastKnown.resetsAt !== null && Date.parse(lastKnown.resetsAt) <= Date.now();
-	return !resetPassed && lastKnown.remaining < RATINGS_RESERVE;
-}
-
-/**
- * Ratings from every source MDBList knows (IMDb, RT, Metacritic, Letterboxd…),
- * by TMDB id. Detail pages only: one request per title, cached on disk for
- * 7 days (the maximum MDBList allows for personal use).
- */
-export const RATINGS_STORE = 'mdblist-ratings';
-export const RATINGS_TTL = 7 * DAY;
-
-export function getRatings(type: 'movie' | 'show', tmdbId: number): Promise<TitleRatings> {
-	return cachedOnDisk(RATINGS_STORE, `${type}:${tmdbId}`, RATINGS_TTL, async () => {
-		if (inReserve()) {
-			throw new ApiError(
-				SERVICE,
-				'rate_limited',
-				`Ratings paused: fewer than ${RATINGS_RESERVE} MDBList requests left today, kept for lists.`
-			);
-		}
-		const { data } = await get<RawTitle>(`/tmdb/${type}/${tmdbId}`);
-		return {
-			score: data.score && data.score > 0 ? data.score : null,
-			ratings: (data.ratings ?? [])
-				.filter((r) => r.value !== null)
-				.map((r) => ({ source: r.source, value: r.value as number, votes: r.votes }))
-		};
-	});
 }

@@ -3,26 +3,15 @@
  * streaming Top 10s, trending, most watched and the most anticipated titles
  * that suit you.
  *
- * Quota: MDBList covers the charts, liked lists and your watched titles
+ * Quota: the tracking provider (MDBList today) covers the charts, liked lists and your watched titles
  * (about 30 requests for a full refresh, cached 6–12 hours). Taste data comes
  * from TMDB (no daily cap), cached on disk so each title is fetched once a fortnight.
  */
 import type { LibraryItem, LikedList } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
 import { cached, HOUR } from './cache';
-import {
-	getLikedLists,
-	getListItems,
-	getWatchedTitles,
-	itemsOf,
-	LIST_PARAMS,
-	LIST_TTL,
-	prefix,
-	tmdbPath,
-	toLibraryItems
-} from './library';
-import { get } from './mdblist';
-import { region } from './session';
+import { getLikedLists, getListItems, getWatchedTitles, LIST_TTL, prefix } from './library';
+import { provider, type ChartKind } from './providers';
 import {
 	getCollection,
 	getFacts,
@@ -95,7 +84,7 @@ export function genreAffinity(taste: Taste, genres: string[] = []): number {
 
 /**
  * Learn your taste from your recent watch history: genres, the people who
- * keep turning up, and each title's TMDB recommendations. Costs two MDBList
+ * keep turning up, and each title's TMDB recommendations. Costs two provider
  * requests (the watched lists); the rest is TMDB, cached on disk.
  */
 export function getTaste(): Promise<Taste> {
@@ -242,34 +231,33 @@ export function topPicks(taste: Taste, shelves: ListShelf[], exclude: Set<string
 }
 
 // ---------------------------------------------------------------------------
-// Trending and most watched (MDBList official lists, from Trakt)
+// Trending and most watched (from the tracking provider)
 // ---------------------------------------------------------------------------
 
 export type Chart = { movies: LibraryItem[]; shows: LibraryItem[] };
 
-function officialList(slug: string, mediatype: 'movie' | 'show', limit = 30) {
-	return cached(`${prefix()}discover:${slug}:${mediatype}`, CHART_TTL, async () => {
-		const { data } = await get<unknown>(`/lists/official/${slug}/items`, {
-			...LIST_PARAMS,
-			mediatype,
-			limit: String(limit)
-		});
-		return toLibraryItems(itemsOf(data));
-	});
+/** Cache keys keep the MDBList list names they had before providers existed. */
+const CHART_KEYS: Record<ChartKind, string> = {
+	trending: 'trending',
+	'most-watched': 'most-watched-week',
+	anticipated: 'anticipated'
+};
+
+function chartList(kind: ChartKind, type: MediaType, limit = 30) {
+	return cached(`${prefix()}discover:${CHART_KEYS[kind]}:${type}`, CHART_TTL, () =>
+		provider().chart(kind, type, limit)
+	);
 }
 
-async function officialChart(slug: string): Promise<Chart> {
-	const [movies, shows] = await Promise.all([
-		officialList(slug, 'movie'),
-		officialList(slug, 'show')
-	]);
+async function chartPair(kind: ChartKind): Promise<Chart> {
+	const [movies, shows] = await Promise.all([chartList(kind, 'movie'), chartList(kind, 'show')]);
 	return { movies, shows };
 }
 
 /** What everyone's watching right now. Two requests, cached 12 hours. */
-export const getTrending = () => officialChart('trending');
+export const getTrending = () => chartPair('trending');
 /** The most-watched titles this week. Two requests, cached 12 hours. */
-export const getMostWatched = () => officialChart('most-watched-week');
+export const getMostWatched = () => chartPair('most-watched');
 
 // ---------------------------------------------------------------------------
 // Most anticipated, for you
@@ -281,11 +269,11 @@ const titleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 /**
  * Unreleased films and new shows (never new seasons), ranked by what
  * predicts you'll like them, since nothing unreleased has real reviews:
- * hype (MDBList's anticipated list, TMDB popularity), your genres, whether
+ * hype (the provider's anticipated list, TMDB popularity), your genres, whether
  * your recent watches recommend it, and the track record of its director or
  * creator and of earlier films in its series.
  *
- * Costs two MDBList requests; the rest is TMDB, cached on disk.
+ * Costs two provider requests; the rest is TMDB, cached on disk.
  */
 export async function anticipatedForYou(taste: Taste, watched: Set<string>) {
 	const now = today();
@@ -302,12 +290,12 @@ export async function anticipatedForYou(taste: Taste, watched: Set<string>) {
 	};
 
 	const [mdbMovies, mdbShows, tmdbMovies, tmdbShows] = await Promise.all([
-		officialList('anticipated', 'movie', 50).catch(() => []),
-		officialList('anticipated', 'show', 50).catch(() => []),
+		chartList('anticipated', 'movie', 50).catch(() => []),
+		chartList('anticipated', 'show', 50).catch(() => []),
 		getUpcoming('movie').catch(() => []),
 		getUpcoming('show').catch(() => [])
 	]);
-	// MDBList's list is ranked by anticipation; TMDB's by popularity (a weaker signal).
+	// The provider's list is ranked by anticipation; TMDB's by popularity (a weaker signal).
 	for (const list of [mdbMovies, mdbShows]) {
 		list.forEach((item, i) => add(item, 1 - i / list.length));
 	}
@@ -410,18 +398,6 @@ export async function anticipatedForYou(taste: Taste, watched: Set<string>) {
 // Charts
 // ---------------------------------------------------------------------------
 
-type RawChart = {
-	results: {
-		rank: number;
-		title: string;
-		year?: number | null;
-		poster?: string | null;
-		mediatype?: string;
-		ids?: { tmdb?: number };
-		score?: number | null;
-	}[];
-};
-
 export type ServiceChart = {
 	code: string;
 	name: string;
@@ -429,29 +405,9 @@ export type ServiceChart = {
 	shows: LibraryItem[];
 };
 
+/** A provider without streaming charts gives empty shelves, which the page hides. */
 async function chart(code: string, type: MediaType): Promise<LibraryItem[]> {
-	const { data } = await get<RawChart>(
-		`/justwatch/streaming-charts/${type === 'movie' ? 'movie' : 'show'}`,
-		{ country: region(), provider: code, x: '10', rank: '7' }
-	);
-	return data.results.flatMap((r): LibraryItem[] => {
-		const tmdbId = r.ids?.tmdb;
-		if (!tmdbId) return [];
-		return [
-			{
-				type,
-				tmdbId,
-				title: r.title,
-				year: r.year ?? null,
-				posterPath: tmdbPath(r.poster),
-				score: r.score && r.score > 0 ? r.score : null,
-				releaseDate: null,
-				addedAt: null,
-				comingUp: null,
-				rank: r.rank
-			}
-		];
-	});
+	return (await provider().streamingTop10(code, type)) ?? [];
 }
 
 /** This week's UK Top 10 films and shows for each service (JustWatch). */
