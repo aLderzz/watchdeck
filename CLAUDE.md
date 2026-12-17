@@ -153,6 +153,8 @@ $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env buil
 
 - Plan first for anything beyond a small change; wait for the owner's OK.
 - Work on a branch; commit small and in the imperative mood; push the branch.
+- Leave Claude session links out of commit messages and PR descriptions (no `Claude-Session:` line, no
+  claude.ai/code/session link). The repo is public and only the owner can open them.
 - Ask before merging to main.
 - With user-facing changes, update `CHANGELOG.md` and the README's **Upcoming** list (keep it short; the
   owner wants it kept current as features land or get planned).
