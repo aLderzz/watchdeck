@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { BLUR_IMAGE, BLUR_TEXT } from '#lib/spoilers.ts';
 	import { edit } from '#lib/edit.ts';
 	import { episodeCode } from '#lib/kodi.ts';
 	import { friendlyDate } from '#lib/library.ts';
@@ -27,6 +29,11 @@
 	let watched = $derived(data.progress?.watched ?? false);
 	let earlier = $derived(data.progress?.earlierUnwatched ?? []);
 	let busy = $state(false);
+
+	// Spoiler blur (0.7.0): unwatched episodes stay blurred until you tap "Show".
+	// `revealed` resets when previous/next loads another episode.
+	let revealed = $derived.by(() => (void ep.id, false));
+	const blurred = $derived(page.data.hideSpoilers === true && !watched && !revealed);
 
 	const still = $derived(tmdbImage(ep.stillPath ?? show.backdropPath, 'w1280'));
 	const episodeHref = (e: Episode) =>
@@ -106,7 +113,13 @@
 <!-- The episode's still as a full-bleed header, fading into the page. -->
 <section class="relative -mx-4 -mt-8 mb-6 overflow-hidden">
 	{#if still}
-		<img src={still} alt="" class="absolute inset-0 h-full w-full object-cover opacity-60" />
+		<img
+			src={still}
+			alt=""
+			class="absolute inset-0 h-full w-full object-cover opacity-60 {blurred && ep.stillPath
+				? BLUR_IMAGE
+				: ''}"
+		/>
 	{/if}
 	<div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/10"></div>
 	<div class="relative px-4 pt-32 pb-5 sm:pt-48">
@@ -207,7 +220,24 @@
 
 <section class="mb-8">
 	<h2 class="mb-2 text-lg font-semibold">Synopsis</h2>
-	<p class="leading-relaxed text-zinc-300">{ep.overview || 'No synopsis yet.'}</p>
+	{#if blurred && ep.overview}
+		<!-- The whole blurred block is the button, so it's easy to hit on a phone. -->
+		<button
+			type="button"
+			onclick={() => (revealed = true)}
+			class="relative block w-full text-left"
+			aria-label="Show the synopsis and still"
+		>
+			<p class="leading-relaxed text-zinc-300 {BLUR_TEXT}" aria-hidden="true">{ep.overview}</p>
+			<span class="absolute inset-0 flex items-center justify-center">
+				<span class="rounded-full bg-zinc-900/90 px-3 py-1.5 text-sm ring-1 ring-zinc-700">
+					Hidden to avoid spoilers · Tap to show
+				</span>
+			</span>
+		</button>
+	{:else}
+		<p class="leading-relaxed text-zinc-300">{ep.overview || 'No synopsis yet.'}</p>
+	{/if}
 	{#if ep.directors.length || ep.writers.length}
 		<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
 			{#each [['Directed by', ep.directors], ['Written by', ep.writers]] as const as [label, people] (label)}

@@ -15,12 +15,18 @@ import {
 } from '#lib/server/kodi.ts';
 import { refreshLibrary } from '#lib/server/library.ts';
 import { endSignIn } from '#lib/server/providers/trakt/auth.ts';
-import { clearSession, userPrefix, viewer, writeRegion } from '#lib/server/session.ts';
+import {
+	clearSession,
+	userPrefix,
+	viewer,
+	writeHideSpoilers,
+	writeRegion
+} from '#lib/server/session.ts';
 import { getRegions } from '#lib/server/tmdb.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Every action answers with which section it was for, so the page shows the message there. */
-type Result = { section: 'region' | 'kodi' | 'sync'; ok: boolean; message: string };
+type Result = { section: 'region' | 'kodi' | 'sync' | 'spoilers'; ok: boolean; message: string };
 const done = (section: Result['section'], message: string): Result => ({
 	section,
 	ok: true,
@@ -157,6 +163,13 @@ export const actions: Actions = {
 		settings.prefs = { sources };
 		writeKodi(cookies, settings);
 		return done('kodi', 'Saved.');
+	},
+
+	spoilers: async ({ request, cookies }) => {
+		const value = text(await request.formData(), 'hide');
+		if (value !== 'on' && value !== 'off') return failed('spoilers', 'Pick on or off.');
+		writeHideSpoilers(cookies, value === 'on');
+		return done('spoilers', value === 'on' ? 'Spoilers hidden.' : 'Spoilers shown.');
 	},
 
 	signout: async ({ cookies }) => {

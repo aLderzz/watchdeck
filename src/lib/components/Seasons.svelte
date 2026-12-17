@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { BLUR_IMAGE, BLUR_TEXT } from '#lib/spoilers.ts';
 	import type { SvelteSet } from 'svelte/reactivity';
 	import { edit, type EpisodeRef } from '#lib/edit.ts';
 	import { friendlyDate } from '#lib/library.ts';
@@ -22,6 +24,9 @@
 		watched: SvelteSet<string>;
 	};
 	let { showId, showTitle, seasons, progress, watched }: Props = $props();
+
+	// Blur stills and synopses of unwatched episodes (Settings › Hide spoilers, 0.7.0).
+	const hideSpoilers = $derived(page.data.hideSpoilers === true);
 
 	const key = (e: EpisodeRef) => `${e.season}:${e.number}`;
 	const today = new Date().toISOString().slice(0, 10);
@@ -201,7 +206,14 @@
 											: ''}"
 									>
 										{#if still}
-											<img src={still} alt="" loading="lazy" class="h-full w-full object-cover" />
+											<img
+												src={still}
+												alt=""
+												loading="lazy"
+												class="h-full w-full object-cover {hideSpoilers && !isWatched
+													? BLUR_IMAGE
+													: ''}"
+											/>
 										{/if}
 										<span
 											class="absolute bottom-0.5 left-0.5 rounded bg-zinc-950/80 px-1 font-mono text-[10px] text-zinc-300"
@@ -224,7 +236,14 @@
 													: ''}
 											</span>
 											{#if e.overview}
-												<span class="block truncate text-[11px] text-zinc-400">{e.overview}</span>
+												<span
+													class="block truncate text-[11px] text-zinc-400 {hideSpoilers &&
+													!isWatched
+														? BLUR_TEXT
+														: ''}"
+												>
+													{e.overview}
+												</span>
 											{/if}
 										</a>
 									</div>

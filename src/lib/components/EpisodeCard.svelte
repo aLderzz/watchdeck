@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { BLUR_IMAGE, BLUR_TEXT } from '#lib/spoilers.ts';
 	import { episodeCode } from '#lib/kodi.ts';
 	import { friendlyDate } from '#lib/library.ts';
 	import type { Episode } from '#lib/server/tmdb.ts';
@@ -24,6 +26,8 @@
 	};
 	let { showId, showTitle, episode, heading, actions, play = true }: Props = $props();
 
+	// These cards are always for an episode you haven't watched yet.
+	const hide = $derived(page.data.hideSpoilers === true);
 	const code = $derived(episodeCode(episode.season, episode.number));
 	const still = $derived(tmdbImage(episode.stillPath, 'w300'));
 	const href = $derived(
@@ -40,7 +44,12 @@
 	<a {href} class="group flex gap-3">
 		<div class="aspect-video w-32 shrink-0 overflow-hidden rounded bg-zinc-800 sm:w-40">
 			{#if still}
-				<img src={still} alt="" loading="lazy" class="h-full w-full object-cover" />
+				<img
+					src={still}
+					alt=""
+					loading="lazy"
+					class="h-full w-full object-cover {hide ? BLUR_IMAGE : ''}"
+				/>
 			{/if}
 		</div>
 		<div class="min-w-0 flex-1">
@@ -54,7 +63,9 @@
 					: ''}
 			</p>
 			{#if episode.overview}
-				<p class="mt-1 line-clamp-2 text-xs text-zinc-400">{episode.overview}</p>
+				<p class="mt-1 line-clamp-2 text-xs text-zinc-400 {hide ? BLUR_TEXT : ''}">
+					{episode.overview}
+				</p>
 			{/if}
 		</div>
 	</a>
