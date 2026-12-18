@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import StatusCard from './StatusCard.svelte';
+	import UsageCard from './UsageCard.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -17,6 +18,10 @@
 <p class="mb-6 text-sm text-zinc-400">Checked {formatTime(data.checkedAt)}</p>
 
 <div class="grid gap-4 md:grid-cols-2">
+	{#if data.usage?.ok}
+		<UsageCard usage={data.usage.data} />
+	{/if}
+
 	<StatusCard title={data.service} result={data.account}>
 		{#if data.account.ok}
 			<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

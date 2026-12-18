@@ -16,6 +16,7 @@ import { getLayout } from '#lib/server/layouts.ts';
 import { getListItems, getWatchedIds, getWatchlist } from '#lib/server/library.ts';
 import { publicListItems } from '#lib/server/public-lists.ts';
 import { LIST_SERVICE_NAMES } from '#lib/shelves.ts';
+import { noteDiscoverVisit } from '#lib/server/warm.ts';
 import {
 	defaultTitle,
 	type FilterSource,
@@ -51,6 +52,8 @@ export type ShelfView = {
 );
 
 export const load: PageServerLoad = async () => {
+	// Tells the background warm-up that Discover is in use (0.9.7).
+	void noteDiscoverVisit();
 	const layout = await getLayout();
 	const shelves = layout.shelves;
 	const has = (kind: ShelfConfig['source']['kind']) => shelves.some((s) => s.source.kind === kind);

@@ -3,6 +3,16 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.7, MDBList usage and fewer requests (18 December 2026):
+
+- **See where your requests go:** Settings › Status has a new "MDBList usage today" card: what's left of the 1,000 daily requests and when they reset, how many Watchdeck sent and what for (change check, library refresh, Discover charts, lists, ratings, edits), an hour-by-hour strip (tap a bar), and the last week's totals. "Used elsewhere" is MDBList's own count minus Watchdeck's: POV, the MDBList website, or another copy of Watchdeck (such as the dev server) on the same key. The counts are saved in `cache/mdblist-usage.json`, so they survive a restart.
+- **Running low line:** Home shows a line when fewer than 200 requests are left (the point where ratings already pause), linking to the usage card.
+- **Restarts are free:** Discover's charts, your liked and own lists, list items, watched titles, watched marks, dropped shows and upcoming episodes are now kept on disk like Up Next. Rebooting the Kodi box used to cost about 30 requests; now it costs one change check.
+- **Charts once a day, shared:** the trending, most-watched, anticipated and streaming Top 10 charts are fetched once a day instead of twice, and every account on the box shares one copy (per region, which also fixes charts not following a region change).
+- **Warm-up only when wanted:** the background Discover warm-up only runs if you've opened Discover in the last 3 days, and only refills shelves that have expired.
+- **Date refresh twice a day:** Up Next, upcoming and the calendar refresh when the day changes and once more after 06:00 UTC (so US evening shows that air after midnight still turn up), instead of every 6 hours.
+- Ratings stay cached for 7 days: that's the longest MDBList allows.
+
 0.9.6, Pick for tonight fix (18 December 2026):
 
 - **Fix: only titles that are out.** Pick for tonight could suggest a show that hadn't aired yet (e.g. a watchlisted show with no date on the watchlist). It and Start a film now check TMDB's release or first air date and leave out anything not out yet, or with no date at all.

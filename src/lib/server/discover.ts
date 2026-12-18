@@ -4,15 +4,18 @@
  * that suit you.
  *
  * Quota: the tracking provider (MDBList today) covers the charts, liked lists and your watched titles
- * (about 30 requests for a full refresh, cached 6–12 hours). Taste data comes
- * from TMDB (no daily cap), cached on disk so each title is fetched once a fortnight.
+ * (about 30 requests for a full refresh). Since 0.9.7 the charts are fetched
+ * once a day and shared by every account, and all of it is kept on disk, so a
+ * restart costs nothing. Taste data comes from TMDB (no daily cap), cached on
+ * disk so each title is fetched once a fortnight.
  */
 import type { LibraryItem, LikedList } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
 import { SERVICES, type FilterSource, type ShelfMedia } from '#lib/shelves.ts';
-import { cached, HOUR } from './cache';
+import { cached, cachedKept, DAY } from './cache';
 import { getLikedLists, getListItems, getWatchedTitles, LIST_TTL, prefix } from './library';
 import { provider, type ChartKind } from './providers';
+import { region } from './session';
 import {
 	getCollection,
 	getFacts,
@@ -25,8 +28,13 @@ import {
 	type TitleFacts
 } from './tmdb';
 
-/** Charts change daily; keep them half a day. */
-const CHART_TTL = 12 * HOUR;
+/**
+ * Charts change once a day, so fetch them once a day (12 hours before 0.9.7).
+ * They're the same for everyone, so every account on this server shares one
+ * copy (per service and region), kept on disk so a restart doesn't refetch them.
+ */
+const CHART_TTL = DAY;
+const sharedKey = (name: string) => `shared:${provider().name}:${region()}:discover:${name}`;
 
 const key = (i: { type: MediaType; tmdbId: number }) => `${i.type}-${i.tmdbId}`;
 
@@ -237,7 +245,7 @@ const CHART_KEYS: Record<ChartKind, string> = {
 };
 
 function chartList(kind: ChartKind, type: MediaType, limit = 30) {
-	return cached(`${prefix()}discover:${CHART_KEYS[kind]}:${type}`, CHART_TTL, () =>
+	return cachedKept(sharedKey(`${CHART_KEYS[kind]}:${type}:${limit}`), CHART_TTL, () =>
 		provider().chart(kind, type, limit)
 	);
 }
@@ -418,7 +426,7 @@ async function chart(
 
 /** This week's Top 10 (or most popular) films and shows for each service. */
 export function getServiceCharts() {
-	return cached(`${prefix()}discover:charts`, CHART_TTL, () =>
+	return cachedKept(sharedKey('charts'), CHART_TTL, () =>
 		Promise.all(
 			SERVICES.map(async (s): Promise<ServiceChart> => {
 				const [movies, shows] = await Promise.all([chart(s, 'movie'), chart(s, 'show')]);

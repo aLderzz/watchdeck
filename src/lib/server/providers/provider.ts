@@ -45,6 +45,42 @@ export type StatusRow = {
 
 export type AccountStatus = { rows: StatusRow[] };
 
+/** Requests sent on one day (UTC), from Watchdeck's own count (0.9.7). */
+export type DayUsage = {
+	total: number;
+	/** Of those, sent in the background (Discover's warm-up) rather than for a page. */
+	background: number;
+	/** Keyed by cause id; `usageCauses` names them. */
+	byCause: Record<string, number>;
+	/** Requests per UTC hour, 24 entries. */
+	byHour: number[];
+	/**
+	 * The service's own counter at our latest request, with our count at that
+	 * same moment, so "used elsewhere" compares like with like.
+	 */
+	lastSeen?: {
+		limit: number;
+		remaining: number;
+		ours: number;
+		at: string;
+		resetsAt: string | null;
+	};
+};
+
+/** One account's request usage for Settings › Status (0.9.7). */
+export type UsageReport = {
+	today: DayUsage & { day: string };
+	/** Display names of the causes, in the order to list them. */
+	causes: { id: string; label: string }[];
+	/** Requests the service counted that didn't come from this copy of Watchdeck. */
+	elsewhere: number | null;
+	/** Earlier days, newest first (up to 6). */
+	days: { day: string; total: number; elsewhere: number | null }[];
+};
+
+/** The service's daily request allowance, as last reported (0.9.7). */
+export type RequestBudget = { limit: number; remaining: number; resetsAt: string | null };
+
 /**
  * When each part of your account last changed, as the service reports it
  * (ISO times; null if it never has or the service doesn't say). One cheap
@@ -130,6 +166,13 @@ export interface TrackingProvider {
 
 	ratings(type: MediaType, tmdbId: number): Promise<TitleRatings>;
 	status(): Promise<AccountStatus>;
+	/**
+	 * Requests Watchdeck sent today, by cause (Settings › Status, 0.9.7). Only
+	 * for services with a daily cap (MDBList); Trakt has none.
+	 */
+	usage?(): Promise<UsageReport>;
+	/** What's left of today's allowance, from the latest answer (no request). */
+	budget?(): RequestBudget | null;
 
 	/** Apply one edit. The caller drops the affected caches afterwards. */
 	edit(change: EditAction): Promise<void>;

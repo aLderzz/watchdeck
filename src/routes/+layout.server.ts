@@ -2,6 +2,7 @@ import { staleNotice } from '#lib/server/cache.ts';
 import { check } from '#lib/server/errors.ts';
 import { readKodi, summarise } from '#lib/server/kodi.ts';
 import { getShowStates, prefix } from '#lib/server/library.ts';
+import { provider } from '#lib/server/providers/index.ts';
 import { readHideSpoilers } from '#lib/server/session.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -20,6 +21,9 @@ export const load: LayoutServerLoad = async ({ locals, cookies, url }) => {
 		hideSpoilers: readHideSpoilers(cookies),
 		// Set while some of the page comes from an older copy because the tracker
 		// refused (e.g. MDBList's daily limit is used up): when it's from, and why (0.9.0).
-		stale: locals.user ? staleNotice(prefix()) : null
+		stale: locals.user ? staleNotice(prefix()) : null,
+		// What's left of MDBList's daily allowance, from the latest answer (no
+		// extra request). Home shows a line when it runs low (0.9.7).
+		budget: locals.user ? (provider().budget?.() ?? null) : null
 	};
 };

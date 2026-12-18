@@ -7,6 +7,7 @@
 	import UpNextHero from '#lib/components/home/UpNextHero.svelte';
 	import PlayButton from '#lib/components/PlayButton.svelte';
 	import PosterCard from '#lib/components/PosterCard.svelte';
+	import RequestsLow from '#lib/components/RequestsLow.svelte';
 	import { CONTINUE_COUNT, homeOrder, type HomeExtras } from '#lib/home.ts';
 	import type { PageProps } from './$types';
 
@@ -80,6 +81,11 @@
 </header>
 
 <AddToHomeScreen />
+
+<!-- Below 200 MDBList requests left (0.9.7); the "Out of date" line covers 0. -->
+{#if data.budget && data.budget.remaining > 0 && data.budget.remaining < 200 && !data.stale}
+	<RequestsLow budget={data.budget} />
+{/if}
 
 {#if !data.upNext.ok}
 	<p class="mb-8 text-sm text-zinc-400">{data.upNext.message}</p>

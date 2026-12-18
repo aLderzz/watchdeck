@@ -16,6 +16,7 @@ import { region, viewer } from '../../session';
 import { getEpisodes } from '../../tmdb';
 import { latest, type ChartKind, type TrackingProvider, type WatchedTitle } from '../provider';
 import { get, getUser, lastKnownRateLimit, SERVICE } from './client';
+import { usageReport } from './usage';
 import {
 	chartItems,
 	dropDuplicatePremieres,
@@ -345,6 +346,16 @@ export const mdblist: TrackingProvider = {
 					.map((r) => ({ source: r.source, value: r.value as number, votes: r.votes }))
 			};
 		});
+	},
+
+	usage: usageReport,
+
+	budget() {
+		const last = lastKnownRateLimit();
+		if (!last || last.limit === null || last.remaining === null) return null;
+		// After the reset, the old count no longer says anything about today.
+		if (last.resetsAt && Date.parse(last.resetsAt) <= Date.now()) return null;
+		return { limit: last.limit, remaining: last.remaining, resetsAt: last.resetsAt };
 	},
 
 	async status() {

@@ -12,19 +12,22 @@
  *
  * Some things change with the date, not with anything you do: Up Next's
  * "new episode" badges, This week and the calendar. No activity time covers
- * those, so they refresh every 6 hours and when the day changes.
+ * those, so they refresh when the day changes, and once more after 06:00 UTC
+ * so US evening shows (which air after midnight UK time) still turn up the
+ * same morning. Before 0.9.7 this was every 6 hours, which spent requests
+ * on data that rarely moves during the day.
  *
  * Pull-to-refresh runs the check straight away (`force`), and Settings ›
  * Resync still refetches everything.
  */
-import { invalidate, keep, MINUTE, HOUR, readKept } from './cache';
+import { invalidate, keep, MINUTE, readKept } from './cache';
 import { prefix } from './library';
 import { provider, type Activities } from './providers';
 
 /** How often a page load may ask the tracker what changed. */
 const CHECK_EVERY = 5 * MINUTE;
-/** How often the date-based parts refresh (also when the day changes). */
-const CLOCK_EVERY = 6 * HOUR;
+/** The UTC hour after which the date-based parts refresh a second time. */
+const MORNING_HOUR = 6;
 
 /**
  * Which cached library keys (after the per-user `library:` prefix) each kind
@@ -53,7 +56,8 @@ const AFFECTS: Record<keyof Activities, string[]> = {
 /** Parts that go stale with the date. */
 const BY_DATE = ['upnext', 'upcoming', 'calendar'];
 
-type Clock = { day: string; at: number };
+/** When the date-based parts last refreshed: which day, and whether after the morning hour. */
+type Clock = { day: string; morning: boolean };
 
 /** Per person: when we last asked, and the check running now (shared). */
 const lastCheck = new Map<string, number>();
@@ -89,12 +93,13 @@ async function check(p: string): Promise<void> {
 	};
 
 	// 1. The date-based parts: no request needed to know they're due.
-	const now = Date.now();
-	const day = new Date(now).toISOString().slice(0, 10);
-	const clock = await readKept<Clock>(`${p}clock:v1`);
-	if (!clock || clock.day !== day || now - clock.at > CLOCK_EVERY) {
+	const now = new Date();
+	const day = now.toISOString().slice(0, 10);
+	const morning = now.getUTCHours() >= MORNING_HOUR;
+	const clock = await readKept<Clock>(`${p}clock:v2`);
+	if (!clock || clock.day !== day || (morning && !clock.morning)) {
 		if (clock) drop(BY_DATE);
-		await keep(`${p}clock:v1`, { day, at: now } satisfies Clock);
+		await keep(`${p}clock:v2`, { day, morning } satisfies Clock);
 	}
 
 	// 2. One request: what changed since last time?

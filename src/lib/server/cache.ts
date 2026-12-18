@@ -228,3 +228,25 @@ export async function cachedKept<T>(key: string, ttlMs: number, fn: () => Promis
 	}
 	return load(key, ttlMs, fetchAndKeep, copy);
 }
+
+/**
+ * `cachedKept` for answers that aren't plain JSON (Sets and Maps, 0.9.7):
+ * `toJson` turns the answer into something JSON can hold for the disk copy,
+ * `fromJson` turns it back. The converted value is remembered per stored
+ * copy, so a cache hit doesn't rebuild a Set of thousands of ids.
+ */
+const converted = new WeakMap<object, unknown>();
+
+export async function keptAs<T, J extends object>(
+	key: string,
+	ttlMs: number,
+	fn: () => Promise<T>,
+	toJson: (value: T) => J,
+	fromJson: (json: J) => T
+): Promise<T> {
+	const json = await cachedKept(key, ttlMs, async () => toJson(await fn()));
+	if (converted.has(json)) return converted.get(json) as T;
+	const value = fromJson(json);
+	converted.set(json, value);
+	return value;
+}

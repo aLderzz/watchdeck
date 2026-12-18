@@ -23,7 +23,7 @@ import {
 	type UpNextItem
 } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
-import { cached, cachedKept, DAY, invalidate, MINUTE } from './cache';
+import { cached, cachedKept, DAY, invalidate, keptAs, MINUTE } from './cache';
 import { provider, type Play } from './providers';
 import { userPrefix } from './session';
 import { getPosterPath } from './tmdb';
@@ -54,7 +54,14 @@ export const LIST_TTL = 6 * 60 * MINUTE;
 
 /** Next future episode for every followed or watchlisted show, keyed by TMDB id. */
 export function getUpcomingEpisodes() {
-	return cached(`${prefix()}upcoming`, LIBRARY_TTL, () => provider().upcomingEpisodes());
+	// Kept on disk as entries (a Map isn't plain JSON), so a restart costs nothing (0.9.7).
+	return keptAs(
+		`${prefix()}upcoming:v2`,
+		LIBRARY_TTL,
+		() => provider().upcomingEpisodes(),
+		(map) => [...map],
+		(entries) => new Map(entries)
+	);
 }
 
 /**
@@ -98,12 +105,12 @@ export async function getWatchlistWithUpcoming(): Promise<LibraryItem[]> {
 
 /** Lists by other users that you've liked, most recently liked first. */
 export function getLikedLists() {
-	return cached(`${prefix()}liked`, LIBRARY_TTL, () => provider().likedLists());
+	return cachedKept(`${prefix()}liked`, LIBRARY_TTL, () => provider().likedLists());
 }
 
 /** Your own lists (customisable Discover, 0.6.0). */
 export function getOwnLists() {
-	return cached(`${prefix()}own-lists`, LIBRARY_TTL, () => provider().ownLists());
+	return cachedKept(`${prefix()}own-lists`, LIBRARY_TTL, () => provider().ownLists());
 }
 
 /** A list's details: from the liked-lists cache when possible, else one request. */
@@ -111,12 +118,12 @@ export async function getListInfo(id: number): Promise<LikedList> {
 	const liked = await getLikedLists().catch(() => [] as LikedList[]);
 	const found = liked.find((l) => l.id === id);
 	if (found) return found;
-	return cached(`${prefix()}list-info:${id}`, LIBRARY_TTL, () => provider().listInfo(id));
+	return cachedKept(`${prefix()}list-info:${id}`, LIBRARY_TTL, () => provider().listInfo(id));
 }
 
 /** All items of a list (up to 1,000). */
 export function getListItems(id: number) {
-	return cached(`${prefix()}list:${id}`, LIBRARY_TTL, () => provider().listItems(id));
+	return cachedKept(`${prefix()}list:${id}`, LIBRARY_TTL, () => provider().listItems(id));
 }
 
 // ---------------------------------------------------------------------------
@@ -188,7 +195,21 @@ export async function getShowStates(): Promise<Record<number, ShowState>> {
 
 /** TMDB ids you've watched (films) or started (shows), for "Watched" marks. */
 export function getWatchedIds() {
-	return cached(`${prefix()}watched-ids`, LIBRARY_TTL, () => provider().watchedIds());
+	return keptAs(
+		`${prefix()}watched-ids:v2`,
+		LIBRARY_TTL,
+		() => provider().watchedIds(),
+		(ids) => ({
+			movies: [...ids.movies],
+			shows: [...ids.shows],
+			showsInProgress: [...ids.showsInProgress]
+		}),
+		(json) => ({
+			movies: new Set(json.movies),
+			shows: new Set(json.shows),
+			showsInProgress: new Set(json.showsInProgress)
+		})
+	);
 }
 
 /**
@@ -196,7 +217,7 @@ export function getWatchedIds() {
  * Discover's recommendations. Cached until you watch something (0.9.0).
  */
 export function getWatchedTitles() {
-	return cached(`${prefix()}watched-titles`, LIBRARY_TTL, async () => {
+	return cachedKept(`${prefix()}watched-titles`, LIBRARY_TTL, async () => {
 		const titles = await provider().watchedTitles();
 		return titles.sort((a, b) => b.lastWatched.localeCompare(a.lastWatched));
 	});
@@ -237,5 +258,11 @@ export function getShowProgress(
 
 /** TMDB ids of shows you've dropped (or put on hold). Cached until the change check says it changed (0.9.0). */
 export function getDroppedIds() {
-	return cached(`${prefix()}dropped`, LIBRARY_TTL, () => provider().droppedIds());
+	return keptAs(
+		`${prefix()}dropped:v2`,
+		LIBRARY_TTL,
+		() => provider().droppedIds(),
+		(set) => [...set],
+		(ids) => new Set(ids)
+	);
 }
