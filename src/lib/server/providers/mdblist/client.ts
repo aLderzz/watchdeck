@@ -9,6 +9,7 @@
 import { cached, MINUTE } from '../../cache';
 import { ApiError, errorFromStatus, safeFetch } from '../../errors';
 import { runAs, userPrefix, viewer, type MdblistCredential } from '../../session';
+import { countRequest, noteCounter } from './usage';
 
 export const SERVICE = 'MDBList';
 const BASE_URL = 'https://api.mdblist.com';
@@ -60,6 +61,17 @@ async function limited<T>(fn: () => Promise<T>): Promise<T> {
 		active--;
 		waiting.shift()?.();
 	}
+}
+
+/**
+ * Send one request and count it (0.9.7, Settings › Status). Every answer
+ * counts, refusals included: MDBList counts those too. A request that never
+ * reached MDBList (offline) throws before it's counted.
+ */
+async function sendCounted(kind: 'read' | 'write', url: URL, init: RequestInit): Promise<Response> {
+	const res = await limited(() => safeFetch(SERVICE, url, init));
+	countRequest(kind, url.pathname, res.ok ? readRateLimit(res.headers) : undefined);
+	return res;
 }
 
 /** Most recent rate-limit counters seen for each account (limits are per account). */
@@ -152,11 +164,11 @@ export async function get<T>(
 				};
 
 	checkPaused();
-	let res = await limited(() => safeFetch(SERVICE, url, init));
+	let res = await sendCounted('read', url, init);
 	// MDBList sometimes answers 502/503 when busy: wait a moment and try once more.
 	if (res.status === 502 || res.status === 503) {
 		await new Promise((r) => setTimeout(r, 750));
-		res = await limited(() => safeFetch(SERVICE, url, init));
+		res = await sendCounted('read', url, init);
 	}
 	if (res.status === 429) throw await rememberRefusal(res);
 	if (!res.ok) throw errorFromStatus(SERVICE, res.status);
@@ -182,13 +194,11 @@ export async function send<T = unknown>(
 		'Content-Type': 'application/json'
 	});
 	checkPaused();
-	const res = await limited(() =>
-		safeFetch(SERVICE, url, {
-			method,
-			headers,
-			body: body === undefined ? undefined : JSON.stringify(body)
-		})
-	);
+	const res = await sendCounted('write', url, {
+		method,
+		headers,
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
 	if (res.status === 429) throw await rememberRefusal(res);
 	if (!res.ok) throw errorFromStatus(SERVICE, res.status);
 	remember(readRateLimit(res.headers));
@@ -232,6 +242,7 @@ export function getUser() {
 			resetsAt: rateLimit.resetsAt ?? fromBody.resetsAt
 		};
 		remember(merged);
+		await noteCounter(merged);
 		return { user, rateLimit: merged };
 	});
 }
