@@ -3,6 +3,10 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.9.6, Pick for tonight fix (18 December 2026):
+
+- **Fix: only titles that are out.** Pick for tonight could suggest a show that hadn't aired yet (e.g. a watchlisted show with no date on the watchlist). It and Start a film now check TMDB's release or first air date and leave out anything not out yet, or with no date at all.
+
 0.9.5, Play front and centre (17 December 2026):
 
 - **Play always shows:** Play buttons used to hide themselves until a Kodi box was added in this browser's Settings (boxes are saved per browser), so on a new phone or the dev server there was no Play anywhere, with no hint why. Now Play always shows; with no box saved, a tap opens a short "Add your Kodi box" sheet that links to Settings. Home's Up next card and Pick for tonight show Play too, and the long-press menu offers it.

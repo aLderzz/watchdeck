@@ -31,8 +31,19 @@ const DAY_MS = 86_400_000;
 
 const settle = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
 
-/** Released by today (or no date known, which usually means it's old). */
-const released = (i: LibraryItem, today: string) => !i.releaseDate || i.releaseDate <= today;
+/**
+ * Not known to be coming later. A first pass on the watchlist's own date: the
+ * watchlist often has no date for a title that isn't out yet, so `isOut` then
+ * checks TMDB's date before anything is shown (0.9.6 fix: Pick for tonight
+ * suggested a show that hadn't aired).
+ */
+const notFuture = (i: LibraryItem, today: string) => !i.releaseDate || i.releaseDate <= today;
+
+/** Out by today by TMDB's date (film release or first air date). No date: not out. */
+const isOut = (date: string | null | undefined, today: string) => !!date && date <= today;
+
+/** Look at a few more than we show, since some turn out not to be out yet. */
+const SPARE = 2;
 
 const newestAdded = (a: LibraryItem, b: LibraryItem) =>
 	Date.parse(b.addedAt ?? '0') - Date.parse(a.addedAt ?? '0');
@@ -62,14 +73,15 @@ async function filmsToStart(
 	today: string
 ): Promise<FilmToStart[]> {
 	const films = watchlist
-		.filter((i) => i.type === 'movie' && released(i, today) && !watched?.movies.has(i.tmdbId))
+		.filter((i) => i.type === 'movie' && notFuture(i, today) && !watched?.movies.has(i.tmdbId))
 		.toSorted(newestAdded)
-		.slice(0, FILM_COUNT);
-	return Promise.all(
+		.slice(0, FILM_COUNT * SPARE);
+	const shown = await Promise.all(
 		films.map(async (f) => {
 			// getTitle is cached a day and shaped for your region, so this is the
 			// same "Where to watch" the film's page shows.
 			const t = await settle(getTitle('movie', f.tmdbId), null);
+			if (!isOut(t?.releaseDate ?? f.releaseDate, today)) return null;
 			return {
 				tmdbId: f.tmdbId,
 				title: f.title,
@@ -79,6 +91,7 @@ async function filmsToStart(
 			};
 		})
 	);
+	return shown.filter((f) => f !== null).slice(0, FILM_COUNT);
 }
 
 function runtimeText(minutes: number | null): string | null {
@@ -121,7 +134,7 @@ async function tonightPicks(
 	const pool = watchlist
 		.filter(
 			(i) =>
-				released(i, today) &&
+				notFuture(i, today) &&
 				!(i.type === 'movie' ? watched?.movies : watched?.shows)?.has(i.tmdbId)
 		)
 		.toSorted(newestAdded)
@@ -139,11 +152,12 @@ async function tonightPicks(
 			points: (taste ? genreAffinity(taste, x.genres) : 0) * 60 + (x.item.score ?? 60) * 0.4
 		}))
 		.sort((a, b) => b.points - a.points)
-		.slice(0, PICK_COUNT);
+		.slice(0, PICK_COUNT * SPARE);
 
-	return Promise.all(
+	const picks = await Promise.all(
 		ranked.map(async ({ item, genres }) => {
 			const t = await settle(getTitle(item.type, item.tmdbId), null);
+			if (!isOut(t?.releaseDate ?? item.releaseDate, today)) return null;
 			const meta = [
 				item.type === 'movie' ? 'Film' : 'Show',
 				item.year ? String(item.year) : null,
@@ -165,6 +179,7 @@ async function tonightPicks(
 			};
 		})
 	);
+	return picks.filter((p) => p !== null).slice(0, PICK_COUNT);
 }
 
 /** Episodes and films you watched in the last 7 days. */
