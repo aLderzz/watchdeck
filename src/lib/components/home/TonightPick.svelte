@@ -9,7 +9,7 @@
 	 * that fits your taste. The server sends a handful, best first; Shuffle
 	 * steps through them without a reload.
 	 */
-	let { picks, hasKodi }: { picks: TonightPick[]; hasKodi: boolean } = $props();
+	let { picks }: { picks: TonightPick[] } = $props();
 
 	let index = $state(0);
 	const pick = $derived(picks[index % picks.length]);
@@ -33,15 +33,6 @@
 		<p class="text-xs leading-snug text-zinc-300">{pick.why}</p>
 		<div class="mt-auto flex items-center gap-2 pt-2">
 			<div class="min-w-0 flex-1">
-				{#if !hasKodi}
-					<!-- No Kodi box yet: Play would be hidden, so offer the title page. -->
-					<a
-						{href}
-						class="flex w-full justify-center rounded-md bg-zinc-100 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white"
-					>
-						Details
-					</a>
-				{/if}
 				<PlayButton
 					target={pick.type === 'movie'
 						? { type: 'movie', tmdbId: pick.tmdbId }

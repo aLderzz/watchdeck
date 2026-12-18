@@ -102,7 +102,7 @@
 		{/if}
 	</div>
 
-	<div>
+	<div id="kodi" class="scroll-mt-20">
 		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Kodi</h2>
 		<p class="mt-2 text-sm text-zinc-400">
 			Adds Play buttons that start films and episodes in POV on your Kodi box. In Kodi, turn on

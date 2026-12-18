@@ -54,18 +54,36 @@
 	<div
 		class="flex h-full gap-3 rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800 transition hover:ring-red-500"
 	>
-		<a href={showHref} class="w-20 shrink-0">
-			<div class="aspect-[2/3] overflow-hidden rounded bg-zinc-800">
-				{#if poster}<img
-						src={poster}
-						alt=""
-						loading="lazy"
-						class="h-full w-full object-cover"
-					/>{/if}
-			</div>
-		</a>
+		<div class="relative w-20 shrink-0">
+			<a href={showHref} class="block">
+				<div class="aspect-[2/3] overflow-hidden rounded bg-zinc-800">
+					{#if poster}<img
+							src={poster}
+							alt=""
+							loading="lazy"
+							class="h-full w-full object-cover"
+						/>{/if}
+				</div>
+			</a>
+			<!-- Play on the poster (0.9.5): one tap, no long-press. Outside the link,
+			     as a button inside <a> isn't valid HTML. -->
+			{#if item.season !== null && item.episode !== null}
+				<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+					<PlayButton
+						variant="icon"
+						target={{
+							type: 'episode',
+							tmdbId: item.tmdbId,
+							season: item.season,
+							episode: item.episode
+						}}
+						what="{item.title} {item.code}"
+					/>
+				</div>
+			{/if}
+		</div>
 		<div class="flex min-w-0 flex-1 flex-col">
-			<a href={showHref} class="truncate pr-20 font-medium hover:underline">{item.title}</a>
+			<a href={showHref} class="truncate pr-10 font-medium hover:underline">{item.title}</a>
 			<a href={episodeHref} class="truncate text-sm text-zinc-300 hover:underline">
 				<span class="font-mono text-xs text-zinc-400">{item.code}</span>
 				{item.episodeTitle ?? ''}
@@ -100,18 +118,6 @@
 		</div>
 	</div>
 	{#if item.season !== null && item.episode !== null}
-		<div class="absolute top-2.5 right-12">
-			<PlayButton
-				variant="icon"
-				target={{
-					type: 'episode',
-					tmdbId: item.tmdbId,
-					season: item.season,
-					episode: item.episode
-				}}
-				what="{item.title} {item.code}"
-			/>
-		</div>
 		<!-- Outside the links: a button inside <a> isn't valid HTML. -->
 		<button
 			type="button"

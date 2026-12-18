@@ -8,6 +8,7 @@
 	import StaleNotice from '#lib/components/StaleNotice.svelte';
 	import NowPlayingBar from '#lib/components/NowPlayingBar.svelte';
 	import QuickActions from '#lib/components/QuickActions.svelte';
+	import KodiSetupSheet from '#lib/components/KodiSetupSheet.svelte';
 	import TabBar from '#lib/components/TabBar.svelte';
 	import { np } from '#lib/nowplaying.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
@@ -206,6 +207,7 @@
 	<NowPlayingBar />
 	<TabBar />
 	<QuickActions />
+	<KodiSetupSheet />
 	<PullToRefresh />
 {/if}
 

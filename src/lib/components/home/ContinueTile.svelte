@@ -48,7 +48,8 @@
 			</span>
 		{/if}
 		{#if item.season !== null && item.episode !== null}
-			<div class="absolute right-2 bottom-2.5">
+			<!-- Play in the middle of the artwork (0.9.5), so it reads as the tile's main action. -->
+			<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
 				<PlayButton
 					target={{
 						type: 'episode',

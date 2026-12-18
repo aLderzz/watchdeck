@@ -10,8 +10,8 @@
 	 * backdrop), with a large Play button. The artwork arrives a moment after
 	 * the page, so the card is drawn first on a plain background.
 	 */
-	type Props = { item: UpNextItem; image: string | null; hasKodi: boolean };
-	let { item, image, hasKodi }: Props = $props();
+	type Props = { item: UpNextItem; image: string | null };
+	let { item, image }: Props = $props();
 
 	const fresh = $derived(freshness(item));
 	const src = $derived(tmdbImage(image, 'w780'));
@@ -64,7 +64,7 @@
 			<div class="h-full bg-red-500" style="width: {percent}%"></div>
 		</div>
 		<div class="mt-2">
-			{#if hasKodi && item.season !== null && item.episode !== null}
+			{#if item.season !== null && item.episode !== null}
 				<PlayButton
 					target={{
 						type: 'episode',
