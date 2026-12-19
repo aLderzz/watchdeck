@@ -79,6 +79,7 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
+- **Customisable Home** (0.10.0, being tested): move, rename or remove Home's sections, and add any shelf from Discover (your lists, charts, filters) with Edit Home.
 - **Play front and centre** (0.9.5, being tested): Play always shows (it asks you to add your Kodi box if there isn't one), a big Play on episode pages, a sticky Play bar on phones and bigger Play buttons in lists.
 - **New Home page** (0.8.0, being tested): a big Up next card, Continue watching in one row, Pick for tonight and Start a film.
 - **Fewer MDBList requests** (0.9.0 and 0.9.7, being tested): your library stays cached until MDBList says something changed, restarts no longer refetch Discover, and Settings › Status shows what each day's requests were spent on.

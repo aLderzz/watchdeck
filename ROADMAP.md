@@ -1,6 +1,6 @@
 # Watchdeck roadmap
 
-Status as of 18 December 2026 (0.9.7). See `CHANGELOG.md` for details of each phase.
+Status as of 19 December 2026 (0.10.0). See `CHANGELOG.md` for details of each phase.
 
 ## Completed
 
@@ -40,6 +40,7 @@ Status as of 18 December 2026 (0.9.7). See `CHANGELOG.md` for details of each ph
 | —     | POV started like its menus (0.9.4)   | The add-on's service starts POV with RunPlugin (asked over JSONRPC.NotifyAll); the video queue is only a fallback for boxes without the add-on             |
 | —     | Play front and centre (0.9.5)        | Play always shows (no box: "Add your Kodi box" sheet); "Airs …" when not out; big Play on episode pages; sticky Play bar on phones; red list buttons       |
 | —     | MDBList usage (0.9.7)                | Usage card on Status (by cause, by hour, used elsewhere); "running low" line on Home; Discover kept on disk; daily shared charts; date refresh twice a day |
+| —     | Customisable Home (0.10.0)           | Edit Home: move, rename or remove Home's sections; add Discover shelves (lists, charts, filters); one shared editor     |
 
 ## Remaining
 
@@ -96,8 +97,16 @@ Trakt's 1 February 2027 rule (sign-in only on auth.trakt.tv) checked in 0.5.0: d
 token refresh and sign-out already use auth.trakt.tv. The verified-GitHub rule (1 January 2027)
 is done on the owner's Trakt account.
 
-**Parked: customisable Home shelves** (the owner: "not important"). Discover's shelf editor could
-be reused if wanted later.
+**Customisable Home (0.10.0): built 19 December 2026, tested with a fake MDBList at phone size.**
+
+- Edit Home (`/home/edit`, also from Settings) uses the same editor as Discover
+  (`components/ShelfEditor.svelte`). Home's own sections are shelves with `source.kind: 'home'`,
+  so they move and rename like any shelf; Continue watching and Start a film also have a length.
+- Home layouts sit in `DATA_DIR/discover-layouts.json` under `home` (Discover's stay under
+  `layouts`); new accounts get Home as it was. Saved with `POST /api/home/layout`.
+- Discover's shelf loading moved to `server/shelf-views.ts`, and its drawing to
+  `components/discover/ShelfBlock.svelte`, so both pages share them.
+- Unverified: on the phone and the Kodi box, with real MDBList data, and with a Trakt account.
 
 **Parked: wider Trakt access.** Opening the built-in Trakt app to everyone needs Production
 access (privacy policy, attribution notice, Trakt's review). Not needed while there are fewer

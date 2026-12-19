@@ -3,6 +3,15 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+0.10.0, customisable Home (19 December 2026):
+
+- **Edit Home:** a new "Edit Home" button at the bottom of Home (and in Settings) opens the same editor as Discover's shelves. Move Home's sections up or down, rename them, or remove the ones you don't use (Up next, Continue watching, Pick for tonight, Start a film, This week). Removed sections can be added back from the Built-in tab. Reset puts Home back as it was.
+- **Shelves from Discover on Home:** add any shelf Discover can have: your own or liked lists, anyone's public list, the streaming charts, Trending, Most watched, Top picks or a filter shelf. Each keeps Discover's options (films or shows, hide watched, how many). They load a moment after the page, like the artwork does.
+- **Row lengths:** Continue watching and Start a film can show 6, 12 (as before), 20 or 30 titles.
+- **Nothing changes until you edit it:** every account starts with Home exactly as it was. The layout is saved on the box for your account (next to your Discover layout, in `discover-layouts.json`), so it follows you to every phone.
+- **No extra MDBList requests for what you remove:** sections you take off Home no longer load at all. A chart shelf shares Discover's daily copy; a list shelf costs what it does on Discover.
+- If you remove the Up next card, its show leads the Continue watching row instead.
+
 0.9.7, MDBList usage and fewer requests (18 December 2026):
 
 - **See where your requests go:** Settings › Status has a new "MDBList usage today" card: what's left of the 1,000 daily requests and when they reset, how many Watchdeck sent and what for (change check, library refresh, Discover charts, lists, ratings, edits), an hour-by-hour strip (tap a bar), and the last week's totals. "Used elsewhere" is MDBList's own count minus Watchdeck's: POV, the MDBList website, or another copy of Watchdeck (such as the dev server) on the same key. The counts are saved in `cache/mdblist-usage.json`, so they survive a restart.
