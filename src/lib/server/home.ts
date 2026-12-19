@@ -16,8 +16,6 @@ import { getHistory, getWatchedIds, getWatchlist } from './library';
 import type { WatchedIds } from './providers';
 import { getEpisodeDetails, getFacts, getTitle } from './tmdb';
 
-/** How many films the "Start a film" row shows. */
-const FILM_COUNT = 12;
 /** How many suggestions "Pick for tonight" cycles through with Shuffle. */
 const PICK_COUNT = 8;
 /**
@@ -66,16 +64,17 @@ async function heroStill(hero: UpNextItem | undefined): Promise<string | null> {
 	return ep?.stillPath ?? null;
 }
 
-/** Watchlist films that are out and not yet watched, newest added first. */
+/** Up to `count` watchlist films that are out and not yet watched, newest added first. */
 async function filmsToStart(
 	watchlist: LibraryItem[],
 	watched: WatchedIds | null,
-	today: string
+	today: string,
+	count: number
 ): Promise<FilmToStart[]> {
 	const films = watchlist
 		.filter((i) => i.type === 'movie' && notFuture(i, today) && !watched?.movies.has(i.tmdbId))
 		.toSorted(newestAdded)
-		.slice(0, FILM_COUNT * SPARE);
+		.slice(0, count * SPARE);
 	const shown = await Promise.all(
 		films.map(async (f) => {
 			// getTitle is cached a day and shaped for your region, so this is the
@@ -91,7 +90,7 @@ async function filmsToStart(
 			};
 		})
 	);
-	return shown.filter((f) => f !== null).slice(0, FILM_COUNT);
+	return shown.filter((f) => f !== null).slice(0, count);
 }
 
 function runtimeText(minutes: number | null): string | null {
@@ -195,13 +194,26 @@ async function weekCount(): Promise<WeekCount | null> {
 }
 
 /**
- * Everything extra for Home. `shows` is Up Next in Home's order (homeOrder);
- * `today` is the local "YYYY-MM-DD".
+ * Which parts Home's layout shows (customisable Home, 0.10.0), so nothing
+ * is fetched for a section you've removed.
+ */
+export type ExtrasWanted = {
+	/** The Up next card is on Home (it gets the episode still). */
+	upNext: boolean;
+	/** How many films "Start a film" shows; 0 when it's not on Home. */
+	films: number;
+	tonight: boolean;
+};
+
+/**
+ * Everything extra for Home. `shows` is Up Next in Home's order (homeOrder),
+ * cut to what Home shows; `today` is the local "YYYY-MM-DD".
  */
 export async function getHomeExtras(
 	shows: UpNextItem[],
 	today: string,
-	hideSpoilers: boolean
+	hideSpoilers: boolean,
+	wanted: ExtrasWanted
 ): Promise<HomeExtras> {
 	const [watchlist, watched, taste] = await Promise.all([
 		settle(getWatchlist(), [] as LibraryItem[]),
@@ -212,9 +224,9 @@ export async function getHomeExtras(
 		backdrops(shows),
 		// Hide spoilers (0.7.0): an unwatched episode's still can give things away,
 		// so the card falls back to the show's backdrop.
-		hideSpoilers ? Promise.resolve(null) : heroStill(shows[0]),
-		filmsToStart(watchlist, watched, today),
-		tonightPicks(watchlist, watched, taste, today),
+		hideSpoilers || !wanted.upNext ? Promise.resolve(null) : heroStill(shows[0]),
+		wanted.films ? filmsToStart(watchlist, watched, today, wanted.films) : Promise.resolve([]),
+		wanted.tonight ? tonightPicks(watchlist, watched, taste, today) : Promise.resolve([]),
 		weekCount()
 	]);
 	return { backdrops: art, heroStill: still, films, picks, week };

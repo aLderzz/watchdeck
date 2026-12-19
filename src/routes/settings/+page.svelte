@@ -289,6 +289,20 @@
 	</div>
 
 	<div>
+		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Home</h2>
+		<p class="mt-2 text-sm text-zinc-400">
+			Move, rename or remove Home's sections, and add shelves from Discover. Saved on this box for
+			your account.
+		</p>
+		<a
+			href={resolve('/home/edit')}
+			class="mt-3 inline-block rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+		>
+			Edit Home
+		</a>
+	</div>
+
+	<div>
 		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Discover</h2>
 		<p class="mt-2 text-sm text-zinc-400">
 			Choose which shelves Discover shows, and in what order. Saved on this box for your account.

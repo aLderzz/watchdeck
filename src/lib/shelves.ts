@@ -91,8 +91,29 @@ export type FilterSource = {
 	sort: FilterSort;
 };
 
+/**
+ * Home's own sections (customisable Home, 0.10.0). They aren't shelves of
+ * posters: each draws its own way (the big Up next card, the week strip…),
+ * but in a layout they sit in the same list as shelves, so you can move,
+ * rename or hide them alongside anything added from Discover.
+ */
+export const HOME_SECTIONS = [
+	{ key: 'up-next', name: 'Up next', label: 'The one show to carry on with, in a big card' },
+	{ key: 'continue', name: 'Continue watching', label: "The rest of the shows you're watching" },
+	{ key: 'tonight', name: 'Pick for tonight', label: 'A title from your watchlist that suits you' },
+	{ key: 'films', name: 'Start a film', label: 'Films on your watchlist that are out' },
+	{ key: 'week', name: 'This week', label: 'The next 7 days, with today highlighted' }
+] as const;
+export type HomeSection = (typeof HOME_SECTIONS)[number]['key'];
+
+/** Which page a layout is for: Discover (0.6.0) or Home (0.10.0). */
+export type LayoutPage = 'discover' | 'home';
+export const PAGE_NAMES: Record<LayoutPage, string> = { discover: 'Discover', home: 'Home' };
+
 /** Where a shelf's titles come from. */
 export type ShelfSource =
+	/** One of Home's own sections (Home only). */
+	| { kind: 'home'; section: HomeSection }
 	| { kind: 'top-picks' }
 	/** The streaming charts, with a row of buttons to switch service. */
 	| { kind: 'services' }
@@ -111,7 +132,16 @@ export type ShelfSource =
 export type ShelfMedia = 'both' | 'movie' | 'show';
 
 export const LIMITS = [10, 20, 30, 50] as const;
-export type ShelfLimit = (typeof LIMITS)[number];
+/**
+ * Row lengths for Home's Continue watching and Start a film (0.10.0). They
+ * were 12 before Home could be changed, so 12 stays the default.
+ */
+export const HOME_LIMITS = [6, 12, 20, 30] as const;
+export type ShelfLimit = (typeof LIMITS)[number] | (typeof HOME_LIMITS)[number];
+
+/** Home sections whose length you can choose ("Show up to"). */
+export const hasHomeLimit = (s: ShelfSource) =>
+	s.kind === 'home' && (s.section === 'continue' || s.section === 'films');
 
 export type ShelfConfig = {
 	/** Stable id, so the browser can remember each shelf's switches. */
@@ -128,7 +158,7 @@ export type ShelfConfig = {
 
 export type Layout = { v: 1; shelves: ShelfConfig[] };
 
-/** Each list shelf costs a request every 6 hours; this keeps Discover quick and cheap. */
+/** Each list shelf costs a request every 6 hours; this keeps Discover (and Home) quick and cheap. */
 export const MAX_SHELVES = 20;
 export const MAX_TITLE = 60;
 
@@ -138,6 +168,8 @@ export const isChart = (s: ShelfSource) =>
 	s.kind === 'service' ||
 	s.kind === 'trending' ||
 	s.kind === 'most-watched';
+
+const homeSection = (key: HomeSection) => HOME_SECTIONS.find((h) => h.key === key)!;
 
 const serviceName = (code: string) => SERVICES.find((s) => s.code === code)?.name ?? code;
 
@@ -162,6 +194,8 @@ function filterTitle(f: FilterSource, media: ShelfMedia): string {
  */
 export function defaultTitle(s: ShelfSource, media: ShelfMedia = 'both'): string {
 	switch (s.kind) {
+		case 'home':
+			return homeSection(s.section).name;
 		case 'top-picks':
 			return 'Top picks for you';
 		case 'services':
@@ -185,6 +219,8 @@ export function defaultTitle(s: ShelfSource, media: ShelfMedia = 'both'): string
 /** One line under the shelf's name in the editor, saying where it comes from. */
 export function sourceLabel(s: ShelfSource): string {
 	switch (s.kind) {
+		case 'home':
+			return homeSection(s.section).label;
 		case 'top-picks':
 			return 'From what you watch, the lists you like, and your favourite genres';
 		case 'services':
@@ -209,6 +245,7 @@ export function sourceLabel(s: ShelfSource): string {
 /** Two sources are the same shelf (used to mark built-ins already added). */
 export function sameSource(a: ShelfSource, b: ShelfSource): boolean {
 	if (a.kind !== b.kind) return false;
+	if (a.kind === 'home' && b.kind === 'home') return a.section === b.section;
 	if (a.kind === 'service' && b.kind === 'service') return a.service === b.service;
 	if (a.kind === 'list' && b.kind === 'list') return a.id === b.id;
 	if (a.kind === 'filter' && b.kind === 'filter') {
@@ -233,7 +270,7 @@ export function newShelf(source: ShelfSource, id: string, media: ShelfMedia = 'b
 		// A chart is a ranking: hiding titles would leave gaps in it.
 		hideWatched: !chart,
 		hideWatchlisted: false,
-		limit: chart ? 10 : 30
+		limit: hasHomeLimit(source) ? 12 : chart ? 10 : 30
 	};
 }
 
@@ -254,6 +291,20 @@ export function defaultLayout(): Layout {
 	};
 }
 
+/**
+ * Home as it was before it could be changed (the 0.8.0 redesign), so nothing
+ * moves until you edit it. The ids are the section names.
+ */
+export function defaultHomeLayout(): Layout {
+	return {
+		v: 1,
+		shelves: HOME_SECTIONS.map((h) => newShelf({ kind: 'home', section: h.key }, h.key))
+	};
+}
+
+export const defaultLayoutFor = (page: LayoutPage) =>
+	page === 'home' ? defaultHomeLayout() : defaultLayout();
+
 // ---------------------------------------------------------------------------
 // Validation: a layout comes from the phone, so check every field.
 // ---------------------------------------------------------------------------
@@ -266,9 +317,14 @@ const text = (v: unknown, max: number): string | null => {
 	return t && t.length <= max ? t : null;
 };
 
-function parseSource(v: unknown): ShelfSource | null {
+function parseSource(v: unknown, page: LayoutPage): ShelfSource | null {
 	if (!isObj(v)) return null;
 	switch (v.kind) {
+		case 'home': {
+			// Home's sections only make sense on Home.
+			const h = HOME_SECTIONS.find((x) => x.key === v.section);
+			return page === 'home' && h ? { kind: 'home', section: h.key } : null;
+		}
 		case 'top-picks':
 		case 'services':
 		case 'trending':
@@ -309,9 +365,9 @@ function parseSource(v: unknown): ShelfSource | null {
 	}
 }
 
-function parseShelf(v: unknown): ShelfConfig | null {
+function parseShelf(v: unknown, page: LayoutPage): ShelfConfig | null {
 	if (!isObj(v)) return null;
-	const source = parseSource(v.source);
+	const source = parseSource(v.source, page);
 	if (!source) return null;
 	if (typeof v.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(v.id)) return null;
 	// An empty name means "use the default name".
@@ -323,7 +379,8 @@ function parseShelf(v: unknown): ShelfConfig | null {
 	} else if (v.title !== null) return null;
 	if (v.media !== 'both' && v.media !== 'movie' && v.media !== 'show') return null;
 	if (typeof v.hideWatched !== 'boolean' || typeof v.hideWatchlisted !== 'boolean') return null;
-	if (!LIMITS.includes(v.limit as ShelfLimit)) return null;
+	const limits: readonly number[] = hasHomeLimit(source) ? HOME_LIMITS : LIMITS;
+	if (!limits.includes(v.limit as number)) return null;
 	return {
 		id: v.id,
 		source,
@@ -336,14 +393,19 @@ function parseShelf(v: unknown): ShelfConfig | null {
 }
 
 /** A checked layout, or a message saying what's wrong with it. */
-export function parseLayout(v: unknown): Layout | string {
+export function parseLayout(v: unknown, page: LayoutPage = 'discover'): Layout | string {
 	if (!isObj(v) || !Array.isArray(v.shelves)) return 'Expected a list of shelves.';
-	if (v.shelves.length > MAX_SHELVES) return `Discover can have up to ${MAX_SHELVES} shelves.`;
+	if (v.shelves.length > MAX_SHELVES) {
+		return `${PAGE_NAMES[page]} can have up to ${MAX_SHELVES} shelves.`;
+	}
 	const shelves: ShelfConfig[] = [];
 	for (const raw of v.shelves) {
-		const shelf = parseShelf(raw);
+		const shelf = parseShelf(raw, page);
 		if (!shelf) return 'One of the shelves is not valid.';
 		if (shelves.some((s) => s.id === shelf.id)) return 'Two shelves have the same id.';
+		if (shelf.source.kind === 'home' && shelves.some((s) => sameSource(s.source, shelf.source))) {
+			return 'A Home section can only be there once.';
+		}
 		shelves.push(shelf);
 	}
 	return { v: 1, shelves };
