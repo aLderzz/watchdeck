@@ -267,8 +267,9 @@ export function newShelf(source: ShelfSource, id: string, media: ShelfMedia = 'b
 		source,
 		title: null,
 		media,
-		// A chart is a ranking: hiding titles would leave gaps in it.
-		hideWatched: !chart,
+		// A chart is a ranking: hiding titles would leave gaps in it. Home's
+		// own sections pick their titles themselves, so the option is off.
+		hideWatched: !chart && source.kind !== 'home',
 		hideWatchlisted: false,
 		limit: hasHomeLimit(source) ? 12 : chart ? 10 : 30
 	};
