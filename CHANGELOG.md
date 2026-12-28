@@ -11,6 +11,7 @@ until the project went public; the README now covers installing and using it.
 - **Nothing changes until you edit it:** every account starts with Home exactly as it was. The layout is saved on the box for your account (next to your Discover layout, in `discover-layouts.json`), so it follows you to every phone.
 - **No extra MDBList requests for what you remove:** sections you take off Home no longer load at all. A chart shelf shares Discover's daily copy; a list shelf costs what it does on Discover.
 - If you remove the Up next card, its show leads the Continue watching row instead.
+- **Memory:** details of films and shows you've opened are now cleared from memory about an hour after they expire, so Watchdeck no longer uses more and more memory the longer it runs. Your library is still kept as a fallback for when MDBList or Trakt can't answer. Thanks to upthesmokehole (#20).
 
 0.9.7, MDBList usage and fewer requests (18 December 2026):
 
