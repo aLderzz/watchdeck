@@ -11,7 +11,9 @@ declare global {
 		// interface PageData {}
 		/** A Now playing screen over the page, and how many Backs it takes to leave them all. */
 		interface NowScreen {
-			screen: 'playing' | 'subtitles' | 'audio';
+			screen: 'playing' | 'subtitles' | 'audio' | 'info' | 'actor';
+			/** TMDB id of the actor on the `actor` screen. */
+			person?: number;
 			depth: number;
 		}
 		interface PageState {

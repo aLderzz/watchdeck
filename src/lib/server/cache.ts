@@ -30,6 +30,18 @@ export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>
 	return load(key, ttlMs, fn);
 }
 
+/**
+ * An answer that's already here (or on its way), without asking for one: for
+ * callers that would rather fetch their own than add to the cache.
+ */
+export function peek<T>(key: string): Promise<T> | undefined {
+	const hit = store.get(key);
+	if (hit && hit.expires > Date.now() && hit.error === undefined) {
+		return Promise.resolve(hit.good!.value as T);
+	}
+	return inFlight.get(key) as Promise<T> | undefined;
+}
+
 async function load<T>(
 	key: string,
 	ttlMs: number,

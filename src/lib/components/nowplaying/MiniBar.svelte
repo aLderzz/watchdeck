@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { np, position } from '#lib/nowplaying.svelte.ts';
-	import { deviceName, nowTitle, openScreen, player, toggle } from '#lib/player.svelte.ts';
+	import { deviceName, nowTitle, player, showPlayer, toggle } from '#lib/player.svelte.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import PauseIcon from './PauseIcon.svelte';
 
@@ -19,7 +19,7 @@
 		{#if p}
 			<button
 				type="button"
-				onclick={() => openScreen('playing')}
+				onclick={showPlayer}
 				aria-label="Now playing: {[title.heading, title.sub].filter(Boolean).join(', ')}"
 				class="flex h-full min-w-0 flex-1 items-center gap-3 text-left"
 			>

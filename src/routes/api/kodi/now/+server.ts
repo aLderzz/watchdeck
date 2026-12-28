@@ -2,10 +2,8 @@
 import { json } from '@sveltejs/kit';
 import type { NowPlaying } from '#lib/kodi.ts';
 import { KodiError, nowPlaying, readKodi } from '#lib/server/kodi.ts';
-import { getTitle } from '#lib/server/tmdb.ts';
+import { dropHeld, heldTitle } from '#lib/server/now-info.ts';
 import type { RequestHandler } from './$types';
-
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
 	const settings = readKodi(cookies);
@@ -14,23 +12,23 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
 	try {
 		const raw = await nowPlaying(device);
-		if (!raw) return json({ playing: null });
-		const playing: NowPlaying = { ...raw, posterPath: null, backdropPath: null };
-		if (raw.tmdbId && raw.type !== 'other') {
-			try {
-				// Artwork and the link come from TMDB. If the id doesn't match the name Kodi
-				// shows (an add-on could send another kind of id), leave them out.
-				const title = await getTitle(raw.type === 'movie' ? 'movie' : 'show', raw.tmdbId);
-				const expected = raw.type === 'movie' ? raw.title : raw.showTitle;
-				if (!expected || plain(title.title) === plain(expected)) {
-					playing.posterPath = title.posterPath;
-					playing.backdropPath = title.backdropPath;
-				} else {
-					playing.tmdbId = null;
-				}
-			} catch {
-				playing.tmdbId = null;
-			}
+		if (!raw) {
+			dropHeld(device);
+			return json({ playing: null });
+		}
+		const playing: NowPlaying = { ...raw, posterPath: null, backdropPath: null, hasInfo: false };
+		try {
+			// Artwork and the link come from TMDB, which also says whether the id is
+			// really TMDB's. The cast isn't sent here: this runs every 2 s.
+			const title = await heldTitle(device, raw);
+			playing.tmdbId = title?.tmdbId ?? null;
+			playing.posterPath = title?.posterPath ?? null;
+			playing.backdropPath = title?.backdropPath ?? null;
+			playing.hasInfo = title !== null;
+		} catch {
+			// TMDB is down: no links, but Kodi may have a cast list of its own.
+			playing.tmdbId = null;
+			playing.hasInfo = true;
 		}
 		return json({ playing });
 	} catch (err) {

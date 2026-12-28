@@ -40,16 +40,34 @@ export function nowTitle(): { heading: string; sub: string } {
 // phone's Back button closes it instead of leaving the page underneath.
 // ---------------------------------------------------------------------------
 
-export function openScreen(screen: App.NowScreen['screen']) {
-	void pushState('', { now: { screen, depth: (page.state.now?.depth ?? 0) + 1 } });
+export function openScreen(screen: App.NowScreen['screen'], person?: number) {
+	void pushState('', { now: { screen, person, depth: (page.state.now?.depth ?? 0) + 1 } });
+}
+
+/**
+ * Going back takes a moment, so a second tap (or the title changing at the same
+ * time) would go back twice and leave the page underneath.
+ */
+let leftAt = 0;
+function goBack(steps: number) {
+	if (steps < 1 || Date.now() - leftAt < 400) return;
+	leftAt = Date.now();
+	history.go(-steps);
+}
+
+/** From the mini bar: open the player, or go back to it from a screen on top of it. */
+export function showPlayer() {
+	const depth = page.state.now?.depth ?? 0;
+	if (depth === 0) openScreen('playing');
+	else goBack(depth - 1);
 }
 
 /** Back one screen. */
-export const closeScreen = () => history.back();
+export const closeScreen = () => goBack(page.state.now ? 1 : 0);
 
 /** All the way back to the page underneath. */
 export function closeScreens() {
-	if (page.state.now) history.go(-page.state.now.depth);
+	goBack(page.state.now?.depth ?? 0);
 }
 
 // ---------------------------------------------------------------------------

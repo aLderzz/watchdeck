@@ -474,7 +474,7 @@ async function videoPlayer(device: KodiDevice): Promise<number | null> {
 	return players.find((p) => p.type === 'video')?.playerid ?? null;
 }
 
-export type RawNowPlaying = Omit<NowPlaying, 'posterPath' | 'backdropPath'>;
+export type RawNowPlaying = Omit<NowPlaying, 'posterPath' | 'backdropPath' | 'hasInfo'>;
 
 export async function nowPlaying(device: KodiDevice): Promise<RawNowPlaying | null> {
 	const playerid = await videoPlayer(device);
@@ -535,6 +535,20 @@ export async function nowPlaying(device: KodiDevice): Promise<RawNowPlaying | nu
 		audio: (props.audiostreams ?? []).map(audioTrack),
 		audioIndex: props.currentaudiostream?.index ?? null
 	};
+}
+
+/** The cast Kodi was given with the video: names and roles, no TMDB ids. */
+export async function kodiCast(device: KodiDevice): Promise<{ name: string; character: string }[]> {
+	const playerid = await videoPlayer(device);
+	if (playerid === null) return [];
+	const { item } = await rpc<{ item: { cast?: { name?: string; role?: string }[] } }>(
+		device,
+		'Player.GetItem',
+		{ playerid, properties: ['cast'] }
+	);
+	return (item.cast ?? [])
+		.flatMap((c) => (c.name ? [{ name: c.name, character: c.role ?? '' }] : []))
+		.slice(0, 15);
 }
 
 /** Pause/resume, stop, seek, subtitles and audio on whatever video is playing. */

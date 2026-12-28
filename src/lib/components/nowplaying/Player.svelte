@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { KodiSummary } from '#lib/kodi.ts';
+	import { nowInfo } from '#lib/now-info.svelte.ts';
 	import { np, position, setDevice } from '#lib/nowplaying.svelte.ts';
 	import {
 		closeScreen,
@@ -28,6 +29,11 @@
 	const title = $derived(nowTitle());
 	const image = $derived(
 		tmdbImage(p?.backdropPath ?? null, 'w780') ?? tmdbImage(p?.posterPath ?? null, 'w780')
+	);
+
+	/** Up to three faces on the Cast and info button, once the cast is here. */
+	const faces = $derived(
+		(nowInfo.info?.cast ?? []).flatMap((c) => tmdbImage(c.profilePath, 'w185') ?? []).slice(0, 3)
 	);
 
 	/** While dragging along the bar, show the drag position instead of Kodi's. */
@@ -207,6 +213,28 @@
 					<span class="w-[60px]"></span>
 				{/if}
 			</div>
+
+			{#if p.hasInfo}
+				<button
+					type="button"
+					onclick={() => openScreen('info')}
+					class="mt-5 flex h-[76px] w-full items-center gap-3.5 rounded-lg bg-pink px-4 text-left text-ink"
+				>
+					{#if faces.length}
+						<span class="flex">
+							{#each faces as src (src)}
+								<img
+									{src}
+									alt=""
+									class="h-[46px] w-[46px] rounded-md border-2 border-line object-cover object-[50%_25%] not-first:-ml-3"
+								/>
+							{/each}
+						</span>
+					{/if}
+					<span class="flex-1 text-[19px] font-bold">Cast and info</span>
+					{@render lineIcon('M9 5l7 7-7 7', 24)}
+				</button>
+			{/if}
 
 			<div class="mt-3 grid auto-cols-fr grid-flow-col gap-2.5">
 				<button type="button" onclick={() => openScreen('subtitles')} class={outline}>
