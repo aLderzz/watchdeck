@@ -3,6 +3,16 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+Unreleased, TV guide look and one-tap + (28 December 2026):
+
+- **New look:** yellow, navy, pink and teal, with the Barlow typefaces (bundled, so nothing loads from Google). The colours are theme variables in `layout.css`. The phone header names the page (Home shows the date) with Search beside it, and the tabs are now words: Home, Discover, Calendar, Watchlist, More. Remote is in Now playing and under More.
+- **Home:** the Up next card is a full-width block, followed by two new sections: "Coming up for you" (the next three dates for your shows and watchlist) and a trending list from your service. If you've edited Home it stays as you left it; add them from Edit Home's Built-in tab.
+- **One-tap +:** every poster has a + that adds it to your watchlist. It turns into a tick straight away, with Undo, and goes back to a + if the save fails. Shows you follow have a tick.
+- **Now playing:** a slim bar above the tabs opens a full-screen player with the picture, a bar to drag, −30 and +30, and subtitles and audio in a sheet. The phone's Back button closes it. One lost answer from Kodi no longer hides it.
+- **Trakt:** edits are sent at most once a second, which is Trakt's limit, so tapping + on several posters works. A full list gets its own message.
+- **Memory:** expired TMDB titles are freed from memory.
+- **Testing:** `dev/fake-services.mjs` stands in for Trakt, MDBList and TMDB.
+
 0.10.0, customisable Home (19 December 2026):
 
 - **Edit Home:** a new "Edit Home" button at the bottom of Home (and in Settings) opens the same editor as Discover's shelves. Move Home's sections up or down, rename them, or remove the ones you don't use (Up next, Continue watching, Pick for tonight, Start a film, This week). Removed sections can be added back from the Built-in tab. Reset puts Home back as it was.

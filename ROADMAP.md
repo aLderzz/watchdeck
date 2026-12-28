@@ -41,11 +41,13 @@ Status as of 19 December 2026 (0.10.0). See `CHANGELOG.md` for details of each p
 | —     | Play front and centre (0.9.5)        | Play always shows (no box: "Add your Kodi box" sheet); "Airs …" when not out; big Play on episode pages; sticky Play bar on phones; red list buttons       |
 | —     | MDBList usage (0.9.7)                | Usage card on Status (by cause, by hour, used elsewhere); "running low" line on Home; Discover kept on disk; daily shared charts; date refresh twice a day |
 | —     | Customisable Home (0.10.0)           | Edit Home: move, rename or remove Home's sections; add Discover shelves (lists, charts, filters); one shared editor     |
+| —     | TV guide look and one-tap +          | New theme and Home sections; + on every poster with Undo; full-screen Now playing. Tested only against pretend services and a pretend Kodi |
 
 ## Remaining
 
 **To test now (playback doesn't use MDBList):**
 
+- TV guide look and one-tap + on a real phone, Kodi, Trakt and MDBList account (not released yet).
 - 0.9.5 on the phone: Play on episode pages, the sticky Play bar (it sits above Now playing
   while something plays), the "Add your Kodi box" sheet in a browser with no box, and the bigger
   Play buttons on Continue watching, Up Next and the season lists.
