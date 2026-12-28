@@ -1,6 +1,6 @@
 /**
  * Page names for the phone header (TV guide look). Main pages put their name in
- * the header, beside Search, instead of repeating it below. Home shows the date,
+ * the header instead of repeating it below. Home shows the date,
  * like a TV guide. Other pages (a film, a list) keep their own heading.
  */
 const TITLES: Record<string, string> = {

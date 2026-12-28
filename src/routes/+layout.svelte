@@ -111,15 +111,13 @@
 			? '-translate-y-full'
 			: ''}"
 	>
-		<nav
-			class="mx-auto flex max-w-6xl items-center gap-x-6 py-3 pr-2.5 pl-[18px] max-sm:h-[74px] max-sm:gap-x-1 sm:px-4"
-		>
+		<nav class="mx-auto flex max-w-6xl items-center gap-x-6 px-[18px] py-3 max-sm:h-[74px] sm:px-4">
 			{#if phoneTitle}
-				<!-- 40px, or less when a long date ("Wednesday 23 September") needs it to fit
-				     beside Search: a letter is a little under half as wide as it is tall. -->
+				<!-- 40px, or less when a long date ("Wednesday 23 September") needs it to
+				     fit: a letter is a little under half as wide as it is tall. -->
 				<h1
 					class="min-w-0 flex-1 truncate leading-tight font-bold sm:hidden"
-					style:font-size={`min(40px, calc((100vw - 76px) / ${(phoneTitle.length * 0.46).toFixed(2)}))`}
+					style:font-size={`min(40px, calc((100vw - 36px) / ${(phoneTitle.length * 0.46).toFixed(2)}))`}
 				>
 					{phoneTitle}
 				</h1>
@@ -133,22 +131,6 @@
 				Watchdeck
 			</a>
 			{#if data.user}
-				{#if page.url.pathname !== '/search'}
-					<a
-						href={resolve('/search')}
-						aria-label="Search"
-						class="flex h-11 w-11 shrink-0 items-center justify-center sm:hidden"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							aria-hidden="true"
-							class="h-6 w-6 fill-none stroke-current stroke-[2.6]"
-							stroke-linecap="round"
-						>
-							<circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" />
-						</svg>
-					</a>
-				{/if}
 				<form action={resolve('/search')} method="GET" class="hidden sm:block sm:flex-1">
 					<input
 						type="search"

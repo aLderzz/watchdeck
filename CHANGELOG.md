@@ -12,7 +12,7 @@ Unreleased, cast and info while watching (28 December 2026):
 
 Unreleased, TV guide look and one-tap + (28 December 2026):
 
-- **New look:** yellow, navy, pink and teal, with the Barlow typefaces (bundled, so nothing loads from Google). The colours are theme variables in `layout.css`. The phone header names the page (Home shows the date) with Search beside it, and the tabs are now words: Home, Discover, Calendar, Watchlist, More. Remote is in Now playing and under More.
+- **New look:** yellow, navy, pink and teal, with the Barlow typefaces (bundled, so nothing loads from Google). The colours are theme variables in `layout.css`. The phone header names the page (Home shows the date) and the bottom tabs keep their six buttons and symbols: Home, Discover, Search, Calendar, Remote, More.
 - **Home:** the Up next card is a full-width block, followed by two new sections: "Coming up for you" (the next three dates for your shows and watchlist) and a trending list from your service. If you've edited Home it stays as you left it; add them from Edit Home's Built-in tab.
 - **One-tap +:** every poster has a + that adds it to your watchlist. It turns into a tick straight away, with Undo, and goes back to a + if the save fails. Shows you follow have a tick.
 - **Now playing:** a slim bar above the tabs opens a full-screen player with the picture, a bar to drag, −30 and +30, and subtitles and audio in a sheet. The phone's Back button closes it. One lost answer from Kodi no longer hides it.
