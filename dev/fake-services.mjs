@@ -208,7 +208,7 @@ function tmdb(path, q) {
 	const brief = (t) => ({
 		id: t.id, media_type: t.seasons ? 'tv' : 'movie', [t.seasons ? 'name' : 'title']: t.title, [t.seasons ? 'first_air_date' : 'release_date']: `${t.year}-03-01`,
 		poster_path: art('poster', t), backdrop_path: art('scene', t), overview: t.overview ?? `A made-up story called ${t.title}.`,
-		genre_ids: t.genres.map((n) => GENRES.find((g) => g.name === n)?.id), vote_average: 7.6, vote_count: 900, popularity: 500 - (t.id % 300)
+		genre_ids: t.genres.map((n) => GENRES.find((g) => g.name === n)?.id), vote_average: 7.6, vote_count: t.filler ? 250 : 1000 - t.id, popularity: 500 - (t.id % 300)
 	});
 	const person = (id, character) => ({ id: Number(id), name: PEOPLE[id], character, profile_path: Number(id) === 909 ? null : art('person', { id, name: PEOPLE[id] }) });
 	const episode = (e) => ({ id: e.id, season_number: e.season, episode_number: e.number, name: e.title, air_date: day(e.air), runtime: 51, overview: 'SPOILER: what happens in this episode.', still_path: `/still-${e.id}-x.jpg`, vote_average: 8, vote_count: 60 });

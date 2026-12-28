@@ -7,6 +7,7 @@
  *   /test/play?tmdb=1396&season=1&episode=1&show=Breaking%20Bad&title=Pilot
  *   /test/play?tmdb=238&title=The%20Godfather        a film
  *   /test/play?title=Mystery                          playing, but no TMDB id
+ * Add &cast=Mara%20Quill:Isla%20Fenn,Tobias%20Renn:Keeper%20Dunn for the cast POV sends.
  *   /test/stop   /test/down   /test/up   /test/state
  */
 import http from 'node:http';
@@ -43,7 +44,7 @@ export function fakeKodi({ user = 'kodi', pass = 'kodi', addon = '0.10.0' } = {}
 		'Playlist.GetItems': () => ({ items: s.queue }),
 		'Player.Open': () => { if (s.queue[0]) fromPov(s.queue[0].file); return 'OK'; },
 		'Player.GetActivePlayers': () => (s.playing ? [{ playerid: 1, type: 'video' }] : []),
-		'Player.GetItem': () => { need(); const p = s.playing; return { item: { type: p.show ? 'episode' : 'movie', label: p.title, title: p.title, showtitle: p.show ?? '', season: p.season, episode: p.episode, file: 'http://example.invalid/stream.mkv', uniqueid: p.tmdb ? { tmdb: String(p.tmdb) } : {} } }; },
+		'Player.GetItem': (a) => { need(); const p = s.playing; return { item: { ...(a.properties?.includes('cast') ? { cast: p.cast ?? [] } : {}), type: p.show ? 'episode' : 'movie', label: p.title, title: p.title, showtitle: p.show ?? '', season: p.season, episode: p.episode, file: 'http://example.invalid/stream.mkv', uniqueid: p.tmdb ? { tmdb: String(p.tmdb) } : {} } }; },
 		'Player.GetProperties': () => { need(); return { time: clock(now()), totaltime: clock(TOTAL), speed: s.paused ? 0 : 1, subtitleenabled: s.subtitle !== null, currentsubtitle: s.subtitle === null ? null : SUBS[s.subtitle], subtitles: SUBS, audiostreams: AUDIO, currentaudiostream: AUDIO[s.audio] }; },
 		'Player.PlayPause': () => { need(); const t = now(); s.paused = !s.paused; jump(t); return { speed: s.paused ? 0 : 1 }; },
 		'Player.Stop': () => { need(); s.playing = null; return 'OK'; },
@@ -56,7 +57,7 @@ export function fakeKodi({ user = 'kodi', pass = 'kodi', addon = '0.10.0' } = {}
 		const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 		if (url.pathname.startsWith('/test/')) {
 			const q = url.searchParams, cmd = url.pathname.slice(6);
-			if (cmd === 'play') start({ tmdb: q.get('tmdb'), title: q.get('title') ?? 'Untitled', show: q.get('show'), season: Number(q.get('season') ?? -1), episode: Number(q.get('episode') ?? -1) });
+			if (cmd === 'play') start({ tmdb: q.get('tmdb'), title: q.get('title') ?? 'Untitled', show: q.get('show'), season: Number(q.get('season') ?? -1), episode: Number(q.get('episode') ?? -1), cast: (q.get('cast') ?? '').split(',').filter(Boolean).map((c, order) => ({ name: c.split(':')[0], role: c.split(':')[1] ?? '', order })) });
 			else if (cmd === 'stop') s.playing = null;
 			else if (cmd === 'down' || cmd === 'up') s.down = cmd === 'down';
 			else if (cmd !== 'state') return send(404, {});
