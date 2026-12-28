@@ -5,7 +5,7 @@
 	/**
 	 * Phone navigation (Phase 10): a tab bar along the bottom, like most apps.
 	 * Hidden from the sm breakpoint up, where the header links are shown instead.
-	 * The owner chose to keep these six, with their symbols, in the TV guide look.
+	 * The TV guide look keeps these six and their symbols (its mock-ups show words).
 	 */
 
 	type Icon = 'upnext' | 'discover' | 'search' | 'calendar' | 'remote' | 'more';
