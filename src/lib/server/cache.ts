@@ -52,6 +52,7 @@ async function load<T>(
 		.then((value) => {
 			store.set(key, { expires: Date.now() + ttlMs, good: { value, savedAt: Date.now() } });
 			clearStale(key);
+			sweep();
 			return value;
 		})
 		.catch((err: unknown) => {
@@ -69,6 +70,26 @@ async function load<T>(
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
+
+/** How often to look for old entries, and how long past expiry a TMDB one is kept as a fallback. */
+const SWEEP_EVERY = 10 * MINUTE;
+const TMDB_GRACE = HOUR;
+let lastSweep = 0;
+
+/**
+ * Free TMDB answers that expired a while ago. Each title page is a few hundred
+ * KB, and without this every title ever opened stayed in memory until a
+ * restart. Library entries are left alone: they're small, and an old copy is
+ * the fallback when the tracker can't answer.
+ */
+function sweep(): void {
+	const now = Date.now();
+	if (now - lastSweep < SWEEP_EVERY) return;
+	lastSweep = now;
+	for (const [key, entry] of store) {
+		if (key.startsWith('tmdb:') && now - entry.expires > TMDB_GRACE) store.delete(key);
+	}
+}
 
 /**
  * Mark every entry whose key starts with `prefix` for refetching (edits,
