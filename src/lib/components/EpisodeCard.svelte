@@ -39,10 +39,10 @@
 	);
 </script>
 
-<section class="rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800">
-	<h2 class="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">{heading}</h2>
+<section class="rounded-lg bg-panel p-3 ring-1 ring-line">
+	<h2 class="mb-2 text-xs font-semibold tracking-wide text-ink-soft uppercase">{heading}</h2>
 	<a {href} class="group flex gap-3">
-		<div class="aspect-video w-32 shrink-0 overflow-hidden rounded bg-zinc-800 sm:w-40">
+		<div class="aspect-video w-32 shrink-0 overflow-hidden rounded bg-raised sm:w-40">
 			{#if still}
 				<img
 					src={still}
@@ -53,17 +53,17 @@
 			{/if}
 		</div>
 		<div class="min-w-0 flex-1">
-			<p class="truncate font-medium group-hover:text-white">
-				<span class="font-mono text-xs text-zinc-400">{code}</span>
+			<p class="truncate font-medium group-hover:text-ink">
+				<span class="font-mono text-xs text-ink-soft">{code}</span>
 				{episode.name}
 			</p>
-			<p class="text-[11px] text-zinc-500">
+			<p class="text-xs text-ink-soft">
 				{episode.airDate ? friendlyDate(episode.airDate) : 'Date TBA'}{episode.runtime
 					? ` · ${episode.runtime}m`
 					: ''}
 			</p>
 			{#if episode.overview}
-				<p class="mt-1 line-clamp-2 text-xs text-zinc-400 {hide ? BLUR_TEXT : ''}">
+				<p class="mt-1 line-clamp-2 text-xs text-ink-soft {hide ? BLUR_TEXT : ''}">
 					{episode.overview}
 				</p>
 			{/if}

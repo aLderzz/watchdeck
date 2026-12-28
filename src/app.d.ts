@@ -9,7 +9,14 @@ declare global {
 			user: { name: string; region: string; service: 'MDBList' | 'Trakt' } | null;
 		}
 		// interface PageData {}
-		// interface PageState {}
+		/** A Now playing screen over the page, and how many Backs it takes to leave them all. */
+		interface NowScreen {
+			screen: 'playing' | 'subtitles' | 'audio';
+			depth: number;
+		}
+		interface PageState {
+			now?: NowScreen;
+		}
 		// interface Platform {}
 	}
 }

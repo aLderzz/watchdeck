@@ -1,15 +1,158 @@
 @import 'tailwindcss';
 
+/*
+ * Fonts (TV guide look): Barlow and Barlow Condensed, bundled so the app looks
+ * right with no internet and never asks Google for them. Licence: fonts/OFL.txt.
+ * "latin-ext" is only downloaded when a title needs it (e.g. Polish names).
+ */
+@font-face {
+	font-family: 'Barlow';
+	font-weight: 500;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-latin-ext-500-normal.woff2') format('woff2');
+	unicode-range:
+		U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151,
+		U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E80-1E85, U+1EF2-1EF9, U+218-21B,
+		U+2020, U+20A3, U+20BA, U+20BD, U+2113;
+}
+@font-face {
+	font-family: 'Barlow';
+	font-weight: 500;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-latin-500-normal.woff2') format('woff2');
+	unicode-range:
+		U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+		U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+	font-family: 'Barlow';
+	font-weight: 600;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-latin-ext-600-normal.woff2') format('woff2');
+	unicode-range:
+		U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151,
+		U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E80-1E85, U+1EF2-1EF9, U+218-21B,
+		U+2020, U+20A3, U+20BA, U+20BD, U+2113;
+}
+@font-face {
+	font-family: 'Barlow';
+	font-weight: 600;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-latin-600-normal.woff2') format('woff2');
+	unicode-range:
+		U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+		U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+	font-family: 'Barlow';
+	font-weight: 700;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-latin-ext-700-normal.woff2') format('woff2');
+	unicode-range:
+		U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151,
+		U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E80-1E85, U+1EF2-1EF9, U+218-21B,
+		U+2020, U+20A3, U+20BA, U+20BD, U+2113;
+}
+@font-face {
+	font-family: 'Barlow';
+	font-weight: 700;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-latin-700-normal.woff2') format('woff2');
+	unicode-range:
+		U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+		U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+	font-family: 'Barlow Condensed';
+	font-weight: 700;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-condensed-latin-ext-700-normal.woff2') format('woff2');
+	unicode-range:
+		U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151,
+		U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E80-1E85, U+1EF2-1EF9, U+218-21B,
+		U+2020, U+20A3, U+20BA, U+20BD, U+2113;
+}
+@font-face {
+	font-family: 'Barlow Condensed';
+	font-weight: 700;
+	font-display: swap;
+	src: url('../lib/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+	unicode-range:
+		U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+		U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+/*
+ * The "TV guide" colours (see dev/design). Components use these names, never
+ * hex values, so the whole look can be changed here.
+ */
+@theme {
+	--font-sans: Barlow, system-ui, sans-serif;
+	--font-display: 'Barlow Condensed', Impact, sans-serif;
+
+	/* The page, and boxes and placeholders on it. */
+	--color-page: #ffdf6b;
+	--color-panel: #fff1bd;
+	--color-raised: #f5ca45;
+	/* Text and rules. */
+	--color-ink: #1b1f4b;
+	--color-ink-soft: #454973;
+	--color-line: #1b1f4b;
+	--color-danger: #9c1740;
+	/* Dark blocks: the Up next card, tab bar and Now playing. */
+	--color-night: #1b1f4b;
+	--color-night-track: #4a4f86;
+	--color-night-line: #6a70ad;
+	--color-night-soft: #c9cbe6;
+	/* Accents: always with ink text on top. */
+	--color-pink: #ff6f82;
+	--color-teal: #8fd0c6;
+	--color-peach: #ffb3a1;
+}
+
 @layer base {
+	:root {
+		/* Heights of the phone's bottom bars, for everything that sits above them. */
+		--tabs: calc(66px + env(safe-area-inset-bottom));
+		--mini: 76px;
+	}
+
 	html {
-		color-scheme: dark;
+		color-scheme: light;
 		/* Our own pull-to-refresh replaces the browser's pull-to-reload. */
 		overscroll-behavior-y: contain;
 	}
 
 	body {
-		@apply bg-zinc-950 text-zinc-100 antialiased;
+		@apply bg-page font-medium text-ink antialiased;
 	}
+
+	h1,
+	h2 {
+		font-family: var(--font-display);
+		font-weight: 700;
+		line-height: 1.1;
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 3px solid currentColor;
+		outline-offset: 2px;
+	}
+}
+
+/* Softer text is hard to read on the coloured blocks, so they use full ink. */
+@utility block-pink {
+	background-color: var(--color-pink);
+	--color-ink-soft: var(--color-ink);
+	--color-danger: var(--color-ink);
+}
+@utility block-teal {
+	background-color: var(--color-teal);
+	--color-ink-soft: var(--color-ink);
 }
 
 /* Top loading bar (Phase 11). */

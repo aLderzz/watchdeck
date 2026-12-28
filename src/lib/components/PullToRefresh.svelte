@@ -74,16 +74,16 @@
 		aria-live="polite"
 	>
 		<div
-			class="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 shadow-lg ring-1 ring-zinc-700"
+			class="flex h-10 w-10 items-center justify-center rounded-full bg-raised shadow-lg ring-1 ring-line"
 		>
 			<svg
 				viewBox="0 0 24 24"
 				aria-hidden="true"
 				class="h-5 w-5 fill-none stroke-current stroke-2 {refreshing
-					? 'animate-spin text-red-500'
+					? 'animate-spin text-danger'
 					: pull >= THRESHOLD
-						? 'text-red-500'
-						: 'text-zinc-400'}"
+						? 'text-danger'
+						: 'text-ink-soft'}"
 				style={refreshing ? '' : `transform: rotate(${pull * 3}deg)`}
 				stroke-linecap="round"
 			>

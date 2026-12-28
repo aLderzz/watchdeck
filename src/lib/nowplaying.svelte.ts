@@ -27,6 +27,9 @@ export const np = $state<{
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running = false;
+/** Polls in a row that got no answer. One lost reply shouldn't close the screen. */
+let misses = 0;
+const MAX_MISSES = 2;
 
 /** The box the bar follows: the last one sent a Play from this browser, else the default. */
 export function chooseDevice(devices: { id: string }[], defaultId: string | null) {
@@ -42,6 +45,7 @@ export function setDevice(id: string) {
 	localStorage.setItem(DEVICE_KEY, id);
 	np.deviceId = id;
 	np.playing = null;
+	np.polledAt = 0; // not asked this box yet
 	pollSoon(0);
 }
 
@@ -60,9 +64,13 @@ async function poll() {
 		const playing = await getNowPlaying(id);
 		if (id !== np.deviceId) return; // switched box while waiting
 		np.playing = playing;
+		misses = 0;
 		if (playing) np.pending = null;
 	} catch {
+		if (id !== np.deviceId) return;
 		// Kodi off or unreachable: hide the bar quietly rather than nag on every page.
+		// The position keeps ticking along from the last answer in the meantime.
+		if (np.playing && ++misses <= MAX_MISSES) return pollSoon(FAST_MS);
 		np.playing = null;
 	}
 	np.polledAt = Date.now();

@@ -9,8 +9,13 @@
 	 * streaming service). Moved out of the Discover page in 0.10.0 so Home can
 	 * show the same shelves.
 	 */
-	type Props = { s: ShelfView; watched: Set<string>; watchlist: Set<string> };
-	let { s, watched, watchlist }: Props = $props();
+	type Props = {
+		s: ShelfView;
+		watched: Set<string>;
+		watchlist: Set<string>;
+		tone?: 'pink' | 'teal' | null;
+	};
+	let { s, watched, watchlist, tone = null }: Props = $props();
 
 	$effect(() => loadSwitches());
 
@@ -44,14 +49,14 @@
 
 {#snippet kindToggle()}
 	{#if s.media === 'both'}
-		<div class="flex shrink-0 gap-1 rounded-md bg-zinc-900 p-1 text-xs">
+		<div class="flex shrink-0 gap-1 rounded-md bg-panel p-1 text-xs">
 			{#each [['shows', 'Shows'], ['movies', 'Films']] as const as [value, label] (value)}
 				<button
 					type="button"
 					onclick={() => setSwitch(s.id, { kind: value })}
 					class="rounded px-2 py-0.5 {kind === value
-						? 'bg-zinc-700 text-white'
-						: 'text-zinc-400 hover:text-white'}"
+						? 'bg-night text-white'
+						: 'text-ink-soft hover:text-ink'}"
 				>
 					{label}
 				</button>
@@ -62,8 +67,8 @@
 
 {#if s.error}
 	<section class="mb-8">
-		<h2 class="truncate text-lg font-semibold">{s.title}</h2>
-		<p class="text-xs text-red-400">Couldn't load this shelf: {s.error}</p>
+		<h2 class="truncate text-[27px] font-semibold">{s.title}</h2>
+		<p class="text-xs text-danger">Couldn't load this shelf: {s.error}</p>
 	</section>
 {:else if s.kind === 'items'}
 	<Shelf
@@ -72,7 +77,7 @@
 		items={shown(s.items)}
 		ranked={s.ranked}
 		{watched}
-		{watchlist}
+		{tone}
 	/>
 {:else if s.kind === 'pair'}
 	<Shelf
@@ -81,7 +86,7 @@
 		items={shown(kind === 'movies' ? s.movies : s.shows)}
 		ranked={s.ranked}
 		{watched}
-		{watchlist}
+		{tone}
 	>
 		{#snippet actions()}
 			{@render kindToggle()}
@@ -98,7 +103,7 @@
 		items={shown(kind === 'movies' ? chart.movies : chart.shows)}
 		ranked
 		{watched}
-		{watchlist}
+		{tone}
 	>
 		{#snippet actions()}
 			{@render kindToggle()}
@@ -110,8 +115,8 @@
 						type="button"
 						onclick={() => setSwitch(s.id, { service: c.code })}
 						class="shrink-0 rounded-full px-3 py-1 ring-1 {c.code === chart.code
-							? 'bg-white text-black ring-white'
-							: 'text-zinc-300 ring-zinc-700 hover:text-white hover:ring-zinc-500'}"
+							? 'bg-night text-white ring-line'
+							: 'text-ink ring-line hover:text-ink hover:ring-line'}"
 					>
 						{c.name}
 					</button>

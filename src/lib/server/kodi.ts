@@ -474,7 +474,7 @@ async function videoPlayer(device: KodiDevice): Promise<number | null> {
 	return players.find((p) => p.type === 'video')?.playerid ?? null;
 }
 
-export type RawNowPlaying = Omit<NowPlaying, 'posterPath'>;
+export type RawNowPlaying = Omit<NowPlaying, 'posterPath' | 'backdropPath'>;
 
 export async function nowPlaying(device: KodiDevice): Promise<RawNowPlaying | null> {
 	const playerid = await videoPlayer(device);

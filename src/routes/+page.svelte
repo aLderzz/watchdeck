@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import AddToHomeScreen from '#lib/components/AddToHomeScreen.svelte';
+	import ComingUpList from '#lib/components/home/ComingUpList.svelte';
+	import TrendingList from '#lib/components/home/TrendingList.svelte';
 	import WeekStrip from '#lib/components/calendar/WeekStrip.svelte';
 	import ContinueTile from '#lib/components/home/ContinueTile.svelte';
 	import TonightPick from '#lib/components/home/TonightPick.svelte';
@@ -32,12 +35,6 @@
 	 */
 	let { data }: PageProps = $props();
 
-	const dateLine = new Date().toLocaleDateString('en-GB', {
-		weekday: 'long',
-		day: 'numeric',
-		month: 'long'
-	});
-
 	const hasSection = (key: string) =>
 		data.layout.some((s) => s.source.kind === 'home' && s.source.section === key);
 	const continueShelf = $derived(
@@ -61,6 +58,7 @@
 	);
 
 	const heading = (s: ShelfConfig) => s.title ?? defaultTitle(s.source, s.media);
+	const service = $derived((page.data.user as { service?: string } | null)?.service ?? '');
 
 	// The streamed extras, once they arrive (null until then, or if they failed).
 	let extras = $state<HomeExtras | null>(null);
@@ -114,16 +112,6 @@
 	<title>Watchdeck</title>
 </svelte:head>
 
-<!-- A slim header: the screen is better spent on what to watch (0.8.0). -->
-<header class="mb-3 flex items-baseline justify-between gap-3">
-	<p class="text-sm text-zinc-400">{dateLine}</p>
-	{#if weekLine}
-		<p class="truncate text-xs text-zinc-400">
-			This week: <span class="font-semibold text-zinc-100">{weekLine}</span>
-		</p>
-	{/if}
-</header>
-
 <AddToHomeScreen />
 
 <!-- Below 200 MDBList requests left (0.9.7); the "Out of date" line covers 0. -->
@@ -132,7 +120,7 @@
 {/if}
 
 {#snippet nothingOnTheGo()}
-	<p class="mb-7 text-sm text-zinc-400">
+	<p class="mb-7 text-sm text-ink-soft">
 		Nothing on the go. Find something on <a href={resolve('/discover')} class="underline">
 			Discover
 		</a>.
@@ -141,9 +129,9 @@
 
 {#snippet upNextCard(s: ShelfConfig)}
 	{#if !data.upNext.ok}
-		<p class="mb-8 text-sm text-zinc-400">{data.upNext.message}</p>
+		<p class="mb-8 text-sm text-ink-soft">{data.upNext.message}</p>
 	{:else if hero}
-		<section class="mb-7" aria-label={heading(s)}>
+		<section class="mb-4" aria-label={heading(s)}>
 			<UpNextHero item={hero} image={heroImage} />
 		</section>
 	{:else if firstShowSection === s.id}
@@ -151,12 +139,39 @@
 	{/if}
 {/snippet}
 
+{#snippet comingUp(s: ShelfConfig)}
+	<section class="mb-[18px]">
+		<h2 class="mb-1.5 text-[27px]">{heading(s)}</h2>
+		{#if data.comingUp.ok}
+			<ComingUpList events={data.comingUp.data} today={data.today} />
+		{:else}
+			<p class="text-sm text-ink-soft">{data.comingUp.message}</p>
+		{/if}
+	</section>
+{/snippet}
+
+{#snippet trending(s: ShelfConfig)}
+	<!-- Full-width pink band. The titles arrive a moment after the page. -->
+	<section class="-mx-4 mb-7 block-pink pt-3.5 pr-2.5 pb-3 pl-[18px] sm:rounded-lg">
+		<h2 class="mb-1.5 text-[27px]">{s.title ?? `Trending on ${service}`}</h2>
+		{#await data.trending}
+			<TrendingList items={null} />
+		{:then rows}
+			{#if rows?.ok}
+				<TrendingList items={rows.data} />
+			{:else if rows}
+				<p class="text-sm">{rows.message}</p>
+			{/if}
+		{/await}
+	</section>
+{/snippet}
+
 {#snippet continueRow(s: ShelfConfig)}
 	{#if continueWith.length}
 		<section class="mb-7">
 			<div class="mb-2.5 flex items-baseline justify-between">
-				<h2 class="text-lg font-semibold">{heading(s)}</h2>
-				<a href={resolve('/up-next')} class="text-sm text-zinc-400 hover:text-white">
+				<h2 class="text-[27px] font-semibold">{heading(s)}</h2>
+				<a href={resolve('/up-next')} class="text-sm text-ink-soft hover:text-ink">
 					All {ordered.length} →
 				</a>
 			</div>
@@ -167,7 +182,7 @@
 			</div>
 		</section>
 	{:else if !data.upNext.ok && firstShowSection === s.id}
-		<p class="mb-8 text-sm text-zinc-400">{data.upNext.message}</p>
+		<p class="mb-8 text-sm text-ink-soft">{data.upNext.message}</p>
 	{:else if data.upNext.ok && !hero && firstShowSection === s.id}
 		{@render nothingOnTheGo()}
 	{/if}
@@ -177,8 +192,8 @@
 	{#if extras?.picks.length}
 		<section class="mb-7">
 			<div class="mb-2.5 flex items-baseline justify-between">
-				<h2 class="text-lg font-semibold">{heading(s)}</h2>
-				<span class="text-xs text-zinc-400">From your watchlist</span>
+				<h2 class="text-[27px] font-semibold">{heading(s)}</h2>
+				<span class="text-xs text-ink-soft">From your watchlist</span>
 			</div>
 			<TonightPick picks={extras.picks} />
 		</section>
@@ -189,8 +204,8 @@
 	{#if extras?.films.length}
 		<section class="mb-7">
 			<div class="mb-2.5 flex items-baseline justify-between">
-				<h2 class="text-lg font-semibold">{heading(s)}</h2>
-				<a href={resolve('/watchlist')} class="text-sm text-zinc-400 hover:text-white">
+				<h2 class="text-[27px] font-semibold">{heading(s)}</h2>
+				<a href={resolve('/watchlist')} class="text-sm text-ink-soft hover:text-ink">
 					Watchlist →
 				</a>
 			</div>
@@ -211,7 +226,7 @@
 								what={f.title}
 							/>
 							{#if f.streamingOn}
-								<span class="truncate text-[11px] text-zinc-400">{f.streamingOn}</span>
+								<span class="truncate text-xs text-ink-soft">{f.streamingOn}</span>
 							{/if}
 						</div>
 					</div>
@@ -224,13 +239,16 @@
 {#snippet thisWeek(s: ShelfConfig)}
 	<section class="mb-7">
 		<div class="mb-2.5 flex items-baseline justify-between">
-			<h2 class="text-lg font-semibold">{heading(s)}</h2>
-			<a href={resolve('/calendar')} class="text-sm text-zinc-400 hover:text-white">Calendar →</a>
+			<h2 class="text-[27px] font-semibold">{heading(s)}</h2>
+			<span class="text-sm text-ink-soft">
+				{#if weekLine}Watched {weekLine} ·{/if}
+				<a href={resolve('/calendar')} class="underline hover:text-ink">Calendar</a>
+			</span>
 		</div>
 		{#if data.week.ok}
 			<WeekStrip events={data.week.data} today={data.today} />
 		{:else}
-			<p class="text-sm text-zinc-400">{data.week.message}</p>
+			<p class="text-sm text-ink-soft">{data.week.message}</p>
 		{/if}
 	</section>
 {/snippet}
@@ -242,12 +260,10 @@
 	{:else if !shelvesLoaded}
 		<!-- Loading outline: the shelf's name and a row of empty posters. -->
 		<section class="mb-8" aria-busy="true">
-			<h2 class="mb-2.5 truncate text-lg font-semibold">{heading(s)}</h2>
+			<h2 class="mb-2.5 truncate text-[27px] font-semibold">{heading(s)}</h2>
 			<div class="-mx-4 flex gap-3 overflow-hidden px-4">
 				{#each [0, 1, 2, 3, 4] as n (n)}
-					<div
-						class="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-md bg-zinc-900 sm:w-32"
-					></div>
+					<div class="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-md bg-panel sm:w-32"></div>
 				{/each}
 			</div>
 		</section>
@@ -258,6 +274,10 @@
 	{#if s.source.kind === 'home'}
 		{#if s.source.section === 'up-next'}
 			{@render upNextCard(s)}
+		{:else if s.source.section === 'coming-up'}
+			{@render comingUp(s)}
+		{:else if s.source.section === 'trending'}
+			{@render trending(s)}
 		{:else if s.source.section === 'continue'}
 			{@render continueRow(s)}
 		{:else if s.source.section === 'tonight'}
@@ -271,7 +291,7 @@
 		{@render shelf(s)}
 	{/if}
 {:else}
-	<p class="mb-7 text-sm text-zinc-400">Nothing on Home yet. Add something below.</p>
+	<p class="mb-7 text-sm text-ink-soft">Nothing on Home yet. Add something below.</p>
 {/each}
 
 <EditLayoutLink page="home" />

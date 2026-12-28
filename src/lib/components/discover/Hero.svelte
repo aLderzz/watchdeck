@@ -28,7 +28,7 @@
 
 {#if items.length}
 	<div
-		class="relative -mx-4 -mt-8 mb-8 h-[38vh] min-h-64 overflow-hidden sm:h-[50vh] sm:max-h-[520px]"
+		class="relative -mx-4 mb-7 h-[38vh] min-h-64 overflow-hidden text-white sm:-mt-8 sm:h-[50vh] sm:max-h-[520px]"
 		onmouseenter={() => (paused = true)}
 		onmouseleave={() => (paused = false)}
 		role="region"
@@ -46,29 +46,27 @@
 				{#if backdrop}
 					<img src={backdrop} alt="" class="h-full w-full object-cover" />
 				{/if}
-				<div
-					class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"
-				></div>
+				<div class="absolute inset-0 bg-gradient-to-t from-night via-night/60 to-transparent"></div>
 				<div class="absolute inset-x-0 bottom-0 px-4 pb-10 sm:max-w-2xl sm:pb-12">
 					{#if item.note}
-						<p class="mb-1 text-xs font-semibold tracking-wide text-sky-400 uppercase">
+						<p class="mb-1 text-[15px] font-semibold">
 							{item.note}
 						</p>
 					{/if}
-					<h2 class="text-2xl font-bold tracking-tight sm:text-4xl">{item.title}</h2>
-					<p class="mt-1 text-sm text-zinc-300">
+					<h2 class="text-[32px] leading-none sm:text-5xl">{item.title}</h2>
+					<p class="mt-1.5 text-[15px]">
 						{[item.year, ...(item.genres ?? []).slice(0, 3)].filter(Boolean).join(' · ')}
-						{#if item.score}<span class="ml-2 rounded bg-emerald-600 px-1.5 text-xs font-bold">
+						{#if item.score}<span class="ml-2 rounded bg-teal px-1.5 text-sm font-bold text-ink">
 								{item.score}
 							</span>{/if}
 					</p>
 					{#if item.overview}
-						<p class="mt-2 line-clamp-2 hidden text-sm text-zinc-300 sm:block">{item.overview}</p>
+						<p class="mt-2 line-clamp-2 hidden text-[15px] sm:block">{item.overview}</p>
 					{/if}
 					<a
 						href={hrefFor(item)}
 						tabindex={i === index ? 0 : -1}
-						class="mt-3 inline-block rounded-md bg-white px-4 py-1.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200"
+						class="mt-3 inline-flex h-11 items-center rounded-md bg-page px-5 text-[17px] font-bold text-ink"
 					>
 						View
 					</a>

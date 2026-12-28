@@ -29,30 +29,30 @@
 		<!-- Today stands out (Home redesign, 0.8.0: it replaced the "Out today" row). -->
 		<div
 			class="shrink-0 rounded-lg p-2 ring-1 md:w-auto {i === 0
-				? 'w-44 bg-red-950/30 ring-red-900'
-				: 'w-36 bg-zinc-900 ring-zinc-800'}"
+				? 'w-44 bg-peach ring-ink'
+				: 'w-36 bg-panel ring-line'}"
 		>
-			<p class="mb-2 text-xs font-semibold uppercase {i === 0 ? 'text-red-400' : 'text-zinc-400'}">
+			<p class="mb-2 text-xs font-semibold uppercase {i === 0 ? 'text-danger' : 'text-ink-soft'}">
 				{dayName(day, i)}
 			</p>
 			{#if list.length === 0}
-				<p class="text-xs text-zinc-600">—</p>
+				<p class="text-xs text-ink-soft">—</p>
 			{/if}
 			<div class="space-y-2">
 				{#each list as e (e.id)}
 					{@const src = tmdbImage(e.posterPath, 'w92')}
-					<a href={href(e)} class="flex gap-2 rounded hover:bg-zinc-800/60">
+					<a href={href(e)} class="flex gap-2 rounded hover:bg-raised">
 						<div
-							class="h-12 w-8 shrink-0 overflow-hidden rounded bg-zinc-800 {e.tag
-								? 'ring-2 ring-sky-500'
+							class="h-12 w-8 shrink-0 overflow-hidden rounded bg-raised {e.tag
+								? 'ring-2 ring-ink'
 								: ''}"
 						>
 							{#if src}<img {src} alt="" loading="lazy" class="h-full w-full object-cover" />{/if}
 						</div>
 						<div class="min-w-0">
 							<p class="truncate text-xs font-medium">{e.title}</p>
-							<p class="truncate text-[10px] text-zinc-400">{e.code ?? e.tag ?? ''}</p>
-							{#if e.tag && e.code}<p class="truncate text-[10px] text-sky-400">{e.tag}</p>{/if}
+							<p class="truncate text-xs text-ink-soft">{e.code ?? e.tag ?? ''}</p>
+							{#if e.tag && e.code}<p class="truncate text-xs text-ink-soft">{e.tag}</p>{/if}
 						</div>
 					</a>
 				{/each}

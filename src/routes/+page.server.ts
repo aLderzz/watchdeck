@@ -1,6 +1,7 @@
 import { addDays, dayKey } from '#lib/calendar.ts';
-import { homeOrder } from '#lib/home.ts';
+import { comingUpRows, homeOrder, trendingRows } from '#lib/home.ts';
 import { getCalendar } from '#lib/server/calendar.ts';
+import { getTrending } from '#lib/server/discover.ts';
 import { check } from '#lib/server/errors.ts';
 import { getHomeExtras } from '#lib/server/home.ts';
 import { getLayout } from '#lib/server/layouts.ts';
@@ -24,21 +25,37 @@ export const load: PageServerLoad = async ({ cookies }) => {
 	const continueRow = section('continue');
 	const films = section('films');
 
-	const [upNext, week] = await Promise.all([
-		upNextCard || continueRow ? check(getUpNext) : Promise.resolve(skipped),
-		section('week')
-			? check(() => getCalendar(today, addDays(today, 6)))
+	// Coming up looks four weeks ahead; This week is the start of the same answer,
+	// so having both costs no more than one.
+	const comingUp = section('coming-up');
+	const [upNext, calendar] = await Promise.all([
+		upNextCard || continueRow || comingUp ? check(getUpNext) : Promise.resolve(skipped),
+		comingUp || section('week')
+			? check(() => getCalendar(today, addDays(today, comingUp ? 28 : 6)))
 			: Promise.resolve(skipped as Result<Awaited<ReturnType<typeof getCalendar>>>)
 	]);
 	// The shows Home draws: the Up next card's, then the Continue row's.
 	const shown = (upNextCard ? 1 : 0) + (continueRow?.limit ?? 0);
 	const shows = upNext.ok ? homeOrder(upNext.data).slice(0, shown) : [];
 	const hasShelves = layout.shelves.some((s) => s.source.kind !== 'home');
+	const weekEnd = addDays(today, 6);
 	return {
 		today,
 		layout: layout.shelves,
 		upNext,
-		week,
+		week: calendar.ok
+			? { ok: true as const, data: calendar.data.filter((e) => e.date <= weekEnd) }
+			: calendar,
+		comingUp: calendar.ok
+			? {
+					ok: true as const,
+					data: comingUpRows(calendar.data, upNext.ok ? upNext.data : [], today)
+				}
+			: calendar,
+		// The trending chart is Discover's (one copy a day), streamed in like the extras.
+		trending: section('trending')
+			? check(async () => trendingRows(await getTrending()))
+			: Promise.resolve(null),
 		// Home redesign (0.8.0): artwork, films, tonight's pick and the week's count
 		// are extras. Returned as a promise (not awaited), so SvelteKit sends the
 		// page straight away and streams these in when they're ready.

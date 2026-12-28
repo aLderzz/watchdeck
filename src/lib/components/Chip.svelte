@@ -15,8 +15,8 @@
 	{onclick}
 	aria-pressed={pressed}
 	class="shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap ring-1 transition {pressed
-		? 'bg-zinc-100 text-zinc-900 ring-zinc-100'
-		: 'bg-zinc-900 text-zinc-300 ring-zinc-700 hover:text-white'}"
+		? 'bg-night text-white ring-line'
+		: 'bg-panel text-ink ring-line hover:text-ink'}"
 >
 	{@render children()}
 </button>

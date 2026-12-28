@@ -42,8 +42,8 @@
 		disabled={saving}
 		aria-pressed={liked}
 		class="-mt-2 mb-6 rounded-md px-3 py-1.5 text-sm font-medium ring-1 transition disabled:opacity-60 {liked
-			? 'bg-red-900/60 ring-red-700 hover:bg-red-900'
-			: 'bg-zinc-800 ring-zinc-700 hover:bg-zinc-700'}"
+			? 'bg-peach ring-ink hover:bg-peach'
+			: 'bg-raised ring-line hover:bg-raised'}"
 	>
 		{liked ? '♥ Liked' : '♡ Like list'}
 	</button>

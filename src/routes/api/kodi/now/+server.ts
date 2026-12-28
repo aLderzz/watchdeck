@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	try {
 		const raw = await nowPlaying(device);
 		if (!raw) return json({ playing: null });
-		const playing: NowPlaying = { ...raw, posterPath: null };
+		const playing: NowPlaying = { ...raw, posterPath: null, backdropPath: null };
 		if (raw.tmdbId && raw.type !== 'other') {
 			try {
 				// Artwork and the link come from TMDB. If the id doesn't match the name Kodi
@@ -24,6 +24,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 				const expected = raw.type === 'movie' ? raw.title : raw.showTitle;
 				if (!expected || plain(title.title) === plain(expected)) {
 					playing.posterPath = title.posterPath;
+					playing.backdropPath = title.backdropPath;
 				} else {
 					playing.tmdbId = null;
 				}

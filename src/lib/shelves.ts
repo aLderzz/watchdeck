@@ -99,6 +99,16 @@ export type FilterSource = {
  */
 export const HOME_SECTIONS = [
 	{ key: 'up-next', name: 'Up next', label: 'The one show to carry on with, in a big card' },
+	{
+		key: 'coming-up',
+		name: 'Coming up for you',
+		label: 'The next three dates for your shows and watchlist'
+	},
+	{
+		key: 'trending',
+		name: 'Trending list',
+		label: "Four titles everyone's watching, each with a one-tap +"
+	},
 	{ key: 'continue', name: 'Continue watching', label: "The rest of the shows you're watching" },
 	{ key: 'tonight', name: 'Pick for tonight', label: 'A title from your watchlist that suits you' },
 	{ key: 'films', name: 'Start a film', label: 'Films on your watchlist that are out' },
@@ -293,8 +303,10 @@ export function defaultLayout(): Layout {
 }
 
 /**
- * Home as it was before it could be changed (the 0.8.0 redesign), so nothing
- * moves until you edit it. The ids are the section names.
+ * Home for anyone who hasn't edited it: every section, in the TV guide order
+ * (Coming up and the trending list joined the 0.8.0 ones). A Home you've
+ * edited stays as you left it; the new sections are offered in Edit Home.
+ * The ids are the section names.
  */
 export function defaultHomeLayout(): Layout {
 	return {

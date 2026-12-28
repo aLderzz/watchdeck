@@ -19,7 +19,7 @@
 	<button
 		type="button"
 		onclick={() => (showPast = !showPast)}
-		class="mb-4 text-sm text-zinc-400 hover:text-white"
+		class="mb-4 text-sm text-ink-soft hover:text-ink"
 	>
 		{showPast ? '▾ Hide' : '▸ Show'} earlier this month ({past.length}
 		{past.length === 1 ? 'day' : 'days'})
@@ -27,7 +27,7 @@
 {/if}
 
 {#if days.length === 0}
-	<p class="py-12 text-center text-zinc-400">Nothing scheduled.</p>
+	<p class="py-12 text-center text-ink-soft">Nothing scheduled.</p>
 {/if}
 
 <div class="space-y-6">
@@ -35,12 +35,12 @@
 		<section class={day < today ? 'opacity-60' : ''}>
 			<h2
 				class="mb-2 text-sm font-semibold uppercase {day === today
-					? 'text-red-400'
-					: 'text-zinc-400'}"
+					? 'text-danger'
+					: 'text-ink-soft'}"
 			>
 				{friendlyDate(day)}
 			</h2>
-			<div class="divide-y divide-zinc-800 rounded-lg bg-zinc-900 ring-1 ring-zinc-800">
+			<div class="divide-y divide-line rounded-lg bg-panel ring-1 ring-line">
 				{#each list as event (event.id)}
 					<EventRow {event} />
 				{/each}

@@ -22,7 +22,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 	try {
 		await performEdit(parseEdit(body));
-		return json({ ok: true });
+		return json({ ok: true, at: Date.now() });
 	} catch (err) {
 		if (err instanceof BadEdit) return fail(400, err.message);
 		// MDBList's own error, already worded safely (never includes the API key).

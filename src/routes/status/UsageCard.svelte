@@ -55,22 +55,22 @@
 	const n = (x: number) => x.toLocaleString();
 </script>
 
-<section class="rounded-lg border border-zinc-800 bg-zinc-900 p-5 md:col-span-2">
+<section class="rounded-lg border border-line bg-panel p-5 md:col-span-2">
 	<header class="mb-4">
-		<h2 class="text-lg font-semibold">MDBList usage today</h2>
-		<p class="text-xs text-zinc-400">Counted by this copy of Watchdeck, since midnight UTC.</p>
+		<h2 class="text-[27px] font-semibold">MDBList usage today</h2>
+		<p class="text-xs text-ink-soft">Counted by this copy of Watchdeck, since midnight UTC.</p>
 	</header>
 
 	{#if seen && used !== null}
 		<div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
 			<span>
 				<span class="text-2xl font-semibold">{n(seen.remaining)}</span>
-				<span class="text-zinc-400">of {n(seen.limit)} left</span>
+				<span class="text-ink-soft">of {n(seen.limit)} left</span>
 			</span>
-			<span class="text-xs text-zinc-400">Resets {timeLabel(seen.resetsAt)}</span>
+			<span class="text-xs text-ink-soft">Resets {timeLabel(seen.resetsAt)}</span>
 		</div>
 		<div
-			class="h-2 overflow-hidden rounded-full bg-zinc-800"
+			class="h-2 overflow-hidden rounded-full bg-raised"
 			role="meter"
 			aria-label="MDBList requests used today"
 			aria-valuemin="0"
@@ -78,26 +78,26 @@
 			aria-valuenow={used}
 		>
 			<div
-				class="h-full rounded-full {low ? 'bg-amber-500' : 'bg-sky-500'}"
+				class="h-full rounded-full {low ? 'bg-page' : 'bg-night'}"
 				style:width="{Math.min(100, (used / seen.limit) * 100)}%"
 			></div>
 		</div>
 		{#if low}
-			<p class="mt-1.5 text-xs text-amber-400">Running low: ratings pause below 200.</p>
+			<p class="mt-1.5 text-xs text-danger">Running low: ratings pause below 200.</p>
 		{/if}
 	{/if}
 
 	<dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-		<dt class="text-zinc-400">Sent by Watchdeck</dt>
+		<dt class="text-ink-soft">Sent by Watchdeck</dt>
 		<dd class="text-right tabular-nums">{n(today.total)}</dd>
 		{#if today.background}
-			<dt class="pl-3 text-zinc-400">of which in the background</dt>
+			<dt class="pl-3 text-ink-soft">of which in the background</dt>
 			<dd class="text-right tabular-nums">{n(today.background)}</dd>
 		{/if}
-		<dt class="text-zinc-400">Used elsewhere</dt>
+		<dt class="text-ink-soft">Used elsewhere</dt>
 		<dd class="text-right tabular-nums">{usage.elsewhere === null ? '—' : n(usage.elsewhere)}</dd>
 	</dl>
-	<p class="mt-1 text-xs text-zinc-500">
+	<p class="mt-1 text-xs text-ink-soft">
 		"Elsewhere" is POV, the MDBList website, or another copy of Watchdeck (such as the dev server)
 		using the same API key.
 	</p>
@@ -107,10 +107,10 @@
 		<ul class="space-y-1.5 text-sm">
 			{#each causes as cause (cause.id)}
 				<li class="grid grid-cols-[8.5rem_1fr_2.5rem] items-center gap-2">
-					<span class="truncate text-zinc-300">{cause.label}</span>
-					<span class="h-2 rounded-r bg-zinc-800">
+					<span class="truncate text-ink">{cause.label}</span>
+					<span class="h-2 rounded-r bg-raised">
 						<span
-							class="block h-full rounded-r bg-sky-500"
+							class="block h-full rounded-r bg-night"
 							style:width="{(cause.count / topCause) * 100}%"
 						></span>
 					</span>
@@ -130,21 +130,21 @@
 				>
 					<span
 						class="block w-full rounded-t-sm {!count
-							? 'bg-zinc-700'
+							? 'bg-raised'
 							: picked === hour
-								? 'bg-sky-300'
-								: 'bg-sky-500'}"
+								? 'bg-night'
+								: 'bg-night'}"
 						style:height={count ? `${Math.max(6, (count / topHour) * 100)}%` : '1px'}
 					></span>
 				</button>
 			{/each}
 		</div>
-		<div class="mt-1 flex justify-between text-[11px] text-zinc-500">
+		<div class="mt-1 flex justify-between text-xs text-ink-soft">
 			<span>{hourLabel(0)}</span>
 			<span>{hourLabel(12)}</span>
 			<span>{hourLabel(23)}</span>
 		</div>
-		<p class="mt-1 h-4 text-xs text-zinc-400">
+		<p class="mt-1 h-4 text-xs text-ink-soft">
 			{#if picked !== null}
 				{hourLabel(picked)}: {n(today.byHour[picked])} requests
 			{:else}
@@ -152,13 +152,13 @@
 			{/if}
 		</p>
 	{:else}
-		<p class="mt-4 text-sm text-zinc-400">No requests yet today.</p>
+		<p class="mt-4 text-sm text-ink-soft">No requests yet today.</p>
 	{/if}
 
 	{#if usage.days.length}
 		<h3 class="mt-5 mb-2 text-sm font-semibold">Earlier days</h3>
 		<table class="w-full text-sm">
-			<thead class="text-xs text-zinc-500">
+			<thead class="text-xs text-ink-soft">
 				<tr>
 					<th class="text-left font-normal">Day</th>
 					<th class="text-right font-normal">Watchdeck</th>
@@ -168,7 +168,7 @@
 			<tbody>
 				{#each usage.days as day (day.day)}
 					<tr>
-						<td class="text-zinc-300">{dayLabel(day.day)}</td>
+						<td class="text-ink">{dayLabel(day.day)}</td>
 						<td class="text-right tabular-nums">{n(day.total)}</td>
 						<td class="text-right tabular-nums">
 							{day.elsewhere === null ? '—' : n(day.elsewhere)}

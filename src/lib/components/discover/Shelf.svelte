@@ -14,7 +14,8 @@
 		/** A row of controls under the heading (e.g. service buttons). */
 		controls?: Snippet;
 		watched?: Set<string>;
-		watchlist?: Set<string>;
+		/** A coloured band behind the shelf (Discover, TV guide look). */
+		tone?: 'pink' | 'teal' | null;
 	};
 
 	let {
@@ -25,7 +26,7 @@
 		actions,
 		controls,
 		watched,
-		watchlist
+		tone = null
 	}: Props = $props();
 
 	const k = (i: LibraryItem) => `${i.type}-${i.tmdbId}`;
@@ -56,11 +57,15 @@
 <svelte:window onresize={update} />
 
 {#if items.length}
-	<section class="mb-8">
+	<section
+		class="mb-7 {tone
+			? `-mx-4 px-4 pt-4 pb-3 sm:rounded-lg ${tone === 'pink' ? 'block-pink' : 'block-teal'}`
+			: ''}"
+	>
 		<div class="mb-3 flex items-end justify-between gap-3">
 			<div class="min-w-0">
-				<h2 class="truncate text-lg font-semibold">{title}</h2>
-				{#if subtitle}<p class="truncate text-xs text-zinc-400">{subtitle}</p>{/if}
+				<h2 class="truncate text-[27px] font-semibold">{title}</h2>
+				{#if subtitle}<p class="truncate text-sm text-ink-soft">{subtitle}</p>{/if}
 			</div>
 			{@render actions?.()}
 		</div>
@@ -76,13 +81,13 @@
 					<div class="flex shrink-0 items-end">
 						{#if ranked}
 							<span
-								class="-mr-3 text-7xl leading-none font-black text-zinc-800 [-webkit-text-stroke:2px_#52525b]"
+								class="mr-0.5 pb-9 font-display text-7xl leading-none font-bold"
 								aria-hidden="true"
 							>
 								{i + 1}
 							</span>
 						{/if}
-						<div class="w-28 sm:w-36">
+						<div class="w-[124px] sm:w-36">
 							<PosterCard
 								type={item.type}
 								id={item.tmdbId}
@@ -92,9 +97,8 @@
 								score={item.score}
 								comingUp={item.comingUp}
 								watched={watched?.has(k(item)) ?? false}
-								onWatchlist={watchlist?.has(k(item)) ?? false}
 							/>
-							{#if item.note}<p class="truncate text-[10px] text-sky-400">{item.note}</p>{/if}
+							{#if item.note}<p class="truncate text-[12px] text-ink-soft">{item.note}</p>{/if}
 						</div>
 					</div>
 				{/each}
@@ -105,7 +109,7 @@
 						type="button"
 						onclick={() => page(direction)}
 						aria-label={label}
-						class="absolute top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-900/90 text-2xl leading-none text-white shadow-lg ring-1 ring-zinc-700 transition hover:bg-zinc-700 sm:flex {position}"
+						class="absolute top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-night text-2xl leading-none text-white shadow-lg ring-1 ring-line transition hover:bg-night/90 sm:flex {position}"
 					>
 						{arrow}
 					</button>

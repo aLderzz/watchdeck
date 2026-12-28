@@ -64,25 +64,22 @@
 </script>
 
 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-	<div class="flex gap-1 rounded-md bg-zinc-900 p-1 text-sm">
+	<div class="flex gap-1 rounded-md bg-panel p-1 text-sm">
 		{#each [['all', 'All'], ['movie', 'Movies'], ['show', 'Shows']] as const as [key, label] (key)}
 			<button
 				type="button"
 				onclick={() => (kind = key)}
 				class="rounded px-3 py-1 {kind === key
-					? 'bg-zinc-700 text-white'
-					: 'text-zinc-400 hover:text-white'}"
+					? 'bg-night text-white'
+					: 'text-ink-soft hover:text-ink'}"
 			>
-				{label} <span class="text-xs text-zinc-500">{counts[key]}</span>
+				{label} <span class="text-xs">{counts[key]}</span>
 			</button>
 		{/each}
 	</div>
-	<label class="flex items-center gap-2 text-sm text-zinc-400">
+	<label class="flex items-center gap-2 text-sm text-ink-soft">
 		Sort
-		<select
-			bind:value={sort}
-			class="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-zinc-100"
-		>
+		<select bind:value={sort} class="rounded-md border border-line bg-panel px-2 py-1 text-ink">
 			{#each sorts as s (s.key)}
 				<option value={s.key}>{s.label}</option>
 			{/each}
@@ -91,7 +88,7 @@
 </div>
 
 {#if shown.length === 0}
-	<p class="py-12 text-center text-zinc-400">Nothing here.</p>
+	<p class="py-12 text-center text-ink-soft">Nothing here.</p>
 {:else}
 	<PosterGrid>
 		{#each shown as item (`${item.type}-${item.tmdbId}`)}

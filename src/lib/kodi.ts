@@ -46,6 +46,8 @@ export type NowPlaying = {
 	/** TMDB id of the film or show (from POV's item details), for links and artwork. */
 	tmdbId: number | null;
 	posterPath: string | null;
+	/** Wide artwork, for the full Now playing screen. */
+	backdropPath: string | null;
 	/** Seconds. */
 	time: number;
 	total: number;

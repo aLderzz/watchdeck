@@ -46,15 +46,15 @@
 <div class="mb-3 flex items-center gap-1">
 	<a
 		href={monthHref(shiftMonth(data.month, -1))}
-		class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-zinc-900"
+		class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-panel"
 		aria-label="Previous month"
 	>
 		‹
 	</a>
-	<h2 class="min-w-36 text-center text-lg font-semibold">{monthLabel(data.month)}</h2>
+	<h2 class="min-w-36 text-center text-[27px] font-semibold">{monthLabel(data.month)}</h2>
 	<a
 		href={monthHref(shiftMonth(data.month, 1))}
-		class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-zinc-900"
+		class="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-panel"
 		aria-label="Next month"
 	>
 		›
@@ -62,19 +62,19 @@
 	{#if !isCurrentMonth}
 		<a
 			href={monthHref(data.today.slice(0, 7))}
-			class="ml-1 rounded-full px-3 py-1 text-sm ring-1 ring-zinc-700 hover:bg-zinc-900"
+			class="ml-1 rounded-full px-3 py-1 text-sm ring-1 ring-line hover:bg-panel"
 		>
 			Today
 		</a>
 	{/if}
-	<div class="ml-auto hidden gap-1 rounded-md bg-zinc-900 p-1 text-sm md:flex">
+	<div class="ml-auto hidden gap-1 rounded-md bg-panel p-1 text-sm md:flex">
 		{#each [['month', 'Month'], ['agenda', 'Agenda']] as const as [key, label] (key)}
 			<button
 				type="button"
 				onclick={() => (view = key)}
 				class="rounded px-3 py-1 {view === key
-					? 'bg-zinc-700 text-white'
-					: 'text-zinc-400 hover:text-white'}"
+					? 'bg-night text-white'
+					: 'text-ink-soft hover:text-ink'}"
 			>
 				{label}
 			</button>
@@ -88,7 +88,7 @@
 	{#each filters as f (f.key)}
 		<Chip pressed={filter === f.key} onclick={() => (filter = f.key)}>{f.label}</Chip>
 	{/each}
-	<span class="mx-1 h-5 w-px shrink-0 bg-zinc-700" aria-hidden="true"></span>
+	<span class="mx-1 h-5 w-px shrink-0 bg-raised" aria-hidden="true"></span>
 	<Chip pressed={premieresOnly} onclick={() => (premieresOnly = !premieresOnly)}>Premieres</Chip>
 	<Chip pressed={watchlistOnly} onclick={() => (watchlistOnly = !watchlistOnly)}>
 		Watchlist only
@@ -96,7 +96,7 @@
 </div>
 
 {#if !data.events.ok}
-	<p class="rounded-md border border-red-900 bg-red-950/40 p-4 text-sm">{data.events.message}</p>
+	<p class="rounded-md border border-ink bg-peach p-4 text-sm">{data.events.message}</p>
 {:else}
 	<div class={view === 'agenda' ? '' : 'md:hidden'}>
 		<Agenda events={monthEvents} today={isCurrentMonth ? data.today : `${data.month}-01`} />

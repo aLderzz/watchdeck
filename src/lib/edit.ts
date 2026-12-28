@@ -18,8 +18,11 @@ export type EditAction =
 	| { action: 'show-drop' | 'show-undrop'; tmdbId: number }
 	| { action: 'list-like' | 'list-unlike'; listId: number };
 
-/** Send one change. Resolves when MDBList has accepted it; throws a readable Error if not. */
-export async function edit(change: EditAction): Promise<void> {
+/**
+ * Send one change. Resolves when the tracker has accepted it, with the server's
+ * time (see watchlist.svelte.ts); throws a readable Error if not.
+ */
+export async function edit(change: EditAction): Promise<number> {
 	let res: Response;
 	try {
 		res = await fetch('/api/edit', {
@@ -34,4 +37,6 @@ export async function edit(change: EditAction): Promise<void> {
 		const body = (await res.json().catch(() => null)) as { message?: string } | null;
 		throw new Error(body?.message ?? `Save failed (HTTP ${res.status}).`);
 	}
+	const body = (await res.json().catch(() => null)) as { at?: number } | null;
+	return body?.at ?? 0;
 }

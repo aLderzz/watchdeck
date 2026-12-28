@@ -13,7 +13,6 @@
 	const person = $derived(data.person);
 	const photo = $derived(tmdbImage(person.profilePath, 'h632'));
 	const watched = $derived(new Set(data.watched));
-	const watchlist = $derived(new Set(data.watchlist));
 	const k = (c: { type: string; id: number }) => `${c.type}-${c.id}`;
 
 	const today = new Date().toISOString().slice(0, 10);
@@ -120,7 +119,7 @@
 	});
 
 	const tabClass = (active: boolean) =>
-		`rounded px-3 py-1 ${active ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-white'}`;
+		`rounded px-3 py-1 ${active ? 'bg-night text-white' : 'text-ink-soft hover:text-ink'}`;
 </script>
 
 <svelte:head>
@@ -129,13 +128,13 @@
 
 <section class="mb-8 flex flex-col gap-6 sm:flex-row">
 	<div class="w-36 shrink-0 sm:w-48">
-		<div class="aspect-[2/3] overflow-hidden rounded-md bg-zinc-800 ring-1 ring-zinc-700">
+		<div class="aspect-[2/3] overflow-hidden rounded-md bg-raised ring-1 ring-line">
 			{#if photo}<img src={photo} alt={person.name} class="h-full w-full object-cover" />{/if}
 		</div>
 	</div>
 	<div class="min-w-0 flex-1">
-		<h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{person.name}</h1>
-		<p class="mt-2 flex flex-wrap gap-x-3 text-sm text-zinc-300">
+		<h1 class="text-3xl font-bold sm:text-4xl">{person.name}</h1>
+		<p class="mt-2 flex flex-wrap gap-x-3 text-sm text-ink">
 			{#each facts as fact, i (i)}<span>{fact}</span>{/each}
 		</p>
 
@@ -144,15 +143,15 @@
 				<p class="text-sm">
 					You've seen <strong>{seen}</strong> of {released.length} · {percent}%
 				</p>
-				<div class="mt-1 h-2 overflow-hidden rounded-full bg-zinc-800">
-					<div class="h-full bg-emerald-600" style="width: {percent}%"></div>
+				<div class="mt-1 h-2 overflow-hidden rounded-full bg-raised">
+					<div class="h-full bg-teal" style="width: {percent}%"></div>
 				</div>
 			</div>
 		{/if}
 
 		{#if person.biography}
 			<p
-				class="mt-4 max-w-3xl text-sm leading-relaxed whitespace-pre-line text-zinc-300 {bioOpen
+				class="mt-4 max-w-3xl text-sm leading-relaxed whitespace-pre-line text-ink {bioOpen
 					? ''
 					: 'line-clamp-4'}"
 			>
@@ -161,7 +160,7 @@
 			<button
 				type="button"
 				onclick={() => (bioOpen = !bioOpen)}
-				class="mt-1 text-sm text-zinc-400 hover:text-white"
+				class="mt-1 text-sm text-ink-soft hover:text-ink"
 			>
 				{bioOpen ? 'Show less' : 'Read more'}
 			</button>
@@ -170,28 +169,27 @@
 </section>
 
 {#if data.marksError}
-	<p class="mb-6 text-xs text-zinc-500">Watched marks unavailable: {data.marksError}</p>
+	<p class="mb-6 text-xs text-ink-soft">Watched marks unavailable: {data.marksError}</p>
 {/if}
 
-<Shelf title="Known for" items={knownFor} {watched} {watchlist} />
+<Shelf title="Known for" items={knownFor} {watched} />
 <Shelf
 	title="Best you haven't seen"
 	subtitle="Their highest-rated work you haven't watched"
 	items={bestUnseen}
 	{watched}
-	{watchlist}
 />
 
 <section>
 	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-		<h2 class="text-lg font-semibold">
-			Filmography <span class="text-sm font-normal text-zinc-400">({filmography.length})</span>
+		<h2 class="text-[27px] font-semibold">
+			Filmography <span class="text-sm font-normal text-ink-soft">({filmography.length})</span>
 		</h2>
 		<Chip pressed={hideWatched} onclick={() => (hideWatched = !hideWatched)}>Hide watched</Chip>
 	</div>
 
 	<div class="mb-5 flex flex-wrap gap-3 text-sm">
-		<div class="flex gap-1 rounded-md bg-zinc-900 p-1">
+		<div class="flex gap-1 rounded-md bg-panel p-1">
 			{#each [['all', 'All'], ['movie', 'Films'], ['show', 'Shows']] as const as [value, label] (value)}
 				<button type="button" class={tabClass(kind === value)} onclick={() => (kind = value)}>
 					{label}
@@ -199,7 +197,7 @@
 			{/each}
 		</div>
 		{#if departments.length > 1}
-			<div class="flex gap-1 rounded-md bg-zinc-900 p-1">
+			<div class="flex gap-1 rounded-md bg-panel p-1">
 				<button
 					type="button"
 					class={tabClass(department === 'all')}
@@ -216,7 +214,7 @@
 		{/if}
 		<select
 			bind:value={sort}
-			class="rounded-md bg-zinc-900 px-3 py-1.5 text-zinc-200 ring-1 ring-zinc-800"
+			class="rounded-md bg-panel px-3 py-1.5 text-ink ring-1 ring-line"
 			aria-label="Sort"
 		>
 			<option value="newest">Newest first</option>
@@ -226,7 +224,7 @@
 	</div>
 
 	{#if filmography.length === 0}
-		<p class="py-8 text-center text-zinc-400">Nothing to show with these filters.</p>
+		<p class="py-8 text-center text-ink-soft">Nothing to show with these filters.</p>
 	{:else}
 		<PosterGrid>
 			{#each filmography as c (k(c))}
@@ -241,9 +239,8 @@
 							? { date: c.date, label: c.type === 'movie' ? 'Film release' : 'Series premiere' }
 							: null}
 						watched={watched.has(k(c))}
-						onWatchlist={watchlist.has(k(c))}
 					/>
-					<p class="truncate text-[11px] text-zinc-400" title={c.roles.join(', ')}>
+					<p class="truncate text-xs text-ink-soft" title={c.roles.join(', ')}>
 						{c.roles.join(', ') || (c.date ? '' : 'In development')}
 					</p>
 				</div>

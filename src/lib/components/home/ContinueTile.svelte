@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { plainCode } from '#lib/format.ts';
 	import { freshness, SHOW_STATE_LABEL, type UpNextItem } from '#lib/library.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import PlayButton from '../PlayButton.svelte';
@@ -30,19 +31,19 @@
 </script>
 
 <div class="w-56 shrink-0 sm:w-64">
-	<div class="relative aspect-video overflow-hidden rounded-lg bg-zinc-800 ring-1 ring-zinc-800">
+	<div class="relative aspect-video overflow-hidden rounded-lg bg-raised ring-1 ring-line">
 		<a {href} aria-label={item.title} class="absolute inset-0">
 			{#if src}<img {src} alt="" loading="lazy" class="h-full w-full object-cover" />{/if}
 		</a>
 		{#if fresh}
 			<span
-				class="pointer-events-none absolute top-2 left-2 rounded bg-emerald-700 px-1.5 text-[10px] font-bold text-white"
+				class="pointer-events-none absolute top-2 left-2 rounded bg-teal px-1.5 text-xs font-bold text-ink"
 			>
 				{SHOW_STATE_LABEL[fresh]}
 			</span>
 		{:else if item.isNew}
 			<span
-				class="pointer-events-none absolute top-2 left-2 rounded bg-sky-600 px-1.5 text-[10px] font-bold text-white"
+				class="pointer-events-none absolute top-2 left-2 rounded bg-night px-1.5 text-xs font-bold text-white"
 			>
 				NEW
 			</span>
@@ -62,13 +63,12 @@
 				/>
 			</div>
 		{/if}
-		<div class="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-zinc-900/80">
-			<div class="h-full bg-red-500" style="width: {percent}%"></div>
+		<div class="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-panel">
+			<div class="h-full bg-pink" style="width: {percent}%"></div>
 		</div>
 	</div>
 	<a {href} class="mt-1.5 block truncate text-sm font-semibold hover:underline">{item.title}</a>
-	<a href={episodeHref} class="block truncate text-xs text-zinc-400 hover:underline">
-		<span class="font-mono">{item.code}</span>
-		{item.episodeTitle ?? ''}
+	<a href={episodeHref} class="block truncate text-xs text-ink-soft hover:underline">
+		{[plainCode(item.code), item.episodeTitle].filter(Boolean).join(', ')}
 	</a>
 </div>

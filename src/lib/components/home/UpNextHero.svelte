@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { freshness, friendlyDate, SHOW_STATE_LABEL, type UpNextItem } from '#lib/library.ts';
+	import { plainCode } from '#lib/format.ts';
+	import { freshness, friendlyDate, type UpNextItem } from '#lib/library.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import PlayButton from '../PlayButton.svelte';
 
@@ -9,19 +10,22 @@
 	 * likely to be watched tonight, on the episode's still (or the show's
 	 * backdrop), with a large Play button. The artwork arrives a moment after
 	 * the page, so the card is drawn first on a plain background.
+	 * TV guide look: a full-width navy block, picture on the left.
 	 */
 	type Props = { item: UpNextItem; image: string | null };
 	let { item, image }: Props = $props();
 
 	const fresh = $derived(freshness(item));
 	const src = $derived(tmdbImage(image, 'w780'));
-	// "aired yesterday", "aired Fri 12 Dec": lower case only for the relative words.
-	const aired = $derived.by(() => {
-		if (!item.airDate) return '';
-		const d = friendlyDate(item.airDate);
-		return ` · aired ${d === 'Today' || d === 'Yesterday' ? d.toLowerCase() : d}`;
+	/** "New yesterday" for something that aired since you caught up, else how far you are. */
+	const status = $derived.by(() => {
+		if (fresh && item.airDate) {
+			const d = friendlyDate(item.airDate);
+			const when = d === 'Today' || d === 'Yesterday' ? d.toLowerCase() : d;
+			return `${fresh === 'new-season' ? 'New season' : 'New'} ${when}`;
+		}
+		return item.total ? `${item.watched} of ${item.total} watched` : '';
 	});
-	const percent = $derived(item.total ? Math.round((item.watched / item.total) * 100) : 0);
 	const showHref = $derived(resolve('/show/[id]', { id: String(item.tmdbId) }));
 	const episodeHref = $derived(
 		item.season !== null && item.episode !== null
@@ -34,37 +38,28 @@
 	);
 </script>
 
-<div class="relative h-72 overflow-hidden rounded-2xl bg-zinc-900 ring-1 ring-zinc-800 sm:h-80">
-	{#if src}
-		<img {src} alt="" class="absolute inset-0 h-full w-full object-cover" />
-	{/if}
-	<!-- Darken the bottom so the text stays readable on any picture. -->
-	<div
-		class="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent"
-	></div>
-	<div class="absolute inset-x-4 bottom-4 flex flex-col gap-1">
-		<p
-			class="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-zinc-300 uppercase"
-		>
-			Up next
-			{#if fresh}<span
-					class="rounded bg-emerald-700 px-1.5 font-semibold tracking-normal text-white normal-case"
-				>
-					{SHOW_STATE_LABEL[fresh]}
-				</span>{/if}
-		</p>
-		<a href={showHref} class="truncate text-2xl leading-tight font-extrabold hover:underline">
-			{item.title}
-		</a>
-		<a href={episodeHref} class="truncate text-sm text-zinc-200 hover:underline">
-			<span class="font-mono text-xs text-zinc-400">{item.code}</span>
-			{item.episodeTitle ?? ''}{aired}
-		</a>
-		<div class="mt-1 h-1 overflow-hidden rounded bg-zinc-800">
-			<div class="h-full bg-red-500" style="width: {percent}%"></div>
+<div class="-mx-4 flex min-h-40 bg-night text-white sm:overflow-hidden sm:rounded-lg">
+	<a href={showHref} tabindex="-1" aria-hidden="true" class="relative w-[138px] shrink-0 sm:w-72">
+		{#if src}
+			<img {src} alt="" class="absolute inset-0 h-full w-full object-cover" />
+		{:else}
+			<span class="absolute inset-0 bg-night-track"></span>
+		{/if}
+	</a>
+	<div class="flex min-w-0 flex-1 flex-col justify-between gap-3 px-4 py-3.5">
+		<div>
+			<h2 class="text-[32px] leading-none">
+				<a href={showHref} class="line-clamp-2">{item.title}</a>
+			</h2>
+			<p class="mt-1.5 text-[15px] leading-[1.35]">
+				<a href={episodeHref} class="line-clamp-1">
+					{[plainCode(item.code), item.episodeTitle].filter(Boolean).join(', ')}
+				</a>
+				{status}
+			</p>
 		</div>
-		<div class="mt-2">
-			{#if item.season !== null && item.episode !== null}
+		{#if item.season !== null && item.episode !== null}
+			<div>
 				<PlayButton
 					target={{
 						type: 'episode',
@@ -72,18 +67,10 @@
 						season: item.season,
 						episode: item.episode
 					}}
-					label="Play {item.code}"
+					label="Play"
 					what="{item.title} {item.code}"
-					wide
 				/>
-			{:else}
-				<a
-					href={episodeHref}
-					class="flex w-full justify-center rounded-md bg-zinc-100 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white sm:inline-flex sm:w-auto sm:px-4 sm:py-1.5"
-				>
-					Open {item.code}
-				</a>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</div>
 </div>

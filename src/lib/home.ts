@@ -5,7 +5,8 @@
  * extra (artwork, the film row, tonight's pick, the week's count), so the
  * server sends it a moment later and the page fills it in.
  */
-import { freshness, hasAired, type UpNextItem } from '#lib/library.ts';
+import type { CalendarEvent } from '#lib/calendar.ts';
+import { freshness, hasAired, type LibraryItem, type UpNextItem } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
 
 /** A watchlist film you could start tonight ("Start a film" row). */
@@ -63,3 +64,42 @@ export function homeOrder(items: UpNextItem[], now = Date.now()): UpNextItem[] {
 
 /** How many shows the Continue row shows (after the Up next card). */
 export const CONTINUE_COUNT = 12;
+
+/** How many rows "Coming up for you" and the trending list show (TV guide look). */
+export const COMING_UP_COUNT = 3;
+export const TRENDING_COUNT = 4;
+
+/** The soonest date for each of your titles, leaving out an episode you can already play. */
+export function comingUpRows(
+	events: CalendarEvent[],
+	upNext: UpNextItem[],
+	today: string,
+	now = Date.now()
+): CalendarEvent[] {
+	// Out today and already in Up Next: it's not "coming up" any more.
+	const playable = new Set(
+		upNext.filter((i) => hasAired(i, now)).map((i) => `${i.tmdbId}:${i.code}`)
+	);
+	const seen = new Set<string>();
+	return events
+		.filter((e) => e.date >= today && !playable.has(`${e.tmdbId}:${e.code}`))
+		.toSorted((a, b) => a.date.localeCompare(b.date))
+		.filter((e) => {
+			const key = `${e.type}-${e.tmdbId}`;
+			return !seen.has(key) && seen.add(key);
+		})
+		.slice(0, COMING_UP_COUNT);
+}
+
+/** The top of both trending charts, shows and films taking turns. */
+export function trendingRows(chart: { movies: LibraryItem[]; shows: LibraryItem[] }) {
+	const rows: Pick<LibraryItem, 'type' | 'tmdbId' | 'title' | 'year'>[] = [];
+	for (let i = 0; i < TRENDING_COUNT; i++) {
+		for (const item of [chart.shows[i], chart.movies[i]]) {
+			if (!item) continue;
+			const { type, tmdbId, title, year } = item;
+			rows.push({ type, tmdbId, title, year });
+		}
+	}
+	return rows.slice(0, TRENDING_COUNT);
+}

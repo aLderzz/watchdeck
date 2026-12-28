@@ -9,6 +9,7 @@
 	import { quick } from '#lib/quick.svelte.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import { showToast, trySave } from '#lib/toast.svelte.ts';
+	import { isListed, toggleWatchlist } from '#lib/watchlist.svelte.ts';
 	import TrailerPlayer from './TrailerPlayer.svelte';
 
 	/** The poster quick menu: one sheet for the whole app, opened by openQuick(). */
@@ -16,7 +17,6 @@
 	type Details = {
 		trailerUrl: string | null;
 		releaseDate: string | null;
-		onWatchlist: boolean | null;
 		watched: boolean | null;
 	};
 
@@ -74,20 +74,12 @@
 		}
 	}
 
-	async function toggleWatchlist() {
-		if (!item || !details || busy) return;
-		busy = true;
-		const adding = !details.onWatchlist;
-		const { type, id, title } = item;
-		const ok = await trySave(
-			() => edit({ action: adding ? 'watchlist-add' : 'watchlist-remove', type, tmdbId: id }),
-			adding ? `Added ${title} to your watchlist` : `Removed ${title} from your watchlist`
-		);
-		busy = false;
-		if (ok) {
-			close();
-			void invalidateAll();
-		}
+	const listed = $derived(item ? isListed(item.type, item.id) : null);
+
+	function tapWatchlist() {
+		if (!item) return;
+		toggleWatchlist(item);
+		close();
 	}
 
 	async function markWatched() {
@@ -119,7 +111,7 @@
 			: null
 	);
 	const row =
-		'flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] hover:bg-zinc-800 active:bg-zinc-800 disabled:opacity-50';
+		'flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] hover:bg-raised active:bg-raised disabled:opacity-50';
 </script>
 
 <svelte:window onkeydown={(e: KeyboardEvent) => e.key === 'Escape' && close()} />
@@ -129,24 +121,24 @@
 		type="button"
 		aria-label="Close menu"
 		onclick={close}
-		class="fixed inset-0 z-[55] bg-black/60"
+		class="fixed inset-0 z-[55] bg-night/60"
 	></button>
 	<div
 		role="dialog"
 		aria-modal="true"
 		aria-label="{item.title} actions"
-		class="fixed inset-x-0 bottom-0 z-[56] rounded-t-2xl bg-zinc-900 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-2xl ring-1 ring-zinc-700 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-96 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-2"
+		class="fixed inset-x-0 bottom-0 z-[56] rounded-t-2xl bg-panel pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-2xl ring-1 ring-line sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-96 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-2"
 	>
-		<div class="mx-auto mt-2 h-1 w-10 rounded-full bg-zinc-700 sm:hidden"></div>
-		<div class="flex items-center gap-3 border-b border-zinc-800 px-5 py-3">
-			<div class="h-16 w-11 shrink-0 overflow-hidden rounded bg-zinc-800">
+		<div class="mx-auto mt-2 h-1 w-10 rounded-full bg-raised sm:hidden"></div>
+		<div class="flex items-center gap-3 border-b border-line px-5 py-3">
+			<div class="h-16 w-11 shrink-0 overflow-hidden rounded bg-raised">
 				{#if item.posterPath}
 					<img src={tmdbImage(item.posterPath, 'w92')} alt="" class="h-full w-full object-cover" />
 				{/if}
 			</div>
 			<div class="min-w-0">
 				<p class="truncate font-semibold">{item.title}</p>
-				<p class="text-xs text-zinc-400">
+				<p class="text-xs text-ink-soft">
 					{item.year ?? '—'} · {item.type === 'movie' ? 'Movie' : 'Show'}{details?.watched
 						? ' · ✓ Watched'
 						: ''}
@@ -155,12 +147,12 @@
 		</div>
 
 		{#if !details}
-			<p class="px-5 py-6 text-center text-sm text-zinc-500">Loading…</p>
+			<p class="px-5 py-6 text-center text-sm text-ink-soft">Loading…</p>
 		{:else}
 			<!-- Play shows with no box too (0.9.5): it opens the "Add your Kodi box" sheet. -->
 			{#if released}
 				<button type="button" onclick={play} disabled={busy} class={row}>
-					<span class="flex w-5 justify-center text-red-500">
+					<span class="flex w-5 justify-center text-danger">
 						<svg viewBox="0 0 16 16" aria-hidden="true" class="h-3.5 w-3.5 fill-current">
 							<path d="M4 2.5v11l9.5-5.5z" />
 						</svg>
@@ -170,23 +162,32 @@
 			{/if}
 			{#if details.trailerUrl}
 				<button type="button" onclick={openTrailer} class={row}>
-					<span class="w-5 text-center text-zinc-400">🎬</span> Watch trailer
+					<span class="flex w-5 justify-center">
+						<svg
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+							class="h-[18px] w-[18px] fill-none stroke-current stroke-2"
+						>
+							<rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9l5 3-5 3z" />
+						</svg>
+					</span>
+					Watch trailer
 				</button>
 			{/if}
-			{#if details.onWatchlist !== null}
-				<button type="button" onclick={toggleWatchlist} disabled={busy} class={row}>
-					<span class="w-5 text-center text-sky-400">{details.onWatchlist ? '✓' : '＋'}</span>
-					{details.onWatchlist ? 'Remove from watchlist' : 'Add to watchlist'}
+			{#if listed !== null}
+				<button type="button" onclick={tapWatchlist} class={row}>
+					<span class="w-5 text-center text-ink-soft">{listed ? '✓' : '＋'}</span>
+					{listed ? 'Remove from watchlist' : 'Add to watchlist'}
 				</button>
 			{/if}
 			{#if item.type === 'movie' && released && details.watched === false}
 				<button type="button" onclick={markWatched} disabled={busy} class={row}>
-					<span class="w-5 text-center text-emerald-400">✓</span> Mark watched
+					<span class="w-5 text-center text-ink">✓</span> Mark watched
 				</button>
 			{/if}
 			{#if href}
 				<a {href} onclick={close} class={row}>
-					<span class="w-5 text-center text-zinc-400">ⓘ</span> Details
+					<span class="w-5 text-center text-ink-soft">ⓘ</span> Details
 				</a>
 			{/if}
 		{/if}
