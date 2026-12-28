@@ -3,6 +3,13 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+Unreleased, cast and info while watching (28 December 2026):
+
+- **Cast and info:** a button in Now playing opens the series' (or film's) summary and cast, with this episode's guest stars at the end. The summary is never the episode's, so it can't spoil it.
+- **Actors:** tap one to see what you've seen them in and what else they're in, with a + for your watchlist.
+- **Live only:** the server holds just the title on screen, in memory, and drops it when something else plays, playback stops or nobody has looked for five minutes. The cast isn't part of the 2-second poll. An actor is one TMDB call per tap, guest stars one per episode, and nothing is written to disk.
+- **When TMDB is down:** names and roles come from Kodi instead (not yet confirmed on a real Kodi). If Kodi sends no usable TMDB ID, the button is hidden.
+
 Unreleased, TV guide look and one-tap + (28 December 2026):
 
 - **New look:** yellow, navy, pink and teal, with the Barlow typefaces (bundled, so nothing loads from Google). The colours are theme variables in `layout.css`. The phone header names the page (Home shows the date) with Search beside it, and the tabs are now words: Home, Discover, Calendar, Watchlist, More. Remote is in Now playing and under More.

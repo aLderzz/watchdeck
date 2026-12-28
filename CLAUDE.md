@@ -113,6 +113,8 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
     those, not Tailwind's palette. The look follows `dev/design`.
   - Bottom `TabBar` on phones (Home, Discover, Calendar, Watchlist, More); the Now playing bar
     (`components/nowplaying/`) sits above it. Heights: `--tabs` and `--mini`.
+  - Cast and info is live only: `server/now-info.ts` holds the title on screen per Kodi box, in
+    memory. Don't cache its actor or guest star calls, and don't add cast to `/api/kodi/now`.
   - Now playing's screens are shallow history entries (`page.state.now`, `lib/player.svelte.ts`), so
     Back closes them.
   - `WatchlistButton` is the one-tap +. Its state is `lib/watchlist.svelte.ts`, from the layout's

@@ -79,6 +79,7 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
+- **Cast and info while watching** (being tested): who's in what's playing, and what else you've seen them in.
 - **TV guide look** (being tested): new colours and type, Coming up and trending on Home, a one-tap + on every poster, and a full-screen Now playing.
 - **Customisable Home** (0.10.0, being tested): move, rename or remove Home's sections, and add any shelf from Discover (your lists, charts, filters) with Edit Home.
 - **Play front and centre** (0.9.5, being tested): Play always shows (it asks you to add your Kodi box if there isn't one), a big Play on episode pages, a sticky Play bar on phones and bigger Play buttons in lists.
