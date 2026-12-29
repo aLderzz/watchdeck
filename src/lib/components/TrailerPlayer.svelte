@@ -66,12 +66,13 @@
 			class="h-full w-full"
 		></iframe>
 	</div>
+	<!-- White in both themes: the screen behind is always black. -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- external YouTube link -->
 	<a
 		href={url}
 		target="_blank"
 		rel="noopener noreferrer"
-		class="absolute bottom-3 text-xs text-ink-soft underline"
+		class="absolute bottom-3 text-xs text-white/75 underline"
 	>
 		Not playing? Open in YouTube
 	</a>
