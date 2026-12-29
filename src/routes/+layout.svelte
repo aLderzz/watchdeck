@@ -12,6 +12,7 @@
 	import KodiSetupSheet from '#lib/components/KodiSetupSheet.svelte';
 	import TabBar from '#lib/components/TabBar.svelte';
 	import { np } from '#lib/nowplaying.svelte.ts';
+	import { canGoBack, noteFirstPage } from '#lib/back.ts';
 	import { canGrow, grown } from '#lib/grow.ts';
 	import { headerTitle } from '#lib/page-title.ts';
 	import { hideToast, toast } from '#lib/toast.svelte.ts';
@@ -70,11 +71,8 @@
 	});
 
 	/** Pages without a tab have a Back button on phones: an app from the home screen may have no other. */
-	let cameFromHere = $state(false);
-	afterNavigate(({ from }) => {
-		if (from) cameFromHere = true;
-	});
-	const goBack = () => (cameFromHere ? history.back() : void goto(resolve('/')));
+	const goBack = () => (canGoBack() ? history.back() : void goto(resolve('/')));
+	afterNavigate(noteFirstPage);
 
 	/**
 	 * Pages that must fit the phone screen exactly, with no scrolling (the
