@@ -48,7 +48,10 @@ const work = path.join(ROOT, '.kodi-build');
 const stage = path.join(work, ADDON_ID);
 const dist = path.join(ROOT, 'dist');
 
-const { version } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+// ADDON_VERSION: test builds only, e.g. 0.12.0~beta7 (kodi-test-build.yml).
+const version =
+	process.env.ADDON_VERSION ||
+	JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 if (!existsSync(path.join(ROOT, 'build', 'index.js'))) {
 	console.error('No build/ yet: run `npm run build` first.');
 	process.exit(1);
@@ -138,7 +141,8 @@ const files = listFiles(stage).map((rel) => {
 });
 
 mkdirSync(dist, { recursive: true });
-const zip = path.join(dist, `${ADDON_ID}-${version}.zip`);
+// No "~" in the file name: GitHub changes it on uploads.
+const zip = path.join(dist, `${ADDON_ID}-${version.replace('~', '-')}.zip`);
 writeZip(zip, files);
 const mb = (statSync(zip).size / 1024 / 1024).toFixed(1);
 console.log(

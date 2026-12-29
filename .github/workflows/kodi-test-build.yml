@@ -1,0 +1,72 @@
+# Builds the Kodi add-on from any branch, to try on one box before merging.
+#
+# Actions > Kodi test build > Run workflow > pick the branch. The zip goes on a
+# GitHub pre-release; install it on the test box with "Install from zip file".
+# It never touches the Kodi repository on GitHub Pages, so no other box is
+# offered it. The releases are public, like the repo.
+#
+# Versions look like 0.12.0~beta7 (7 is this workflow's run number). Kodi sorts
+# "~" before the plain version, so the test box still updates to 0.12.0 itself.
+# If the branch's version is already released, the next patch number is used:
+# Kodi stops updating a box whose zip is older than the repository's version.
+#
+# For a pull request from a fork, read its changes first, then push them to a
+# branch here: the build has the TMDB token.
+name: Kodi test build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # to create the pre-release
+
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Work out the test version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          base=$(node scripts/test-version.mjs "$latest")
+          echo "ADDON_VERSION=$base~beta$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          # Tags can't contain "~". Not "v…", which is what starts a real release.
+          echo "TAG=test-$base-beta$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Check the TMDB token secret is set
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+        run: |
+          if [ -z "$TMDB_READ_TOKEN" ]; then
+            echo "::error::Add the TMDB_READ_TOKEN repository secret first"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+      - name: Build the add-on zip
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID || secrets.TRAKT_CLIENT_ID }}
+        run: npm run kodi:zip
+
+      # --latest=false: the newest real release stays the one GitHub calls "Latest".
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" dist/service.watchdeck-*.zip \
+            --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "Test build $ADDON_VERSION" \
+            --notes "For testing only, built from \`$GITHUB_REF_NAME\`. Most people want the latest release instead."
+          echo "Test build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
