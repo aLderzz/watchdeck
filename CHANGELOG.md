@@ -8,13 +8,22 @@ Unreleased, black glass look and fewer taps (29 December 2026):
 - **New look:** near-black, with each page's own artwork blurred and nearly grey behind see-through panels. Red means play, a date or what's selected, and nothing else. Pictures are slightly dimmed so they're easier on the eyes at night. The typeface is DM Sans (bundled).
 - **Light or dark:** More has a Light, Dark or Match phone switch, kept in a cookie on that phone. Dark is the default.
 - **Home:** five sections: Up next, Continue watching, Coming up (the next seven days as posters, tap one to see just that day), Your watchlist (what's out, each with a play button) and Trending. Pick for tonight, Start a film and This week are off for new accounts but still in Edit Home. If you've edited Home, it stays as you left it.
-- **Now playing:** one page to scroll: picture, controls, cast, summary. The subtitles and audio buttons show what's on. The bar above the tabs has pause and stop. Stop and Next episode act straight away, with no "are you sure?"; the Remote's own buttons are unchanged.
+- **Now playing:** one page to scroll: picture, controls, cast, summary. The subtitles and audio buttons show what's on. The bar above the tabs has pause and stop; its Stop asks first, as it's right beside Pause. Stop and Next episode in the player act straight away; the Remote's own buttons are unchanged.
 - **More is a page:** light or dark, hide spoilers, links to Up Next, Watchlist and Settings, and what you watched lately.
 - **Calendar:** the month in posters with the list underneath. Tap a day to see only that day. The agenda and month views are now one page.
 - **Posters:** just the picture, the title, one tag at most and the +. The year, score and an actor's part are in the hold-down menu, which now also opens on iPhones; the ⋯ button is gone. A tapped poster grows into its page on browsers that support it.
 - **Back button** on film, show, episode, actor and list pages on phones.
 - **Remote:** the same layout, in the new colours.
 - **Requests:** Home asks Trakt and MDBList for exactly what it did before. The first load asks TMDB for up to a few more pages for the Coming up pictures, kept for a day.
+
+- **Fixes from review:**
+  - More, History and pages with a cast no longer stop with an error after a season is marked watched in one go, or when TMDB lists an actor twice (their parts are now shown together).
+  - Back goes to the previous page after a refresh, and to Home when there isn't one.
+  - A title taken off your watchlist leaves Home and the Watchlist page at once.
+  - Coming up leaves out a season you can already play, and Trending keeps its place when Home refreshes.
+  - The cast fills in when TMDB comes back, and guest stars that fail to load aren't asked for every 2 seconds.
+  - A slow, outdated answer can't replace newer library data.
+  - The trailer's YouTube link can be read in light mode.
 
 Unreleased, cast and info while watching (28 December 2026):
 
