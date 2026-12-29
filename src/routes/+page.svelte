@@ -18,6 +18,7 @@
 	import type { ShelfViews } from '#lib/server/shelf-views.ts';
 	import { defaultTitle, type HomeSection, type ShelfConfig } from '#lib/shelves.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
+	import { isListed } from '#lib/watchlist.svelte.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -65,6 +66,13 @@
 	// The shelves added from Discover, likewise (0.10.0).
 	let shelves = $state<ShelfViews | null>(null);
 	let shelvesLoaded = $state(false);
+	// Trending too, so a refresh doesn't blank the row or lose your place in it.
+	let trendingRow = $state<Awaited<PageProps['data']['trending']>>(null);
+	let trendingLoaded = $state(false);
+	/** Minus what you've just taken off (the hold-down menu): the extras only change on the next load. */
+	const toWatch = $derived(
+		(extras?.toWatch ?? []).filter((t) => isListed(t.type, t.tmdbId) !== false)
+	);
 	$effect(() => {
 		let current = true;
 		// A shelf just added in Edit Home isn't in the old answer: show its
@@ -83,6 +91,11 @@
 			if (!current) return;
 			shelves = x;
 			shelvesLoaded = true;
+		});
+		void data.trending.then((x) => {
+			if (!current) return;
+			trendingRow = x;
+			trendingLoaded = true;
 		});
 		return () => {
 			current = false;
@@ -177,9 +190,9 @@
 			{#snippet actions()}
 				<a href={resolve('/watchlist')} class={more}>All</a>
 			{/snippet}
-			{#if extras.toWatch.length}
+			{#if toWatch.length}
 				<div class={row}>
-					{#each extras.toWatch as t (`${t.type}-${t.tmdbId}`)}
+					{#each toWatch as t (`${t.type}-${t.tmdbId}`)}
 						<div class="w-[116px] shrink-0 sm:w-36">
 							<PosterCard
 								type={t.type}
@@ -211,29 +224,27 @@
 {#snippet trending(s: ShelfConfig)}
 	{@const name = s.title ?? `Trending on ${service}`}
 	<!-- The titles arrive a moment after the page. -->
-	{#await data.trending}
+	{#if !trendingLoaded}
 		{@render emptyPosters(name)}
-	{:then rows}
-		{#if rows?.ok}
-			<Panel title={name}>
-				<div class={row}>
-					{#each rows.data as t (`${t.type}-${t.tmdbId}`)}
-						<div class="w-[116px] shrink-0 sm:w-36">
-							<PosterCard
-								type={t.type}
-								id={t.tmdbId}
-								title={t.title}
-								year={t.year}
-								posterPath={t.posterPath}
-							/>
-						</div>
-					{/each}
-				</div>
-			</Panel>
-		{:else if rows}
-			{@render problem(name, rows.message)}
-		{/if}
-	{/await}
+	{:else if trendingRow?.ok}
+		<Panel title={name}>
+			<div class={row}>
+				{#each trendingRow.data as t (`${t.type}-${t.tmdbId}`)}
+					<div class="w-[116px] shrink-0 sm:w-36">
+						<PosterCard
+							type={t.type}
+							id={t.tmdbId}
+							title={t.title}
+							year={t.year}
+							posterPath={t.posterPath}
+						/>
+					</div>
+				{/each}
+			</div>
+		</Panel>
+	{:else if trendingRow}
+		{@render problem(name, trendingRow.message)}
+	{/if}
 {/snippet}
 
 {#snippet continueRow(s: ShelfConfig)}

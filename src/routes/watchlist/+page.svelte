@@ -1,9 +1,15 @@
 <script lang="ts">
 	import LibraryGrid from '#lib/components/LibraryGrid.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import { isListed } from '#lib/watchlist.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	/** Minus what you've just taken off, so it goes at once (Undo brings it back). */
+	const items = $derived(
+		data.items.ok ? data.items.data.filter((i) => isListed(i.type, i.tmdbId) !== false) : []
+	);
 </script>
 
 <svelte:head>
@@ -15,5 +21,5 @@
 {#if !data.items.ok}
 	<p class="glass p-4 text-sm">{data.items.message}</p>
 {:else}
-	<LibraryGrid items={data.items.data} canSortByAdded watched={data.watched} />
+	<LibraryGrid {items} canSortByAdded watched={data.watched} />
 {/if}
