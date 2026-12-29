@@ -46,15 +46,21 @@ export async function loadInfo(): Promise<void> {
 	const p = np.playing;
 	if (!p?.hasInfo) return;
 	const key = titleKey(p);
-	if (nowInfo.key === key) return;
-	dropInfo();
+	// Kodi's own names stood in while TMDB was down, and the poll says it's back:
+	// ask again, leaving the names on screen meanwhile.
+	const upgrade =
+		nowInfo.key === key && !nowInfo.loading && nowInfo.info?.tmdbId === null && !!p.tmdbId;
+	if (nowInfo.key === key && !upgrade) return;
+	if (!upgrade) dropInfo();
 	nowInfo.key = key;
 	nowInfo.loading = true;
 	try {
 		const { info } = await ask<{ info: NowInfo }>(false);
 		if (nowInfo.key === key) nowInfo.info = info;
 	} catch (err) {
-		if (nowInfo.key === key) nowInfo.error = err instanceof Error ? err.message : String(err);
+		if (nowInfo.key === key && !upgrade) {
+			nowInfo.error = err instanceof Error ? err.message : String(err);
+		}
 	} finally {
 		if (nowInfo.key === key) nowInfo.loading = false;
 	}

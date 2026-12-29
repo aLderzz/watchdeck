@@ -81,9 +81,10 @@
 		observer.observe(node);
 		return () => observer.disconnect();
 	}
+	// Text, not `p`: every 2 s poll makes a new `p`, which would ask again each time after a failure.
+	const episode = $derived(p ? `${p.season}|${p.episode}` : '');
 	$effect(() => {
-		void p?.episode;
-		void p?.season;
+		void episode;
 		// Untracked: a failed answer must not set this off again.
 		if (castSeen && info?.tmdbId) untrack(() => void loadGuests());
 	});
