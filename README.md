@@ -79,9 +79,9 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
-- **Black glass look** (being tested): dark or light, artwork behind glass panels, a five-section Home, one-page Now playing, a More page and a poster Calendar.
-- **Cast and info while watching** (being tested): who's in what's playing, and what else you've seen them in.
-- **One-tap +** (being tested): on every poster, with Undo. Also Coming up and trending on Home, and a full-screen Now playing.
+- **Black glass look** (0.11.0, being tested): dark or light, artwork behind glass panels, a five-section Home, one-page Now playing, a More page and a poster Calendar.
+- **Cast and info while watching** (0.11.0, being tested): who's in what's playing, and what else you've seen them in.
+- **One-tap +** (0.11.0, being tested): on every poster, with Undo. Also Coming up and trending on Home, and a full-screen Now playing.
 - **Customisable Home** (0.10.0, being tested): move, rename or remove Home's sections, and add any shelf from Discover (your lists, charts, filters) with Edit Home.
 - **Play front and centre** (0.9.5, being tested): Play always shows (it asks you to add your Kodi box if there isn't one), a big Play on episode pages, a sticky Play bar on phones and bigger Play buttons in lists.
 - **New Home page** (0.8.0, being tested): a big Up next card, Continue watching in one row, Pick for tonight and Start a film.

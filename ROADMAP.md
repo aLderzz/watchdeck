@@ -1,6 +1,6 @@
 # Watchdeck roadmap
 
-Status as of 29 December 2026 (0.10.0, with unreleased work). See `CHANGELOG.md` for details of each phase.
+Status as of 29 December 2026 (0.11.0). See `CHANGELOG.md` for details of each phase.
 
 ## Completed
 
@@ -41,9 +41,9 @@ Status as of 29 December 2026 (0.10.0, with unreleased work). See `CHANGELOG.md`
 | —     | Play front and centre (0.9.5)        | Play always shows (no box: "Add your Kodi box" sheet); "Airs …" when not out; big Play on episode pages; sticky Play bar on phones; red list buttons       |
 | —     | MDBList usage (0.9.7)                | Usage card on Status (by cause, by hour, used elsewhere); "running low" line on Home; Discover kept on disk; daily shared charts; date refresh twice a day |
 | —     | Customisable Home (0.10.0)           | Edit Home: move, rename or remove Home's sections; add Discover shelves (lists, charts, filters); one shared editor     |
-| —     | One-tap + and full-screen player     | + on every poster with Undo; full-screen Now playing. Tested only against pretend services and a pretend Kodi |
-| —     | Cast and info while watching         | Summary, cast, guest stars and actor screens in Now playing; live only, nothing on disk |
-| —     | Black glass look, fewer taps         | Dark or light; five-section Home; one-page player; More page; poster Calendar; original remote layout. Tested only against pretend services and a pretend Kodi |
+| —     | One-tap + and full-screen player (0.11.0) | + on every poster with Undo; full-screen Now playing. Tested only against pretend services and a pretend Kodi |
+| —     | Cast and info while watching (0.11.0) | Summary, cast, guest stars and actor screens in Now playing; live only, nothing on disk |
+| —     | Black glass look, fewer taps (0.11.0) | Dark or light; five-section Home; one-page player; More page; poster Calendar; original remote layout. Tested only against pretend services and a pretend Kodi |
 
 ## Remaining
 
@@ -51,7 +51,8 @@ Status as of 29 December 2026 (0.10.0, with unreleased work). See `CHANGELOG.md`
 
 - Black glass look on a real phone: scrolling stays smooth, the hold-down menu on an iPhone, posters
   growing into their pages, "Match phone", and the server's memory on the Pi.
-- One-tap + and the full-screen player on a real phone, Kodi, Trakt and MDBList account (not released yet).
+- One-tap + and the full-screen player on a real phone, Kodi, Trakt account (tried on a phone with
+  a real MDBList account, 29 December 2026; not yet on a real Kodi box).
 - Cast and info with a real video from POV, including Kodi's own cast list while TMDB can't be reached.
 - 0.9.5 on the phone: Play on episode pages, the sticky Play bar (it sits above Now playing
   while something plays), the "Add your Kodi box" sheet in a browser with no box, and the bigger
