@@ -47,7 +47,9 @@ async function load<T>(
 	ttlMs: number,
 	fn: () => Promise<T>,
 	/** An older answer to fall back on if this fetch fails (a kept copy from disk). */
-	fallback?: Good
+	fallback?: Good,
+	/** Called with the answer if it's still current when it arrives (to keep it on disk). */
+	onCurrent?: (value: T) => void
 ): Promise<T> {
 	const hit = store.get(key);
 	if (hit && hit.expires > Date.now()) {
@@ -60,20 +62,35 @@ async function load<T>(
 	const pending = inFlight.get(key);
 	if (pending) return pending as Promise<T>;
 
+	const startedAt = Date.now();
 	const promise: Promise<T> = fn()
 		.then((value) => {
 			// Outdated while it was being fetched (e.g. + tapped mid-load): give this
 			// answer to whoever asked, but don't keep it as current.
-			const current = inFlight.get(key) === promise;
-			const expires = current ? Date.now() + ttlMs : 0;
-			store.set(key, { expires, good: { value, savedAt: Date.now() } });
-			clearStale(key);
-			sweep();
+			const good = { value, savedAt: Date.now() };
+			if (inFlight.get(key) === promise) {
+				store.set(key, { expires: Date.now() + ttlMs, good });
+				clearStale(key);
+				onCurrent?.(value);
+				sweep();
+				return value;
+			}
+			// It's only a better fallback, unless a request sent after it already answered.
+			const entry = store.get(key);
+			if (!entry?.good || entry.good.savedAt < startedAt) {
+				store.set(key, { expires: 0, ...entry, good });
+			}
 			return value;
 		})
 		.catch((err: unknown) => {
-			const good = store.get(key)?.good ?? fallback;
-			store.set(key, { expires: Date.now() + ERROR_TTL, good, error: err });
+			const entry = store.get(key);
+			const good = entry?.good ?? fallback;
+			if (inFlight.get(key) === promise) {
+				store.set(key, { expires: Date.now() + ERROR_TTL, good, error: err });
+			} else if (entry?.good && entry.good.savedAt >= startedAt) {
+				// An outdated request failed, but a later one has answered: use that.
+				return entry.good.value as T;
+			}
 			if (good) return serveStale(key, good, err) as T;
 			throw err;
 		})
@@ -255,19 +272,17 @@ export async function keep(key: string, value: unknown): Promise<void> {
 
 /** Like `cached`, plus a kept copy on disk that is served straight after a restart. */
 export async function cachedKept<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
-	const fetchAndKeep = async () => {
-		const value = await fn();
-		await keep(key, value);
-		return value;
-	};
-	if (store.has(key)) return load(key, ttlMs, fetchAndKeep);
+	// Only an answer that's still current: an outdated one on disk would be
+	// served as up to date after a restart.
+	const keepIt = (value: T) => void keep(key, value);
+	if (store.has(key)) return load(key, ttlMs, fn, undefined, keepIt);
 	const copy = (await loadKept()).get(key);
 	if (copy && !copy.outdated && Date.now() - copy.savedAt < ttlMs) {
 		// Still current: use it as if it had been fetched at savedAt.
 		store.set(key, { expires: copy.savedAt + ttlMs, good: copy });
 		return copy.value as T;
 	}
-	return load(key, ttlMs, fetchAndKeep, copy);
+	return load(key, ttlMs, fn, copy, keepIt);
 }
 
 /**
