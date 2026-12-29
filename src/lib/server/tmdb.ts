@@ -213,6 +213,25 @@ type RawCast = {
 	profile_path: string | null;
 };
 
+/**
+ * TMDB lists someone once per part, so an actor with two parts comes twice.
+ * Show them once with both ("Twin A / Twin B"): the lists on screen are keyed
+ * by person, and a repeated key stops the page.
+ */
+function toCast(raw: RawCast[]): CastMember[] {
+	const people = new Map<number, CastMember>();
+	for (const c of raw) {
+		const character = c.character ?? c.roles?.[0]?.character ?? '';
+		const known = people.get(c.id);
+		if (!known) {
+			people.set(c.id, { id: c.id, name: c.name, character, profilePath: c.profile_path });
+		} else if (character && !known.character.split(' / ').includes(character)) {
+			known.character = [known.character, character].filter(Boolean).join(' / ');
+		}
+	}
+	return [...people.values()];
+}
+
 type RawDetails = {
 	id: number;
 	title?: string;
@@ -312,12 +331,7 @@ function normalise(raw: RawDetails, type: MediaType, country: string): TitleDeta
 			type === 'show' && seasons
 				? `${seasons} season${seasons === 1 ? '' : 's'}${raw.status ? ` · ${raw.status}` : ''}`
 				: null,
-		cast: cast.map((c) => ({
-			id: c.id,
-			name: c.name,
-			character: c.character ?? c.roles?.[0]?.character ?? '',
-			profilePath: c.profile_path
-		})),
+		cast: toCast(cast),
 		crew:
 			type === 'movie'
 				? (raw.credits?.crew ?? [])
@@ -749,12 +763,7 @@ const episodeKey = (showId: number, season: number, number: number) =>
 	`tmdb:episode:v1:${showId}:${season}:${number}`;
 
 const guestStarsOf = (raw: { guest_stars?: RawCast[] }): CastMember[] =>
-	(raw.guest_stars ?? []).slice(0, 20).map((c) => ({
-		id: c.id,
-		name: c.name,
-		character: c.character ?? '',
-		profilePath: c.profile_path
-	}));
+	toCast((raw.guest_stars ?? []).slice(0, 20));
 
 const MIN_EPISODE_VOTES = 5;
 
