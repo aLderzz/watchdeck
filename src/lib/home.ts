@@ -87,12 +87,18 @@ export function comingUpRows(
 	now = Date.now()
 ): CalendarEvent[] {
 	// Out today and already in Up Next: it's not "coming up" any more.
-	const playable = new Set(
-		upNext.filter((i) => hasAired(i, now)).map((i) => `${i.tmdbId}:${i.code}`)
+	const playable = new Map(
+		upNext.filter((i) => i.code && hasAired(i, now)).map((i) => [i.tmdbId, i.code])
 	);
+	// A season out in one go is one row, "S03E01–E08": compare with its first episode.
+	const canPlay = (e: CalendarEvent) => {
+		const next = e.type === 'show' ? playable.get(e.tmdbId) : undefined;
+		if (!next || !e.code) return false;
+		return next.localeCompare(e.code.split('–')[0], 'en', { numeric: true }) >= 0;
+	};
 	const seen = new Set<string>();
 	return events
-		.filter((e) => e.date >= today && !playable.has(`${e.tmdbId}:${e.code}`))
+		.filter((e) => e.date >= today && !canPlay(e))
 		.toSorted((a, b) => a.date.localeCompare(b.date))
 		.filter((e) => {
 			const key = `${e.type}-${e.tmdbId}`;
