@@ -44,7 +44,8 @@
 			<section class="glass px-3.5 pt-4 pb-1">
 				<h2 class="mb-2 text-xl">{day.label}</h2>
 				<ul class="divide-y divide-line">
-					{#each day.entries as entry (`${entry.type}-${entry.tmdbId}-${entry.watchedAt}`)}
+					<!-- By position too: a season marked watched at once shares one time, and a repeated key stops the page. -->
+					{#each day.entries as entry, i (`${entry.type}-${entry.tmdbId}-${entry.watchedAt}-${i}`)}
 						{@const poster = tmdbImage(entry.posterPath, 'w92')}
 						<li>
 							<a href={href(entry)} class="flex items-center gap-3 py-2">

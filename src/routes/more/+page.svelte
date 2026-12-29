@@ -132,7 +132,8 @@
 	{#if !data.recent.ok}
 		<p class="pb-3 text-base" role="alert">{data.recent.message}</p>
 	{:else}
-		{#each data.recent.data as e (`${e.type}-${e.tmdbId}-${e.watchedAt}`)}
+		<!-- By position too: a season marked watched at once shares one time, and a repeated key stops the page. -->
+		{#each data.recent.data as e, i (`${e.type}-${e.tmdbId}-${e.watchedAt}-${i}`)}
 			{@const poster = tmdbImage(e.posterPath, 'w92')}
 			<a href={href(e)} class="flex min-h-[74px] items-center gap-3 border-t border-line">
 				<span class="h-[58px] w-10 shrink-0 overflow-hidden rounded-md bg-raised">
