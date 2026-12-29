@@ -141,12 +141,24 @@ npm run build               # production build into build/
 $env:ORIGIN='http://localhost:5199'; $env:PORT='5199'; node --env-file=.env build
 ```
 
+- **Trying a branch:** `npm run try:pretend` (made-up data) or `npm run try:real` (tokens from `.env`)
+  builds it and opens it on http://localhost:5199. Add `-- --tailscale` for a phone, or `-- --wifi`
+  (pretend only). Ask the owner before opening it to the network.
 - **No automated test suite.** Verify with check, lint and build, then exercise the built app:
   - Use headless Chrome over the DevTools protocol at phone size (390×844, touch on).
   - Use `dev/fake-kodi.mjs` for playback, and `dev/fake-services.mjs` for Trakt, MDBList and TMDB.
   - Sign in by POSTing an API key to `/welcome?/key`.
   - Real-device checks (phone, Kodi 21.3 on CoreELEC) are done by the owner.
 - **Production cookies are Secure:** over plain HTTP on the LAN, use the dev server.
+
+## Testing before main
+
+1. Open a pull request: the **Checks** workflow runs check, eslint, prettier and the build.
+2. The owner tries it on their phone (`npm run try:pretend`, then `npm run try:real`).
+3. If it touches Kodi: **Actions › Kodi test build › Run workflow** on the branch, then install the
+   zip from the pre-release on one box. Its version (e.g. `0.12.0~beta7`) is below the real 0.12.0,
+   so that box updates itself after the release. Other boxes are never offered it.
+4. Merge once the owner says so, then release.
 
 ## Releasing (the README no longer covers development)
 

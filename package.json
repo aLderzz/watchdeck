@@ -14,6 +14,8 @@
 		"kodi:zip": "node --env-file-if-exists=.env scripts/build-kodi-addon.mjs",
 		"kodi:repo": "node scripts/build-kodi-repo.mjs",
 		"preview": "vite preview",
+		"try:pretend": "node dev/try.mjs pretend",
+		"try:real": "node dev/try.mjs real",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",

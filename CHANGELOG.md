@@ -3,6 +3,12 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+Testing before main (29 December 2026):
+
+- **Checks** run on every pull request: types, lint, formatting and the build.
+- **Kodi test builds** from any branch, as a pre-release zip to install on one box. Other boxes aren't offered it.
+- **`npm run try:pretend` and `npm run try:real`** run a branch for a computer or phone, with made-up data or real accounts.
+
 0.11.0, black glass look and fewer taps, by upthesmokehole (#22) (29 December 2026):
 
 - **New look:** near-black, with each page's own artwork blurred and nearly grey behind see-through panels. Red means play, a date or what's selected, and nothing else. Pictures are slightly dimmed so they're easier on the eyes at night. The typeface is DM Sans (bundled).

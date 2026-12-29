@@ -10,6 +10,7 @@
 node_modules/
 .svelte-kit/
 build/
+build-pretend/
 dist/
 .kodi-build/
 .output/
