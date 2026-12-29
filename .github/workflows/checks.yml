@@ -1,0 +1,35 @@
+# Checks every pull request, so problems show up before the merge rather than
+# during a release. Uses no secrets, so it is safe for pull requests from forks.
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request replaces the run in progress.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # "checks" is the name to require in main's branch protection.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Node 22, like the release: the same major version the add-on runs on the box.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Each check runs even if an earlier one failed, so one run shows everything.
+      - run: npm run check
+      - run: npx eslint src
+        if: ${{ !cancelled() }}
+      - run: npx prettier --check src
+        if: ${{ !cancelled() }}
+      - run: npm run build
+        if: ${{ !cancelled() }}
