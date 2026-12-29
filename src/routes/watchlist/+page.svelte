@@ -13,7 +13,7 @@
 <PageHeader title="Watchlist" />
 
 {#if !data.items.ok}
-	<p class="rounded-md border border-red-900 bg-red-950/40 p-4 text-sm">{data.items.message}</p>
+	<p class="glass p-4 text-sm">{data.items.message}</p>
 {:else}
 	<LibraryGrid items={data.items.data} canSortByAdded watched={data.watched} />
 {/if}

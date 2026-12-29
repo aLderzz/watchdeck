@@ -4,6 +4,7 @@
  * Dates are plain "YYYY-MM-DD" days in the user's MDBList timezone. We never
  * turn them into UTC instants, so an event can't drift onto the wrong day.
  */
+import { plainCode } from '#lib/format.ts';
 import type { Provider } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
 
@@ -33,6 +34,43 @@ export type CalendarEvent = {
 /** Season and series premieres (not finales or ordinary episodes). */
 export const isPremiere = (e: CalendarEvent) =>
 	e.type === 'show' && !!e.tag?.toLowerCase().includes('premiere');
+
+/** "Today", "Tue 29" in the next week, "14 Jan" otherwise. */
+export function shortDay(day: string, today: string): string {
+	if (day === today) return 'Today';
+	const near = day > today && day <= addDays(today, 6);
+	return parseDay(day).toLocaleDateString(
+		'en-GB',
+		near ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' }
+	);
+}
+
+/**
+ * The one thing worth knowing about a date: a finale, a return, or just which
+ * episode. `full` (the Calendar) adds the rest of what we know.
+ */
+export function eventNote(e: CalendarEvent, full = false): string {
+	const code = e.code ? plainCode(e.code) : null;
+	let note: string;
+	if (e.type === 'movie') note = 'Film, out to watch at home';
+	else {
+		const season = Number(/^S(\d+)/.exec(e.code ?? '')?.[1] ?? 0);
+		if (e.tag === 'Season premiere' && season > 1) note = `Back for season ${season}`;
+		else if (e.tag === 'Series premiere') note = 'New show';
+		else note = e.tag ?? code ?? 'New episode';
+	}
+	if (!full) return note;
+	const where = e.detail ?? e.providers[0]?.name;
+	return [
+		note,
+		code === note ? null : code,
+		e.episodeTitle,
+		where ? `on ${where}` : null,
+		e.caughtUp ? "you're caught up" : null
+	]
+		.filter(Boolean)
+		.join(', ');
+}
 
 export type CalendarFilter = 'all' | 'episodes' | 'films';
 

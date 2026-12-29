@@ -88,9 +88,9 @@
 	}
 
 	const small =
-		'flex h-12 flex-col items-center justify-center rounded-xl bg-zinc-900 text-[11px] text-zinc-300 ring-1 ring-zinc-800 active:bg-zinc-700 select-none';
+		'flex h-12 flex-col items-center justify-center rounded-xl bg-panel text-[11px] text-ink ring-1 ring-line active:bg-raised select-none';
 	const arrow =
-		'absolute flex items-center justify-center text-zinc-200 active:bg-zinc-700 select-none [touch-action:none] [-webkit-touch-callout:none]';
+		'absolute flex items-center justify-center text-ink active:bg-raised select-none [touch-action:none] [-webkit-touch-callout:none]';
 </script>
 
 <svelte:head>
@@ -118,19 +118,19 @@
 				value={np.deviceId}
 				onchange={(e) => setDevice(e.currentTarget.value)}
 				aria-label="Kodi box"
-				class="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm"
+				class="rounded-md border border-line bg-panel px-2 py-1.5 text-sm"
 			>
 				{#each devices as d (d.id)}
 					<option value={d.id}>{d.name}</option>
 				{/each}
 			</select>
 		{:else if device}
-			<span class="text-sm text-zinc-400">{device.name}</span>
+			<span class="text-sm text-ink-soft">{device.name}</span>
 		{/if}
 	</div>
 
 	{#if !devices.length}
-		<p class="mt-8 rounded-lg bg-zinc-900 p-4 text-sm text-zinc-300 ring-1 ring-zinc-800">
+		<p class="mt-8 rounded-lg bg-panel p-4 text-sm text-ink ring-1 ring-line">
 			Add your Kodi box in <a href={resolve('/settings')} class="underline">Settings</a> to use the remote.
 		</p>
 	{:else}
@@ -146,7 +146,7 @@
 			class="[container-type:size] my-3 flex min-h-24 items-center justify-center max-sm:flex-1 sm:my-6 sm:h-72"
 		>
 			<div
-				class="relative aspect-square w-[min(100cqw,100cqh,18rem)] overflow-hidden rounded-full bg-zinc-900 ring-1 ring-zinc-800"
+				class="relative aspect-square w-[min(100cqw,100cqh,18rem)] overflow-hidden rounded-full bg-panel ring-1 ring-line"
 			>
 				<button
 					type="button"
@@ -199,7 +199,7 @@
 				<button
 					type="button"
 					onclick={() => press('select')}
-					class="absolute inset-1/4 rounded-full bg-zinc-800 text-lg font-semibold ring-1 ring-zinc-700 select-none active:bg-red-700"
+					class="absolute inset-1/4 rounded-full bg-raised text-lg font-semibold ring-1 ring-line select-none active:bg-selected"
 				>
 					OK
 				</button>
@@ -243,16 +243,16 @@
 				placeholder="Type into Kodi’s keyboard…"
 				title="For searches and logins: open Kodi’s keyboard on the TV first."
 				aria-label="Text to send to Kodi"
-				class="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-base placeholder:text-zinc-500 focus:border-red-500 focus:outline-none"
+				class="min-w-0 flex-1 rounded-md border border-line bg-panel px-3 py-2 text-base placeholder:text-ink-soft focus:border-ink focus:outline-none"
 			/>
-			<button class="rounded-md bg-zinc-100 px-4 text-sm font-semibold text-zinc-900">Send</button>
+			<button class="rounded-md bg-ink px-4 text-sm font-semibold text-page">Send</button>
 		</form>
-		<p class="mt-1 hidden text-xs text-zinc-500 sm:block">
+		<p class="mt-1 hidden text-xs text-ink-soft sm:block">
 			For searches and logins: open Kodi’s keyboard on the TV first.
 		</p>
 
 		{#if error}
-			<p class="mt-2 text-sm text-red-400" role="alert">{error}</p>
+			<p class="mt-2 text-sm text-danger" role="alert">{error}</p>
 		{/if}
 	{/if}
 </div>

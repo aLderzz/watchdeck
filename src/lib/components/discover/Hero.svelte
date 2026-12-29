@@ -12,6 +12,7 @@
 
 	let index = $state(0);
 	let paused = $state(false);
+	const now = $derived(items[index % items.length]);
 
 	// Rotate automatically unless the pointer is over the banner.
 	$effect(() => {
@@ -26,69 +27,64 @@
 			: resolve('/show/[id]', { id: String(i.tmdbId) });
 </script>
 
-{#if items.length}
+{#if now}
+	<!-- Top picks taking turns: the picture fades into the page, like Home's. -->
 	<div
-		class="relative -mx-4 -mt-8 mb-8 h-[38vh] min-h-64 overflow-hidden sm:h-[50vh] sm:max-h-[520px]"
+		class="mb-3"
 		onmouseenter={() => (paused = true)}
 		onmouseleave={() => (paused = false)}
 		role="region"
 		aria-label="Featured"
 		aria-roledescription="carousel"
 	>
-		{#each items as item, i (`${item.type}-${item.tmdbId}`)}
-			{@const backdrop = tmdbImage(item.backdropPath ?? null, 'w1280')}
-			<div
-				class="absolute inset-0 transition-opacity duration-700 {i === index
-					? 'opacity-100'
-					: 'pointer-events-none opacity-0'}"
-				aria-hidden={i !== index}
-			>
+		<div
+			class="relative -mx-3 h-[240px] overflow-hidden bg-raised fade-down sm:mx-0 sm:h-[400px] sm:rounded-panel"
+			aria-hidden="true"
+		>
+			{#each items as item, i (`${item.type}-${item.tmdbId}`)}
+				{@const backdrop = tmdbImage(item.backdropPath ?? null, 'w1280')}
 				{#if backdrop}
-					<img src={backdrop} alt="" class="h-full w-full object-cover" />
+					<img
+						src={backdrop}
+						alt=""
+						class="absolute inset-0 h-full w-full object-cover transition-opacity duration-700 {i ===
+						index
+							? ''
+							: 'opacity-0'}"
+					/>
 				{/if}
-				<div
-					class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"
-				></div>
-				<div class="absolute inset-x-0 bottom-0 px-4 pb-10 sm:max-w-2xl sm:pb-12">
-					{#if item.note}
-						<p class="mb-1 text-xs font-semibold tracking-wide text-sky-400 uppercase">
-							{item.note}
-						</p>
-					{/if}
-					<h2 class="text-2xl font-bold tracking-tight sm:text-4xl">{item.title}</h2>
-					<p class="mt-1 text-sm text-zinc-300">
-						{[item.year, ...(item.genres ?? []).slice(0, 3)].filter(Boolean).join(' · ')}
-						{#if item.score}<span class="ml-2 rounded bg-emerald-600 px-1.5 text-xs font-bold">
-								{item.score}
-							</span>{/if}
-					</p>
-					{#if item.overview}
-						<p class="mt-2 line-clamp-2 hidden text-sm text-zinc-300 sm:block">{item.overview}</p>
-					{/if}
-					<a
-						href={hrefFor(item)}
-						tabindex={i === index ? 0 : -1}
-						class="mt-3 inline-block rounded-md bg-white px-4 py-1.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200"
-					>
-						View
-					</a>
-				</div>
+			{/each}
+		</div>
+		<div class="relative -mt-[34px] flex items-center gap-3 glass px-4 py-[15px]">
+			<div class="min-w-0 flex-1">
+				<p class="truncate text-[15px] text-ink-soft">{now.note ?? 'Top pick for you'}</p>
+				<h2 class="mt-0.5 truncate text-[23px]">{now.title}</h2>
+				<p class="mt-0.5 truncate text-[15px] text-ink-soft">
+					{[now.year, ...(now.genres ?? []).slice(0, 3)].filter(Boolean).join(', ')}
+				</p>
+				{#if items.length > 1}
+					<div class="-ml-2 flex">
+						{#each items as item, i (`dot-${item.type}-${item.tmdbId}`)}
+							<button
+								type="button"
+								onclick={() => (index = i)}
+								class="flex h-8 items-center px-1.5"
+								aria-label="Show {item.title}"
+								aria-current={i === index ? 'true' : undefined}
+							>
+								<span class="h-2 rounded-full {i === index ? 'w-5 bg-ink' : 'w-2 bg-line'}"></span>
+							</button>
+						{/each}
+					</div>
+				{/if}
 			</div>
-		{/each}
-
-		{#if items.length > 1}
-			<div class="absolute right-4 bottom-4 flex gap-1.5">
-				{#each items as item, i (`dot-${item.type}-${item.tmdbId}`)}
-					<button
-						type="button"
-						onclick={() => (index = i)}
-						class="h-2 rounded-full transition-all {i === index
-							? 'w-6 bg-white'
-							: 'w-2 bg-white/40'}"
-						aria-label="Show {item.title}"
-					></button>
-				{/each}
-			</div>
-		{/if}
+			<a
+				href={hrefFor(now)}
+				aria-label="View {now.title}"
+				class="flex h-[46px] shrink-0 items-center rounded-pic bg-raised px-5 text-base font-medium ring-1 ring-line hover:bg-selected"
+			>
+				View
+			</a>
+		</div>
 	</div>
 {/if}

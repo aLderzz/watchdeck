@@ -63,23 +63,21 @@
 </svelte:head>
 
 <section class="mx-auto max-w-md py-8 text-center">
-	<h1 class="text-3xl font-bold tracking-tight">Watch<span class="text-red-500">deck</span></h1>
-	<p class="mt-3 text-zinc-400">
+	<h1 class="text-3xl">Watchdeck</h1>
+	<p class="mt-3 text-ink-soft">
 		Your films and shows in one place: up next, calendar, watchlist, history and recommendations,
-		from your own <a href="https://trakt.tv" class="underline hover:text-zinc-200">Trakt</a> or
-		<a href="https://mdblist.com" class="underline hover:text-zinc-200">MDBList</a> account.
+		from your own <a href="https://trakt.tv" class="underline hover:text-ink">Trakt</a> or
+		<a href="https://mdblist.com" class="underline hover:text-ink">MDBList</a> account.
 	</p>
 
 	{#if !data.ready}
-		<p
-			class="mt-6 rounded-md border border-amber-900 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
-		>
+		<p class="mt-6 rounded-pic border border-line bg-raised px-3 py-2 text-sm text-ink">
 			This server isn’t set up for sign-in yet: <code>SESSION_SECRET</code> is missing from
 			<code>.env</code>.
 		</p>
 	{:else}
 		<div class="mt-8 space-y-4">
-			<div class="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-left">
+			<div class="space-y-3 glass p-4 text-left">
 				{#if traktCode}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- external Trakt link -->
 					<p class="text-sm">
@@ -88,33 +86,33 @@
 							href={traktCode.verificationUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="font-medium break-all text-red-400 underline"
+							class="font-medium break-all underline"
 						>
 							{traktCode.verificationUrl}
 						</a>
 						on any phone or computer and enter this code:
 					</p>
-					<p class="text-center font-mono text-3xl font-bold tracking-[0.2em] select-all">
+					<p class="text-center font-mono text-3xl font-semibold tracking-[0.2em] select-all">
 						{traktCode.userCode}
 					</p>
 					<a
 						href={traktCode.verificationUrl}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="block w-full rounded-md bg-red-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-red-500"
+						class="block w-full rounded-pic bg-raised px-4 py-2 text-center text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected"
 					>
 						Open Trakt
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{#if traktStatus}
 						<p
-							class="flex items-start justify-center gap-2 text-center text-sm text-zinc-400"
+							class="flex items-start justify-center gap-2 text-center text-sm text-ink-soft"
 							aria-live="polite"
 						>
 							{#if traktDone}
 								<svg
 									viewBox="0 0 24 24"
-									class="mt-0.5 h-4 w-4 shrink-0 animate-spin text-red-500"
+									class="mt-0.5 h-4 w-4 shrink-0 animate-spin text-ink-soft"
 									fill="none"
 									aria-hidden="true"
 								>
@@ -153,19 +151,19 @@
 				>
 					<input type="hidden" name="to" value={data.to} />
 					{#if form && 'trakt' in form && form.message}
-						<p class="text-sm text-red-400">{form.message}</p>
+						<p class="text-sm text-danger">{form.message}</p>
 					{/if}
 					<button
 						disabled={traktBusy}
-						class="w-full rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60 {traktCode
-							? 'border border-zinc-700 text-zinc-200 hover:bg-zinc-800'
-							: 'bg-red-600 text-white hover:bg-red-500'}"
+						class="w-full rounded-pic px-4 py-2 text-sm font-semibold disabled:opacity-60 {traktCode
+							? 'border border-line text-ink hover:bg-raised'
+							: 'bg-raised text-ink ring-1 ring-line hover:bg-selected'}"
 					>
 						{traktBusy ? 'Asking Trakt…' : traktCode ? 'Get a new code' : 'Sign in with Trakt'}
 					</button>
 					<details open={!data.traktBuiltIn} class="text-sm">
-						<summary class="cursor-pointer text-zinc-400">Use your own Trakt app</summary>
-						<label for="clientId" class="mt-2 block text-xs text-zinc-400">
+						<summary class="cursor-pointer text-ink-soft">Use your own Trakt app</summary>
+						<label for="clientId" class="mt-2 block text-xs text-ink-soft">
 							Client ID (trakt.tv › Settings › Your API Apps)
 						</label>
 						<input
@@ -173,17 +171,17 @@
 							name="clientId"
 							autocomplete="off"
 							spellcheck="false"
-							class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs focus:border-red-500 focus:outline-none"
+							class="mt-1 w-full rounded-pic border border-line bg-page px-3 py-2 font-mono text-xs focus:border-ink focus:outline-none"
 						/>
 					</details>
-					<p class="text-xs text-zinc-500">
+					<p class="text-xs text-ink-soft">
 						Your Trakt sign-in is saved encrypted on this Watchdeck server, not in the browser.
 						Signing out cancels it.
 					</p>
 				</form>
 			</div>
 
-			<p class="text-xs tracking-wide text-zinc-500 uppercase">or</p>
+			<p class="text-xs tracking-wide text-ink-soft uppercase">or</p>
 
 			<form
 				method="POST"
@@ -195,7 +193,7 @@
 						busy = false;
 					};
 				}}
-				class="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-left"
+				class="space-y-2 glass p-4 text-left"
 			>
 				<label for="key" class="block text-sm font-medium">Your MDBList API key</label>
 				<input
@@ -204,19 +202,19 @@
 					type="password"
 					autocomplete="off"
 					required
-					class="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
+					class="w-full rounded-pic border border-line bg-page px-3 py-2 text-sm focus:border-ink focus:outline-none"
 				/>
 				<input type="hidden" name="to" value={data.to} />
-				<p class="text-xs text-zinc-500">
+				<p class="text-xs text-ink-soft">
 					Find it at mdblist.com › Preferences › API access. It’s stored encrypted in a cookie on
 					this browser only, never on the server.
 				</p>
 				{#if form?.message && !('trakt' in form)}
-					<p class="text-sm text-red-400">{form.message}</p>
+					<p class="text-sm text-danger">{form.message}</p>
 				{/if}
 				<button
 					disabled={busy}
-					class="w-full rounded-md bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-60"
+					class="w-full rounded-pic bg-raised px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
 				>
 					{busy ? 'Checking…' : 'Sign in with key'}
 				</button>

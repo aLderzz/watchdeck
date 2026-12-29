@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { ApiError, check } from '#lib/server/errors.ts';
-import { getWatchedIds, getWatchlist } from '#lib/server/library.ts';
+import { getWatchedIds } from '#lib/server/library.ts';
 import { getPerson } from '#lib/server/tmdb.ts';
 import type { PageServerLoad } from './$types';
 
@@ -8,15 +8,14 @@ export const load: PageServerLoad = async ({ params }) => {
 	const id = Number(params.id);
 	if (!Number.isInteger(id) || id <= 0) error(404, 'Not found');
 
-	// Watched/watchlist marks are optional: the page works without MDBList.
+	// Watched marks are optional: the page works without MDBList.
 	const marks = check(async () => {
-		const [watched, watchlist] = await Promise.all([getWatchedIds(), getWatchlist()]);
+		const watched = await getWatchedIds();
 		return {
 			watched: [
 				...[...watched.movies].map((m) => `movie-${m}`),
 				...[...watched.shows].map((s) => `show-${s}`)
-			],
-			watchlist: watchlist.map((i) => `${i.type}-${i.tmdbId}`)
+			]
 		};
 	});
 
@@ -26,7 +25,6 @@ export const load: PageServerLoad = async ({ params }) => {
 		return {
 			person,
 			watched: m.ok ? m.data.watched : [],
-			watchlist: m.ok ? m.data.watchlist : [],
 			marksError: m.ok ? null : m.message
 		};
 	} catch (err) {

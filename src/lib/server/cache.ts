@@ -30,6 +30,18 @@ export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>
 	return load(key, ttlMs, fn);
 }
 
+/**
+ * An answer that's already here (or on its way), without asking for one: for
+ * callers that would rather fetch their own than add to the cache.
+ */
+export function peek<T>(key: string): Promise<T> | undefined {
+	const hit = store.get(key);
+	if (hit && hit.expires > Date.now() && hit.error === undefined) {
+		return Promise.resolve(hit.good!.value as T);
+	}
+	return inFlight.get(key) as Promise<T> | undefined;
+}
+
 async function load<T>(
 	key: string,
 	ttlMs: number,
@@ -48,9 +60,13 @@ async function load<T>(
 	const pending = inFlight.get(key);
 	if (pending) return pending as Promise<T>;
 
-	const promise = fn()
+	const promise: Promise<T> = fn()
 		.then((value) => {
-			store.set(key, { expires: Date.now() + ttlMs, good: { value, savedAt: Date.now() } });
+			// Outdated while it was being fetched (e.g. + tapped mid-load): give this
+			// answer to whoever asked, but don't keep it as current.
+			const current = inFlight.get(key) === promise;
+			const expires = current ? Date.now() + ttlMs : 0;
+			store.set(key, { expires, good: { value, savedAt: Date.now() } });
 			clearStale(key);
 			sweep();
 			return value;
@@ -61,7 +77,9 @@ async function load<T>(
 			if (good) return serveStale(key, good, err) as T;
 			throw err;
 		})
-		.finally(() => inFlight.delete(key));
+		.finally(() => {
+			if (inFlight.get(key) === promise) inFlight.delete(key);
+		});
 
 	inFlight.set(key, promise);
 	return promise;
@@ -102,6 +120,8 @@ export function invalidate(prefix: string): void {
 		if (entry.good) entry.expires = 0;
 		else store.delete(key);
 	}
+	// Requests already on their way may miss the change: ask again next time.
+	for (const key of inFlight.keys()) if (key.startsWith(prefix)) inFlight.delete(key);
 	void outdateKept(prefix);
 }
 

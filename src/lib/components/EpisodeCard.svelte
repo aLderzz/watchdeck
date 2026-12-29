@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { plainCode } from '#lib/format.ts';
 	import { BLUR_IMAGE, BLUR_TEXT } from '#lib/spoilers.ts';
 	import { episodeCode } from '#lib/kodi.ts';
 	import { friendlyDate } from '#lib/library.ts';
@@ -39,10 +40,10 @@
 	);
 </script>
 
-<section class="rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800">
-	<h2 class="mb-2 text-xs font-semibold tracking-wide text-zinc-400 uppercase">{heading}</h2>
+<section class="mb-3 glass px-3.5 py-4">
+	<h2 class="mb-2 text-xl">{heading}</h2>
 	<a {href} class="group flex gap-3">
-		<div class="aspect-video w-32 shrink-0 overflow-hidden rounded bg-zinc-800 sm:w-40">
+		<div class="aspect-video w-32 shrink-0 overflow-hidden rounded-pic bg-raised sm:w-40">
 			{#if still}
 				<img
 					src={still}
@@ -53,17 +54,18 @@
 			{/if}
 		</div>
 		<div class="min-w-0 flex-1">
-			<p class="truncate font-medium group-hover:text-white">
-				<span class="font-mono text-xs text-zinc-400">{code}</span>
-				{episode.name}
-			</p>
-			<p class="text-[11px] text-zinc-500">
-				{episode.airDate ? friendlyDate(episode.airDate) : 'Date TBA'}{episode.runtime
-					? ` · ${episode.runtime}m`
-					: ''}
+			<p class="truncate font-semibold">{episode.name}</p>
+			<p class="text-sm text-ink-soft">
+				{[
+					plainCode(code),
+					episode.airDate ? friendlyDate(episode.airDate) : 'Date TBA',
+					episode.runtime ? `${episode.runtime}m` : null
+				]
+					.filter(Boolean)
+					.join(', ')}
 			</p>
 			{#if episode.overview}
-				<p class="mt-1 line-clamp-2 text-xs text-zinc-400 {hide ? BLUR_TEXT : ''}">
+				<p class="mt-1 line-clamp-2 text-sm text-ink-soft {hide ? BLUR_TEXT : ''}">
 					{episode.overview}
 				</p>
 			{/if}

@@ -14,6 +14,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import * as env from '$app/env/private';
+import { DEFAULT_THEME, isTheme, type Theme } from '#lib/theme.ts';
 import { ApiError } from './errors';
 
 /**
@@ -168,6 +169,21 @@ export function readHideSpoilers(cookies: Cookies): boolean {
 export function writeHideSpoilers(cookies: Cookies, hide: boolean): void {
 	if (hide) cookies.set(SPOILER_COOKIE, 'hide', cookieOptions);
 	else cookies.delete(SPOILER_COOKIE, { path: '/' });
+}
+
+// ---------------------------------------------------------------------------
+// Light or dark (black glass look): per device, like the region.
+// ---------------------------------------------------------------------------
+
+export const THEME_COOKIE = 'watchdeck_theme';
+
+export function readTheme(cookies: Cookies): Theme {
+	const saved = cookies.get(THEME_COOKIE);
+	return isTheme(saved) ? saved : DEFAULT_THEME;
+}
+
+export function writeTheme(cookies: Cookies, theme: Theme): void {
+	cookies.set(THEME_COOKIE, theme, cookieOptions);
 }
 
 // ---------------------------------------------------------------------------

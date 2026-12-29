@@ -3,6 +3,34 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+Unreleased, black glass look and fewer taps (29 December 2026):
+
+- **New look:** near-black, with each page's own artwork blurred and nearly grey behind see-through panels. Red means play, a date or what's selected, and nothing else. Pictures are slightly dimmed so they're easier on the eyes at night. The typeface is DM Sans (bundled).
+- **Light or dark:** More has a Light, Dark or Match phone switch, kept in a cookie on that phone. Dark is the default.
+- **Home:** five sections: Up next, Continue watching, Coming up (the next seven days as posters, tap one to see just that day), Your watchlist (what's out, each with a play button) and Trending. Pick for tonight, Start a film and This week are off for new accounts but still in Edit Home. If you've edited Home, it stays as you left it.
+- **Now playing:** one page to scroll: picture, controls, cast, summary. The subtitles and audio buttons show what's on. The bar above the tabs has pause and stop. Stop and Next episode act straight away, with no "are you sure?"; the Remote's own buttons are unchanged.
+- **More is a page:** light or dark, hide spoilers, links to Up Next, Watchlist and Settings, and what you watched lately.
+- **Calendar:** the month in posters with the list underneath. Tap a day to see only that day. The agenda and month views are now one page.
+- **Posters:** just the picture, the title, one tag at most and the +. The year, score and an actor's part are in the hold-down menu, which now also opens on iPhones; the ⋯ button is gone. A tapped poster grows into its page on browsers that support it.
+- **Back button** on film, show, episode, actor and list pages on phones.
+- **Remote:** the same layout, in the new colours.
+- **Requests:** Home asks Trakt and MDBList for exactly what it did before. The first load asks TMDB for up to a few more pages for the Coming up pictures, kept for a day.
+
+Unreleased, cast and info while watching (28 December 2026):
+
+- **Cast and info:** Now playing has the series' (or film's) summary and cast, with this episode's guest stars at the end. The summary is never the episode's, so it can't spoil it.
+- **Actors:** tap one to see what you've seen them in and what else they're in, with a + for your watchlist.
+- **Live only:** the server holds just the title on screen, in memory, and drops it when something else plays, playback stops or nobody has looked for five minutes. The cast isn't part of the 2-second poll. An actor is one TMDB call per tap, guest stars one per episode, and nothing is written to disk.
+- **When TMDB is down:** names and roles come from Kodi instead (not yet confirmed on a real Kodi). If Kodi sends no usable TMDB ID, the button is hidden.
+
+Unreleased, one-tap + and full-screen Now playing (28 December 2026):
+
+- **One-tap +:** every poster has a + that adds it to your watchlist. It turns into a tick straight away, with Undo, and goes back to a + if the save fails. Shows you follow have a tick.
+- **Now playing:** a slim bar above the tabs opens a full-screen player with the picture, a bar to drag, −30 and +30, and subtitles and audio in a sheet. The phone's Back button closes it. One lost answer from Kodi no longer hides it.
+- **Trakt:** edits are sent at most once a second, which is Trakt's limit, so tapping + on several posters works. A full list gets its own message.
+- **Memory:** expired TMDB titles are freed from memory.
+- **Testing:** `dev/fake-services.mjs` stands in for Trakt, MDBList and TMDB.
+
 0.10.0, customisable Home (19 December 2026):
 
 - **Edit Home:** a new "Edit Home" button at the bottom of Home (and in Settings) opens the same editor as Discover's shelves. Move Home's sections up or down, rename them, or remove the ones you don't use (Up next, Continue watching, Pick for tonight, Start a film, This week). Removed sections can be added back from the Built-in tab. Reset puts Home back as it was.

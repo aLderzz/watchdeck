@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import { headerTitle } from '#lib/page-title.ts';
 
 	type Props = {
 		title: string;
@@ -9,6 +11,9 @@
 		children?: Snippet;
 	};
 
+	// On phones the main pages' names are in the header.
+	const inHeader = $derived(headerTitle(page.url.pathname) !== null);
+
 	let { title, subtitle, keepSubtitle = false, children }: Props = $props();
 </script>
 
@@ -16,10 +21,16 @@
 	Title row. On phones the description is hidden. Resyncing with MDBList lives
 	in Settings (pull-to-reload phase), so there's no Refresh link here.
 -->
-<div class="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
+<div
+	class="mb-4 flex flex-wrap items-end justify-between gap-3 px-1.5 sm:mb-6 {inHeader &&
+	!children &&
+	!keepSubtitle
+		? 'max-sm:hidden'
+		: ''}"
+>
 	<div>
-		<h1 class="text-2xl font-semibold">{title}</h1>
-		{#if subtitle}<p class="mt-1 text-sm text-zinc-400 {keepSubtitle ? '' : 'hidden sm:block'}">
+		<h1 class="text-[27px] {inHeader ? 'max-sm:hidden' : ''}">{title}</h1>
+		{#if subtitle}<p class="mt-1 text-sm text-ink-soft {keepSubtitle ? '' : 'hidden sm:block'}">
 				{subtitle}
 			</p>{/if}
 	</div>

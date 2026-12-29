@@ -11,13 +11,10 @@
 	let { budget }: { budget: RequestBudget } = $props();
 </script>
 
-<a
-	href={resolve('/status')}
-	class="mb-6 flex items-start gap-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-300 ring-1 ring-amber-700/50"
->
+<a href={resolve('/status')} class="mb-3 flex items-start gap-2 glass px-3 py-2 text-sm text-ink">
 	<svg
 		viewBox="0 0 24 24"
-		class="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
+		class="mt-0.5 h-4 w-4 shrink-0 text-ink-soft"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2"

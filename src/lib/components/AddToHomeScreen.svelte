@@ -50,9 +50,9 @@
 
 {#snippet chromeSteps()}
 	<li>
-		Tap <span class="font-semibold text-zinc-100">⋮</span> (top right in Chrome).
+		Tap <span class="font-semibold text-ink">⋮</span> (top right in Chrome).
 	</li>
-	<li>Tap <span class="font-semibold text-zinc-100">Add to Home screen</span>, then Add.</li>
+	<li>Tap <span class="font-semibold text-ink">Add to Home screen</span>, then Add.</li>
 {/snippet}
 
 {#snippet iphoneSteps()}
@@ -60,7 +60,7 @@
 		Tap
 		<svg
 			viewBox="0 0 24 24"
-			class="inline h-4 w-4 align-[-2px] text-zinc-100"
+			class="inline h-4 w-4 align-[-2px] text-ink"
 			fill="none"
 			stroke="currentColor"
 			stroke-width="2"
@@ -71,29 +71,26 @@
 			<path d="M12 3v12M8 7l4-4 4 4" />
 			<path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8" />
 		</svg>
-		<span class="font-semibold text-zinc-100">Share</span> in Safari.
+		<span class="font-semibold text-ink">Share</span> in Safari.
 	</li>
 	<li>
-		Tap <span class="font-semibold text-zinc-100">Add to Home Screen</span>, then Add.
+		Tap <span class="font-semibold text-ink">Add to Home Screen</span>, then Add.
 	</li>
 {/snippet}
 
 {#if visible}
-	<section
-		class="mb-6 rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800"
-		aria-label="Add to home screen"
-	>
+	<section class="mb-3 glass p-3" aria-label="Add to home screen">
 		<div class="flex items-center gap-3">
-			<img src="/icon-192.png" alt="" class="h-10 w-10 shrink-0 rounded-lg" />
+			<img src="/icon-192.png" alt="" class="h-10 w-10 shrink-0 rounded-pic" />
 			<div class="min-w-0 flex-1">
 				<p class="text-sm font-medium">Add Watchdeck to your home screen</p>
-				<p class="text-xs text-zinc-400">One tap to open it, like an app.</p>
+				<p class="text-xs text-ink-soft">One tap to open it, like an app.</p>
 			</div>
 			{#if !open}
 				<button
 					type="button"
 					onclick={() => (open = true)}
-					class="shrink-0 rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-900"
+					class="shrink-0 rounded-pic bg-raised px-3 py-1.5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected"
 				>
 					How?
 				</button>
@@ -102,7 +99,7 @@
 				type="button"
 				onclick={dismiss}
 				aria-label="Don't show again"
-				class="-mr-1 shrink-0 rounded p-1 text-zinc-500 hover:text-zinc-200"
+				class="-mr-1 shrink-0 rounded p-1 text-ink-soft hover:text-ink"
 			>
 				<svg
 					viewBox="0 0 24 24"
@@ -119,10 +116,10 @@
 		</div>
 
 		{#if open}
-			<div class="mt-3 space-y-3 border-t border-zinc-800 pt-3 text-sm text-zinc-300">
+			<div class="mt-3 space-y-3 border-t border-line pt-3 text-sm text-ink">
 				<!-- The steps for this phone come first; the others stay for anyone on another browser. -->
 				<div>
-					<p class="mb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+					<p class="mb-1 text-xs font-semibold tracking-wide text-ink-soft uppercase">
 						{iphone ? 'iPhone (Safari)' : 'Android (Chrome)'}
 					</p>
 					<ol class="list-decimal space-y-1 pl-5">
@@ -130,7 +127,7 @@
 					</ol>
 				</div>
 				<div>
-					<p class="mb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+					<p class="mb-1 text-xs font-semibold tracking-wide text-ink-soft uppercase">
 						{iphone ? 'Android (Chrome)' : 'iPhone (Safari)'}
 					</p>
 					<ol class="list-decimal space-y-1 pl-5">
@@ -140,7 +137,7 @@
 				<button
 					type="button"
 					onclick={dismiss}
-					class="w-full rounded-md bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-900"
+					class="w-full rounded-pic bg-raised px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected"
 				>
 					Done, hide this
 				</button>

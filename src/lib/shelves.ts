@@ -99,6 +99,21 @@ export type FilterSource = {
  */
 export const HOME_SECTIONS = [
 	{ key: 'up-next', name: 'Up next', label: 'The one show to carry on with, in a big card' },
+	{
+		key: 'coming-up',
+		name: 'Coming up for you',
+		label: 'The next seven days, then the next dates for your shows and watchlist'
+	},
+	{
+		key: 'watchlist',
+		name: 'Your watchlist',
+		label: 'Titles on your watchlist that are out, ready to play'
+	},
+	{
+		key: 'trending',
+		name: 'Trending list',
+		label: "What everyone's watching, each with a one-tap +"
+	},
 	{ key: 'continue', name: 'Continue watching', label: "The rest of the shows you're watching" },
 	{ key: 'tonight', name: 'Pick for tonight', label: 'A title from your watchlist that suits you' },
 	{ key: 'films', name: 'Start a film', label: 'Films on your watchlist that are out' },
@@ -292,14 +307,17 @@ export function defaultLayout(): Layout {
 	};
 }
 
+/** What Home starts with (black glass look). The other sections are offered in Edit Home. */
+const DEFAULT_HOME: HomeSection[] = ['up-next', 'continue', 'coming-up', 'watchlist', 'trending'];
+
 /**
- * Home as it was before it could be changed (the 0.8.0 redesign), so nothing
- * moves until you edit it. The ids are the section names.
+ * Home for anyone who hasn't edited it. A Home you've edited stays as you left
+ * it; new sections are offered in Edit Home. The ids are the section names.
  */
 export function defaultHomeLayout(): Layout {
 	return {
 		v: 1,
-		shelves: HOME_SECTIONS.map((h) => newShelf({ kind: 'home', section: h.key }, h.key))
+		shelves: DEFAULT_HOME.map((section) => newShelf({ kind: 'home', section }, section))
 	};
 }
 

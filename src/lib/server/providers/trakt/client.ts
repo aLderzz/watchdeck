@@ -108,6 +108,15 @@ async function request(
 			res = await send();
 		}
 	}
+	// Trakt's own status for "over this account's limit" (free accounts have one per list).
+	if (res.status === 420) {
+		throw new ApiError(
+			SERVICE,
+			'http',
+			'your Trakt list is full (free accounts have a limit).',
+			420
+		);
+	}
 	if (!res.ok) throw errorFromStatus(SERVICE, res.status);
 	return res;
 }
@@ -131,12 +140,26 @@ export async function get<T>(
 	};
 }
 
+/** Trakt takes one write per second per person: when each sign-in may write next. */
+const nextWrite = new Map<string, number>();
+const WRITE_EVERY_MS = 1_100;
+
+/** Wait for this person's turn, so tapping + on several posters quickly isn't refused. */
+async function writeTurn(): Promise<void> {
+	const sid = signInId();
+	const now = Date.now();
+	const at = Math.max(now, nextWrite.get(sid) ?? 0);
+	nextWrite.set(sid, at + WRITE_EVERY_MS);
+	if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
+
 /** A write. Never retried automatically, so a slow success can't be applied twice. */
 export async function send<T = unknown>(
 	method: 'POST' | 'PUT' | 'DELETE',
 	path: string,
 	body?: unknown
 ): Promise<T | null> {
+	await writeTurn();
 	const res = await request(method, new URL(path, BASE_URL), body);
 	const text = await res.text();
 	return text ? (JSON.parse(text) as T) : null;

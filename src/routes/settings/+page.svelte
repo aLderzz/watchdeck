@@ -26,52 +26,51 @@
 	};
 
 	const field =
-		'w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm focus:border-red-500 focus:outline-none';
-	const smallButton = 'rounded-md px-2 py-1 text-xs ring-1 ring-zinc-700 hover:bg-zinc-800';
+		'w-full rounded-pic border border-line bg-page px-3 py-1.5 text-sm focus:border-ink focus:outline-none';
+	const smallButton = 'rounded-pic px-2 py-1 text-xs ring-1 ring-line hover:bg-raised';
 </script>
 
 <svelte:head>
 	<title>Settings · Watchdeck</title>
 </svelte:head>
 
-<h1 class="text-2xl font-bold">Settings</h1>
+<h1 class="text-[27px] max-sm:hidden">Settings</h1>
 
-<section class="mt-6 max-w-lg space-y-10">
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Account</h2>
+<section class="max-w-lg space-y-3 sm:mt-6">
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Account</h2>
 		<p class="mt-2">
 			Signed in to {user?.service} as <strong>{user?.name}</strong>
 		</p>
 		<form method="POST" action="?/signout" class="mt-3">
-			<button class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">
+			<button class="rounded-pic border border-line px-3 py-1.5 text-sm hover:bg-raised">
 				Sign out
 			</button>
 		</form>
 	</div>
 
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Library</h2>
-		<p class="mt-2 text-sm text-zinc-400">
-			Your library is kept for 15 minutes, and changes you make here update it straight away. Resync
-			only if something changed outside Watchdeck and you need it now: each resync uses {user?.service}
-			requests.
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Library</h2>
+		<p class="mt-2 text-sm text-ink-soft">
+			Changes you make here show straight away, and Watchdeck checks {user?.service} for others every
+			few minutes. Resync only if something still looks out of date: it fetches your whole library again.
 		</p>
 		<form method="POST" action="?/resync" use:enhance={submit} class="mt-3">
 			<button
 				disabled={busy}
-				class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-60"
+				class="rounded-pic border border-line px-3 py-1.5 text-sm hover:bg-raised disabled:opacity-60"
 			>
 				Resync with {user?.service}
 			</button>
 		</form>
 		{#if form?.section === 'sync'}
-			<p class="mt-2 text-sm {form.ok ? 'text-green-400' : 'text-red-400'}">{form.message}</p>
+			<p class="mt-2 text-sm {form.ok ? 'text-ink' : 'text-danger'}">{form.message}</p>
 		{/if}
 	</div>
 
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Streaming region</h2>
-		<p class="mt-2 text-sm text-zinc-400">
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Streaming region</h2>
+		<p class="mt-2 text-sm text-ink-soft">
 			Used for where to watch, age ratings, and the Top 10 charts.
 		</p>
 		{#if data.regions.ok}
@@ -80,50 +79,48 @@
 					name="region"
 					value={user?.region}
 					aria-label="Streaming region"
-					class="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm"
+					class="min-w-0 flex-1 rounded-pic border border-line bg-panel px-3 py-1.5 text-sm"
 				>
 					{#each data.regions.data as r (r.code)}
 						<option value={r.code}>{r.name}</option>
 					{/each}
 				</select>
 				<button
-					class="rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white"
+					class="rounded-pic bg-raised px-3 py-1.5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected"
 				>
 					Save
 				</button>
 			</form>
 		{:else}
-			<p class="mt-2 text-sm text-red-400">
+			<p class="mt-2 text-sm text-danger">
 				Couldn’t load the list of countries: {data.regions.message}
 			</p>
 		{/if}
 		{#if form?.section === 'region'}
-			<p class="mt-2 text-sm {form.ok ? 'text-green-400' : 'text-red-400'}">{form.message}</p>
+			<p class="mt-2 text-sm {form.ok ? 'text-ink' : 'text-danger'}">{form.message}</p>
 		{/if}
 	</div>
 
-	<div id="kodi" class="scroll-mt-20">
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Kodi</h2>
-		<p class="mt-2 text-sm text-zinc-400">
+	<div id="kodi" class="scroll-mt-20 glass px-3.5 py-4">
+		<h2 class="text-xl">Kodi</h2>
+		<p class="mt-2 text-sm text-ink-soft">
 			Adds Play buttons that start films and episodes in POV on your Kodi box. In Kodi, turn on
 			Settings › Services › Control › <em>Allow remote control via HTTP</em> and set a username and password.
 			Logins are stored encrypted in a cookie on this browser only.
 		</p>
 
 		{#if kodi.devices.length}
-			<ul class="mt-3 divide-y divide-zinc-800 rounded-lg ring-1 ring-zinc-800">
+			<ul class="mt-3 divide-y divide-line rounded-pic ring-1 ring-line">
 				{#each kodi.devices as d (d.id)}
 					<li class="flex flex-wrap items-center gap-2 px-3 py-2">
 						<span class="min-w-0 flex-1">
 							<span class="block font-medium">
 								{d.name}
 								{#if d.id === kodi.defaultId && kodi.devices.length > 1}
-									<span class="ml-1 rounded bg-zinc-800 px-1.5 text-[10px] text-zinc-300">
-										DEFAULT
-									</span>
+									<span class="ml-1 rounded bg-raised px-1.5 text-xs text-ink"> DEFAULT </span>
 								{/if}
 							</span>
-							<span class="text-xs text-zinc-500">{d.host}:{d.port}</span>
+							<span class="text-xs text-ink-soft">{d.host}:{d.port}</span>
 						</span>
 						<form method="POST" action="?/kodiTest" use:enhance={submit}>
 							<input type="hidden" name="id" value={d.id} />
@@ -151,7 +148,7 @@
 							}}
 						>
 							<input type="hidden" name="id" value={d.id} />
-							<button disabled={busy} class="{smallButton} text-red-300">Remove</button>
+							<button disabled={busy} class="{smallButton} text-danger">Remove</button>
 						</form>
 					</li>
 				{/each}
@@ -159,7 +156,7 @@
 		{/if}
 
 		{#if form?.section === 'kodi'}
-			<p class="mt-2 text-sm {form.ok ? 'text-green-400' : 'text-red-400'}">{form.message}</p>
+			<p class="mt-2 text-sm {form.ok ? 'text-ink' : 'text-danger'}">{form.message}</p>
 		{/if}
 
 		{#if editing}
@@ -168,10 +165,10 @@
 					method="POST"
 					action="?/kodiSave"
 					use:enhance={submit}
-					class="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3"
+					class="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3"
 				>
 					<input type="hidden" name="id" value={editingDevice?.id ?? ''} />
-					<label class="col-span-2 text-xs text-zinc-400">
+					<label class="col-span-2 text-xs text-ink-soft">
 						Name
 						<input
 							name="name"
@@ -180,7 +177,7 @@
 							class={field}
 						/>
 					</label>
-					<label class="text-xs text-zinc-400">
+					<label class="text-xs text-ink-soft">
 						Address (IP or hostname)
 						<input
 							name="host"
@@ -190,7 +187,7 @@
 							class={field}
 						/>
 					</label>
-					<label class="text-xs text-zinc-400">
+					<label class="text-xs text-ink-soft">
 						Port
 						<input
 							name="port"
@@ -199,7 +196,7 @@
 							class={field}
 						/>
 					</label>
-					<label class="text-xs text-zinc-400">
+					<label class="text-xs text-ink-soft">
 						Username
 						<input
 							name="username"
@@ -208,7 +205,7 @@
 							class={field}
 						/>
 					</label>
-					<label class="text-xs text-zinc-400">
+					<label class="text-xs text-ink-soft">
 						Password
 						<input
 							name="password"
@@ -221,14 +218,14 @@
 					<div class="col-span-2 mt-1 flex gap-2">
 						<button
 							disabled={busy}
-							class="rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-60"
+							class="rounded-pic bg-raised px-3 py-1.5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
 						>
 							{busy ? 'Checking…' : 'Save and test'}
 						</button>
 						<button
 							type="button"
 							onclick={() => (editing = null)}
-							class="rounded-md px-3 py-1.5 text-sm text-zinc-400 hover:text-white"
+							class="rounded-pic px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
 						>
 							Cancel
 						</button>
@@ -239,7 +236,7 @@
 			<button
 				type="button"
 				onclick={() => (editing = 'new')}
-				class="mt-3 rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+				class="mt-3 rounded-pic border border-line px-3 py-1.5 text-sm hover:bg-raised"
 			>
 				＋ Add Kodi box
 			</button>
@@ -248,11 +245,11 @@
 		{#if kodi.devices.length}
 			<form method="POST" action="?/kodiPrefs" use:enhance={submit} class="mt-5 space-y-3 text-sm">
 				<label class="block">
-					<span class="text-xs text-zinc-400">When you press Play</span>
+					<span class="text-xs text-ink-soft">When you press Play</span>
 					<select
 						name="sources"
 						value={kodi.prefs.sources}
-						class="mt-1 block w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5"
+						class="mt-1 block w-full rounded-pic border border-line bg-panel px-3 py-1.5"
 					>
 						<option value="pov">Do what POV is set to do</option>
 						<option value="auto">Play the best source automatically</option>
@@ -264,9 +261,9 @@
 		{/if}
 	</div>
 
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Spoilers</h2>
-		<p class="mt-2 text-sm text-zinc-400">
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Spoilers</h2>
+		<p class="mt-2 text-sm text-ink-soft">
 			Blur the stills and synopses of episodes you haven’t watched. On an episode page, tap to see
 			them. Saved on this device.
 		</p>
@@ -284,41 +281,41 @@
 			</Chip>
 		</form>
 		{#if form?.section === 'spoilers' && !form.ok}
-			<p class="mt-2 text-sm text-red-400">{form.message}</p>
+			<p class="mt-2 text-sm text-danger">{form.message}</p>
 		{/if}
 	</div>
 
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Home</h2>
-		<p class="mt-2 text-sm text-zinc-400">
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Home</h2>
+		<p class="mt-2 text-sm text-ink-soft">
 			Move, rename or remove Home's sections, and add shelves from Discover. Saved on this box for
 			your account.
 		</p>
 		<a
 			href={resolve('/home/edit')}
-			class="mt-3 inline-block rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+			class="mt-3 inline-block rounded-pic border border-line px-3 py-1.5 text-sm hover:bg-raised"
 		>
 			Edit Home
 		</a>
 	</div>
 
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Discover</h2>
-		<p class="mt-2 text-sm text-zinc-400">
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Discover</h2>
+		<p class="mt-2 text-sm text-ink-soft">
 			Choose which shelves Discover shows, and in what order. Saved on this box for your account.
 		</p>
 		<a
 			href={resolve('/discover/edit')}
-			class="mt-3 inline-block rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+			class="mt-3 inline-block rounded-pic border border-line px-3 py-1.5 text-sm hover:bg-raised"
 		>
 			Edit shelves
 		</a>
 	</div>
 
-	<div>
-		<h2 class="text-sm font-semibold tracking-wide text-zinc-400 uppercase">Connections</h2>
+	<div class="glass px-3.5 py-4">
+		<h2 class="text-xl">Connections</h2>
 		<p class="mt-2 text-sm">
-			<a href={resolve('/status')} class="underline hover:text-zinc-200">
+			<a href={resolve('/status')} class="underline hover:text-ink">
 				Check {user?.service} and TMDB status
 			</a>
 		</p>

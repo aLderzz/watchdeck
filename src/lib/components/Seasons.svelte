@@ -126,43 +126,43 @@
 	}
 </script>
 
-<section class="mt-10">
-	<h2 class="mb-1 text-lg font-semibold">Seasons</h2>
+<section class="mb-3 glass px-3.5 pt-4 pb-1">
+	<h2 class="mb-1 text-xl">Seasons</h2>
 	{#if locked}
-		<p class="mb-2 text-xs text-zinc-500">
+		<p class="mb-2 text-xs text-ink-soft">
 			Watched ticks unavailable: {progress.progressError} Try again later.
 		</p>
 	{/if}
-	<div class="divide-y divide-zinc-800 rounded-lg ring-1 ring-zinc-800">
+	<div class="divide-y divide-line border-t border-line">
 		{#each seasons as season (season.number)}
 			{@const eps = episodesOf(season.number)}
 			{@const airedEps = eps.filter(aired)}
 			{@const seen = airedEps.filter((e) => watched.has(key(e))).length}
 			{@const complete = airedEps.length > 0 && seen === airedEps.length}
 			<div>
-				<div class="flex items-center gap-3 px-3 py-2">
+				<div class="flex items-center gap-3 py-2">
 					<button
 						type="button"
 						onclick={() => (open = isOpen(season.number) ? -1 : season.number)}
 						aria-expanded={isOpen(season.number)}
 						class="flex min-w-0 flex-1 items-center gap-3 text-left"
 					>
-						<span class="text-zinc-500">{isOpen(season.number) ? '▾' : '▸'}</span>
+						<span class="text-ink-soft">{isOpen(season.number) ? '▾' : '▸'}</span>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate font-medium">{season.name}</span>
 							<span class="mt-1 flex items-center gap-2">
 								{#if !locked}
-									<span class="h-1.5 w-28 overflow-hidden rounded bg-zinc-800">
+									<span class="h-1.5 w-28 overflow-hidden rounded bg-raised">
 										<span
-											class="block h-full {complete ? 'bg-emerald-600' : 'bg-red-500'}"
+											class="block h-full bg-accent"
 											style="width: {airedEps.length ? (seen / airedEps.length) * 100 : 0}%"
 										></span>
 									</span>
 								{/if}
-								<span class="text-xs text-zinc-400">
+								<span class="text-xs text-ink-soft">
 									{locked ? `${airedEps.length} aired` : `${seen}/${airedEps.length}`}{eps.length >
 									airedEps.length
-										? ` · ${eps.length - airedEps.length} to come`
+										? `, ${eps.length - airedEps.length} to come`
 										: ''}
 								</span>
 							</span>
@@ -173,9 +173,9 @@
 							type="button"
 							onclick={() => toggleSeason(season.number, complete)}
 							disabled={busy || locked}
-							class="shrink-0 rounded-md px-2 py-1 text-xs ring-1 disabled:opacity-60 {complete
-								? 'text-zinc-400 ring-zinc-700 hover:text-white'
-								: 'bg-emerald-800 ring-emerald-600 hover:bg-emerald-700'}"
+							class="shrink-0 rounded-pic px-2 py-1 text-xs ring-1 disabled:opacity-60 {complete
+								? 'text-ink-soft ring-line hover:text-ink'
+								: 'bg-raised ring-line hover:bg-selected'}"
 						>
 							{complete ? 'Unmark' : '✓ Season'}
 						</button>
@@ -193,7 +193,7 @@
 							})}
 							{@const still = tmdbImage(e.stillPath, 'w185')}
 							<!-- Each row: tick, still, name and a line of synopsis; tap for the episode page (0.7.0). -->
-							<li class="px-3 py-2 hover:bg-zinc-900">
+							<li class="py-2">
 								<div class="flex items-center gap-3">
 									{#if !locked}
 										<button
@@ -203,8 +203,8 @@
 											aria-pressed={isWatched}
 											aria-label="{code(e)} {isWatched ? 'watched' : 'not watched'}"
 											class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ring-1 transition disabled:opacity-40 {isWatched
-												? 'bg-emerald-600 text-white ring-emerald-500'
-												: 'text-transparent ring-zinc-600 hover:text-zinc-500 hover:ring-zinc-400'}"
+												? 'bg-selected text-selected-ink ring-line'
+												: 'text-transparent ring-line hover:text-ink-soft hover:ring-line'}"
 										>
 											✓
 										</button>
@@ -214,7 +214,7 @@
 										{href}
 										tabindex="-1"
 										aria-hidden="true"
-										class="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-zinc-800 {isWatched
+										class="relative aspect-video w-24 shrink-0 overflow-hidden rounded-pic bg-raised {isWatched
 											? 'opacity-60'
 											: ''}"
 									>
@@ -229,29 +229,28 @@
 											/>
 										{/if}
 										<span
-											class="absolute bottom-0.5 left-0.5 rounded bg-zinc-950/80 px-1 font-mono text-[10px] text-zinc-300"
+											class="absolute bottom-0.5 left-0.5 rounded-md bg-on-art px-1.5 text-xs font-semibold text-ink"
 										>
 											E{e.number}
 										</span>
 									</a>
 									<div class="min-w-0 flex-1">
 										<a {href} class="block">
-											<span class="block truncate text-sm {isWatched ? 'text-zinc-400' : ''}">
+											<span class="block truncate text-sm {isWatched ? 'text-ink-soft' : ''}">
 												{e.name}
 											</span>
-											<span class="block text-[11px] text-zinc-500">
+											<span class="block text-xs text-ink-soft">
 												{e.airDate
 													? aired(e)
 														? friendlyDate(e.airDate)
 														: `Airs ${friendlyDate(e.airDate)}`
-													: 'Date TBA'}{e.runtime ? ` · ${e.runtime}m` : ''}{e.rating
-													? ` · ★ ${e.rating.value.toFixed(1)}`
+													: 'Date TBA'}{e.runtime ? `, ${e.runtime}m` : ''}{e.rating
+													? `, ★ ${e.rating.value.toFixed(1)}`
 													: ''}
 											</span>
 											{#if e.overview}
 												<span
-													class="block truncate text-[11px] text-zinc-400 {hideSpoilers &&
-													!isWatched
+													class="block truncate text-xs text-ink-soft {hideSpoilers && !isWatched
 														? BLUR_TEXT
 														: ''}"
 												>
@@ -280,7 +279,7 @@
 											type="button"
 											onclick={() => justThis(e)}
 											disabled={busy || locked}
-											class="flex-1 rounded-md px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+											class="flex-1 rounded-pic px-3 py-2 text-sm ring-1 ring-line hover:bg-raised disabled:opacity-60"
 										>
 											Just this one
 										</button>
@@ -288,7 +287,7 @@
 											type="button"
 											onclick={() => watchUpTo(e)}
 											disabled={busy || locked}
-											class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+											class="flex-1 rounded-pic bg-raised px-3 py-2 text-sm font-medium ring-1 ring-line hover:bg-selected disabled:opacity-60"
 										>
 											Up to here ({count})
 										</button>

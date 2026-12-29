@@ -14,19 +14,9 @@
 		/** A row of controls under the heading (e.g. service buttons). */
 		controls?: Snippet;
 		watched?: Set<string>;
-		watchlist?: Set<string>;
 	};
 
-	let {
-		title,
-		subtitle,
-		items,
-		ranked = false,
-		actions,
-		controls,
-		watched,
-		watchlist
-	}: Props = $props();
+	let { title, subtitle, items, ranked = false, actions, controls, watched }: Props = $props();
 
 	const k = (i: LibraryItem) => `${i.type}-${i.tmdbId}`;
 
@@ -56,11 +46,11 @@
 <svelte:window onresize={update} />
 
 {#if items.length}
-	<section class="mb-8">
+	<section class="mb-3 glass px-3.5 pt-4 pb-3">
 		<div class="mb-3 flex items-end justify-between gap-3">
 			<div class="min-w-0">
-				<h2 class="truncate text-lg font-semibold">{title}</h2>
-				{#if subtitle}<p class="truncate text-xs text-zinc-400">{subtitle}</p>{/if}
+				<h2 class="truncate text-xl">{title}</h2>
+				{#if subtitle}<p class="truncate text-sm text-ink-soft">{subtitle}</p>{/if}
 			</div>
 			{@render actions?.()}
 		</div>
@@ -70,19 +60,19 @@
 			<div
 				bind:this={scroller}
 				onscroll={update}
-				class="-mx-4 flex [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-2"
+				class="-mx-3.5 flex [scrollbar-width:none] gap-3 overflow-x-auto px-3.5"
 			>
 				{#each items as item, i (k(item))}
 					<div class="flex shrink-0 items-end">
 						{#if ranked}
 							<span
-								class="-mr-3 text-7xl leading-none font-black text-zinc-800 [-webkit-text-stroke:2px_#52525b]"
+								class="mr-1 pb-8 text-6xl leading-none font-semibold text-ink-soft"
 								aria-hidden="true"
 							>
 								{i + 1}
 							</span>
 						{/if}
-						<div class="w-28 sm:w-36">
+						<div class="w-[116px] sm:w-36">
 							<PosterCard
 								type={item.type}
 								id={item.tmdbId}
@@ -92,9 +82,8 @@
 								score={item.score}
 								comingUp={item.comingUp}
 								watched={watched?.has(k(item)) ?? false}
-								onWatchlist={watchlist?.has(k(item)) ?? false}
+								note={item.note}
 							/>
-							{#if item.note}<p class="truncate text-[10px] text-sky-400">{item.note}</p>{/if}
 						</div>
 					</div>
 				{/each}
@@ -105,7 +94,7 @@
 						type="button"
 						onclick={() => page(direction)}
 						aria-label={label}
-						class="absolute top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-900/90 text-2xl leading-none text-white shadow-lg ring-1 ring-zinc-700 transition hover:bg-zinc-700 sm:flex {position}"
+						class="absolute top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-raised text-2xl leading-none text-ink shadow-lg ring-1 ring-line hover:bg-selected sm:flex {position}"
 					>
 						{arrow}
 					</button>
