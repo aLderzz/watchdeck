@@ -46,6 +46,10 @@ export type NowPlaying = {
 	/** TMDB id of the film or show (from POV's item details), for links and artwork. */
 	tmdbId: number | null;
 	posterPath: string | null;
+	/** Wide artwork, for the full Now playing screen. */
+	backdropPath: string | null;
+	/** There's a summary and cast to show (see `NowInfo`). */
+	hasInfo: boolean;
 	/** Seconds. */
 	time: number;
 	total: number;
@@ -56,6 +60,39 @@ export type NowPlaying = {
 	audio: Track[];
 	audioIndex: number | null;
 };
+
+/** Someone in what's playing. `id` is TMDB's; null when the name came from Kodi. */
+export type NowInfoPerson = {
+	id: number | null;
+	name: string;
+	character: string;
+	profilePath: string | null;
+};
+
+/** Cast and summary for what's playing, loaded when the player opens (never part of the poll). */
+export type NowInfo = {
+	type: 'movie' | 'show';
+	/** Null when TMDB couldn't answer and the cast is Kodi's own. */
+	tmdbId: number | null;
+	title: string;
+	/** "Drama, 2 seasons, since 2025". */
+	about: string;
+	/** The film's or series' summary. Not the episode's: that could spoil it. */
+	overview: string;
+	cast: NowInfoPerson[];
+};
+
+export type NowPersonTitle = {
+	type: 'movie' | 'show';
+	id: number;
+	title: string;
+	/** "2024, Nell". */
+	note: string;
+	posterPath: string | null;
+	/** You've watched it (or some of it). */
+	seen: boolean;
+};
+export type NowPerson = { name: string; profilePath: string | null; titles: NowPersonTitle[] };
 
 export type KodiCommand =
 	| { command: 'toggle' | 'stop' | 'subtitle-search' | 'next-episode' }

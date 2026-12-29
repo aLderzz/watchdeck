@@ -10,9 +10,12 @@
 	import { edit } from '#lib/edit.ts';
 	import { trySave } from '#lib/toast.svelte.ts';
 	import EpisodeCard from './EpisodeCard.svelte';
+	import { namePoster } from '#lib/grow.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
+	import Backdrop from './Backdrop.svelte';
+	import Panel from './Panel.svelte';
+	import PeopleRow from './PeopleRow.svelte';
 	import PosterCard from './PosterCard.svelte';
-	import PosterGrid from './PosterGrid.svelte';
 	import { episodeCode, type PlayTarget } from '#lib/kodi.ts';
 	import PlayButton from './PlayButton.svelte';
 	import Seasons from './Seasons.svelte';
@@ -106,8 +109,8 @@
 		ticking = false;
 	}
 
-	const backdrop = $derived(tmdbImage(title.backdropPath, 'w1280'));
-	const poster = $derived(tmdbImage(title.posterPath, 'w500'));
+	// The poster cards' size: the one you tapped is already on the phone.
+	const poster = $derived(tmdbImage(title.posterPath, 'w342'));
 	// Shows you've started that haven't ended: in progress, caught up, or new since you caught up.
 	const showState = $derived(
 		title.type === 'show'
@@ -133,208 +136,162 @@
 		return type === 'show' ? `${text} episodes` : text;
 	}
 
-	/** Colour for a 0–100 score. */
-	function scoreColour(score: number): string {
-		if (score >= 75) return 'bg-emerald-600';
-		if (score >= 55) return 'bg-amber-600';
-		return 'bg-red-700';
-	}
+	const score = 'flex h-16 w-24 shrink-0 flex-col justify-center rounded-pic bg-raised px-2.5';
 </script>
 
 <svelte:head>
 	<title>{title.title}{title.year ? ` (${title.year})` : ''} · Watchdeck</title>
 </svelte:head>
 
-<!-- Backdrop header: full-bleed image fading into the page background. -->
-<section class="relative -mx-4 -mt-8 mb-8 overflow-hidden">
-	{#if backdrop}
-		<img src={backdrop} alt="" class="absolute inset-0 h-full w-full object-cover opacity-40" />
-	{/if}
-	<div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/70 to-zinc-950/30"></div>
+<Backdrop src={poster} />
 
-	<div class="relative px-4 pt-14 pb-6 sm:pt-16">
-		<!-- Poster beside the text on phones too, so the actions show without scrolling (Phase 12). -->
-		<div class="flex items-end gap-4 sm:gap-6">
-			{#if poster}
-				<img
-					src={poster}
-					alt="{title.title} poster"
-					class="w-28 shrink-0 rounded-md shadow-2xl ring-1 ring-zinc-700 sm:w-48"
-				/>
+<!-- Poster beside the text on phones too, so the actions show without scrolling (Phase 12). -->
+<section class="mb-4 px-1">
+	<div class="flex items-end gap-4 sm:gap-6">
+		{#if poster}
+			<img
+				src={poster}
+				alt="{title.title} poster"
+				{@attach namePoster}
+				class="aspect-[2/3] w-[38%] max-w-[150px] shrink-0 rounded-pic object-cover sm:max-w-48"
+			/>
+		{/if}
+		<div class="min-w-0 flex-1">
+			<h1 class="text-[26px] break-words sm:text-[34px]">{title.title}</h1>
+			{#if title.tagline}
+				<p class="mt-1 hidden italic sm:block">{title.tagline}</p>
 			{/if}
-			<div class="min-w-0">
-				<h1 class="text-2xl font-bold tracking-tight sm:text-4xl">{title.title}</h1>
-				{#if title.tagline}
-					<p class="mt-1 hidden text-zinc-300 italic sm:block">{title.tagline}</p>
-				{/if}
-				<p class="mt-3 flex flex-wrap gap-x-3 text-sm text-zinc-300">
-					{#each facts as fact, i (i)}
-						<span>{fact}</span>
+			<!-- Full-strength text: soft grey is too faint straight on bright artwork. -->
+			<p class="mt-2 text-[15px]">{facts.join(', ')}</p>
+			{#if title.crew.length}
+				<p class="mt-1.5 text-[15px]">
+					{title.type === 'movie' ? 'Directed by' : 'Created by'}
+					{#each title.crew as person, i (person.id)}
+						{i > 0 ? (i === title.crew.length - 1 ? ' & ' : ', ') : ''}<a
+							href={resolve('/person/[id]', { id: String(person.id) })}
+							class="underline underline-offset-2"
+						>
+							{person.name}
+						</a>
 					{/each}
 				</p>
-				{#if title.crew.length}
-					<p class="mt-2 text-sm text-zinc-300">
-						{title.type === 'movie' ? 'Directed by' : 'Created by'}
-						{#each title.crew as person, i (person.id)}
-							{i > 0 ? (i === title.crew.length - 1 ? ' & ' : ', ') : ''}<a
-								href={resolve('/person/[id]', { id: String(person.id) })}
-								class="font-medium text-white underline decoration-zinc-600 underline-offset-2 hover:decoration-red-500"
-							>
-								{person.name}
-							</a>
-						{/each}
-					</p>
-				{/if}
-				{#if library.ok && library.data.watched}
-					<p class="mt-3 flex gap-2">
-						{#if showState}
-							<span
-								class="rounded px-2 py-0.5 text-xs font-medium {showState === 'progress'
-									? 'bg-zinc-700'
-									: showState === 'caught-up'
-										? 'bg-sky-800'
-										: 'bg-emerald-700'}"
-							>
-								{SHOW_STATE_LABEL[showState]}
-							</span>
-						{:else}
-							<span class="rounded bg-emerald-700 px-2 py-0.5 text-xs font-medium">✓ Watched</span>
-						{/if}
-					</p>
-				{/if}
-			</div>
-		</div>
-		<div class="sm:pl-54">
-			<!-- Play straight under the title, before anything else (0.9.5): it's the app's main feature. -->
-			{#if playTarget}
-				<div class="mt-4">
-					<PlayButton
-						wide
-						sticky
-						target={playTarget.target}
-						label={playTarget.label || undefined}
-						unavailable={playTarget.unavailable}
-						what={playTarget.target.type === 'episode'
-							? `${title.title} ${episodeCode(playTarget.target.season, playTarget.target.episode)}`
-							: title.title}
-					/>
-				</div>
 			{/if}
-			<TitleActions
-				{title}
-				{library}
-				{plays}
-				dropped={show?.ok ? show.data.dropped : null}
-				ontrailer={title.trailerUrl ? () => (trailerOpen = true) : undefined}
-			/>
-			{#if title.genres.length}
-				<p class="mt-4 flex flex-wrap gap-2">
-					{#each title.genres as genre (genre)}
-						<span class="rounded-full bg-zinc-800/80 px-2.5 py-0.5 text-xs">{genre}</span>
-					{/each}
+			{#if library.ok && library.data.watched}
+				<p class="mt-2.5">
+					<span
+						class="inline-block rounded-lg px-2 py-0.5 text-[13px] font-semibold {showState?.startsWith(
+							'new'
+						)
+							? 'bg-play text-play-ink'
+							: 'bg-raised'}"
+					>
+						{showState ? SHOW_STATE_LABEL[showState] : 'Watched'}
+					</span>
 				</p>
 			{/if}
 		</div>
 	</div>
+	<!-- Play straight under the title, before anything else (0.9.5): it's the app's main feature. -->
+	{#if playTarget}
+		<div class="mt-4">
+			<PlayButton
+				wide
+				sticky
+				target={playTarget.target}
+				label={playTarget.label || undefined}
+				unavailable={playTarget.unavailable}
+				what={playTarget.target.type === 'episode'
+					? `${title.title} ${episodeCode(playTarget.target.season, playTarget.target.episode)}`
+					: title.title}
+			/>
+		</div>
+	{/if}
+	<TitleActions
+		{title}
+		{library}
+		{plays}
+		dropped={show?.ok ? show.data.dropped : null}
+		ontrailer={title.trailerUrl ? () => (trailerOpen = true) : undefined}
+	/>
 </section>
 
 <!-- Next up (0.7.0): only once you've started the show, so a new show's page isn't cluttered. -->
 {#if nextUp?.started}
-	<div class="mb-8">
-		<EpisodeCard
-			heading="Next up"
-			showId={title.id}
-			showTitle={title.title}
-			episode={nextUp.episode}
-		>
-			{#snippet actions()}
-				<button
-					type="button"
-					onclick={() => nextUp && tickNext(nextUp.episode)}
-					disabled={ticking}
-					class="rounded-md bg-emerald-800 px-3 py-1.5 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
-				>
-					✓ Mark watched
-				</button>
-			{/snippet}
-		</EpisodeCard>
-	</div>
+	<EpisodeCard heading="Next up" showId={title.id} showTitle={title.title} episode={nextUp.episode}>
+		{#snippet actions()}
+			<button
+				type="button"
+				onclick={() => nextUp && tickNext(nextUp.episode)}
+				disabled={ticking}
+				class="h-[46px] rounded-pic bg-raised px-4 text-[15px] font-medium text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
+			>
+				Mark watched
+			</button>
+		{/snippet}
+	</EpisodeCard>
 {/if}
 
-<!-- Ratings: every source via MDBList; falls back to TMDB's own rating if MDBList is unavailable. -->
-<section class="mb-8">
-	<div class="-mx-4 flex [scrollbar-width:none] items-stretch gap-2 overflow-x-auto px-4 pb-1">
-		{#if ratings.ok}
-			{#if ratings.data.score !== null}
-				<div
-					class="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded-md {scoreColour(
-						ratings.data.score
-					)}"
-					title="MDBList score: a weighted blend of all sources"
-				>
-					<span class="text-2xl leading-none font-bold">{ratings.data.score}</span>
-					<span class="text-[10px] tracking-wide uppercase">MDBList</span>
+<Panel title="About">
+	<p class="text-base leading-normal">{title.overview || 'No overview available.'}</p>
+	{#if title.genres.length}
+		<p class="mt-3 text-[15px] text-ink-soft">{title.genres.join(', ')}</p>
+	{/if}
+
+	<!-- Ratings: every source via MDBList; falls back to TMDB's own rating if MDBList is unavailable. -->
+	{#if ratings.ok || title.rating}
+		<div class="-mx-3.5 mt-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-3.5">
+			{#if ratings.ok}
+				{#if ratings.data.score !== null}
+					<div class={score} title="MDBList score: a weighted blend of all sources">
+						<p class="text-[13px] text-ink-soft">MDBList</p>
+						<p class="text-xl leading-tight font-semibold">{ratings.data.score}</p>
+					</div>
+				{/if}
+				{#each ratings.data.ratings as rating (rating.source)}
+					{@const shown = describeRating(rating)}
+					<div class={score}>
+						<p class="truncate text-[13px] text-ink-soft">{shown.label}</p>
+						<p class="leading-tight font-semibold">{shown.text}</p>
+						{#if rating.votes}
+							<p class="truncate text-xs text-ink-soft">{compactNumber(rating.votes)} votes</p>
+						{/if}
+					</div>
+				{/each}
+			{:else if title.rating}
+				<div class={score} title="TMDB user rating">
+					<p class="text-[13px] text-ink-soft">TMDB</p>
+					<p class="leading-tight font-semibold">{title.rating.value.toFixed(1)}</p>
+					<p class="truncate text-xs text-ink-soft">{compactNumber(title.rating.votes)} votes</p>
 				</div>
 			{/if}
-			{#each ratings.data.ratings as rating (rating.source)}
-				{@const shown = describeRating(rating)}
-				<div
-					class="flex h-16 w-24 shrink-0 flex-col justify-center rounded-md bg-zinc-900 px-2.5 ring-1 ring-zinc-800"
-				>
-					<p class="truncate text-[11px] text-zinc-400">{shown.label}</p>
-					<p class="font-semibold">{shown.text}</p>
-					{#if rating.votes}
-						<p class="text-[10px] text-zinc-500">{compactNumber(rating.votes)} votes</p>
-					{/if}
-				</div>
-			{/each}
-		{:else if title.rating}
-			<div
-				class="flex items-center gap-3 rounded-md px-4 py-2 {scoreColour(title.rating.value * 10)}"
-				title="TMDB user rating"
-			>
-				<span class="text-2xl leading-none font-bold">{title.rating.value.toFixed(1)}</span>
-				<span class="text-xs leading-tight">
-					TMDB<br />{compactNumber(title.rating.votes)} votes
-				</span>
-			</div>
-		{/if}
-	</div>
-	{#if !ratings.ok}
-		<p class="mt-2 text-xs text-zinc-500">Other ratings unavailable: {ratings.message}</p>
+		</div>
 	{/if}
-</section>
+	{#if !ratings.ok}
+		<p class="mt-2 text-sm text-ink-soft">Other ratings unavailable: {ratings.message}</p>
+	{/if}
 
-<div class="grid gap-8 lg:grid-cols-[2fr_1fr]">
-	<section>
-		<h2 class="mb-2 text-lg font-semibold">Overview</h2>
-		<p class="leading-relaxed text-zinc-300">{title.overview || 'No overview available.'}</p>
-	</section>
-
-	<section>
-		<h2 class="mb-2 text-lg font-semibold">Where to watch (UK)</h2>
-		{#if title.streaming.flatrate.length === 0}
-			<p class="text-sm text-zinc-400">Not on any streaming service in the UK.</p>
-		{:else}
-			<div class="flex flex-wrap gap-2">
-				{#each title.streaming.flatrate as provider (provider.id)}
-					{@const logo = tmdbImage(provider.logoPath, 'w92')}
-					{#if logo}
-						<img
-							src={logo}
-							alt={provider.name}
-							title={provider.name}
-							class="h-10 w-10 rounded-md"
-						/>
-					{:else}
-						<span class="rounded bg-zinc-800 px-2 py-1 text-xs">{provider.name}</span>
-					{/if}
-				{/each}
-			</div>
-			<p class="mt-3 text-[10px] text-zinc-500">Streaming data from JustWatch.</p>
-		{/if}
-	</section>
-</div>
+	<h3 class="mt-4 mb-2 text-base font-semibold">Where to watch (UK)</h3>
+	{#if title.streaming.flatrate.length === 0}
+		<p class="text-[15px] text-ink-soft">Not on any streaming service in the UK.</p>
+	{:else}
+		<div class="flex flex-wrap gap-2">
+			{#each title.streaming.flatrate as provider (provider.id)}
+				{@const logo = tmdbImage(provider.logoPath, 'w92')}
+				{#if logo}
+					<img
+						src={logo}
+						alt={provider.name}
+						title={provider.name}
+						class="h-10 w-10 rounded-[10px]"
+					/>
+				{:else}
+					<span class="rounded-lg bg-raised px-2.5 py-1.5 text-sm">{provider.name}</span>
+				{/if}
+			{/each}
+		</div>
+		<p class="mt-2 text-[13px] text-ink-soft">Streaming data from JustWatch.</p>
+	{/if}
+</Panel>
 
 {#if show?.ok && title.seasons.length}
 	<Seasons
@@ -345,40 +302,23 @@
 		{watched}
 	/>
 {:else if show && !show.ok}
-	<p class="mt-10 text-sm text-zinc-500">Episodes unavailable: {show.message}</p>
+	<Panel title="Seasons">
+		<p class="text-base" role="alert">Episodes unavailable: {show.message}</p>
+	</Panel>
 {/if}
 
 {#if title.cast.length}
-	<section class="mt-10">
-		<h2 class="mb-3 text-lg font-semibold">Cast</h2>
-		<div class="flex gap-4 overflow-x-auto pb-2">
-			{#each title.cast as person (person.id)}
-				{@const photo = tmdbImage(person.profilePath, 'w185')}
-				<a href={resolve('/person/[id]', { id: String(person.id) })} class="group w-24 shrink-0">
-					<div
-						class="aspect-[2/3] overflow-hidden rounded-md bg-zinc-800 ring-1 ring-zinc-800 transition group-hover:ring-red-500"
-					>
-						{#if photo}
-							<img src={photo} alt="" loading="lazy" class="h-full w-full object-cover" />
-						{/if}
-					</div>
-					<p class="mt-1 truncate text-xs font-medium group-hover:text-white">{person.name}</p>
-					<p class="truncate text-xs text-zinc-500">{person.character}</p>
-				</a>
-			{/each}
-		</div>
-	</section>
+	<Panel title="Cast"><PeopleRow people={title.cast} /></Panel>
 {/if}
 
 {#if recommendations.length}
-	<section class="mt-10">
-		<h2 class="mb-3 text-lg font-semibold">You might also like</h2>
-		<PosterGrid>
+	<Panel title="You might also like">
+		<div class="-mx-3.5 flex [scrollbar-width:none] gap-3 overflow-x-auto px-3.5">
 			{#each recommendations as rec (rec.id)}
-				<PosterCard {...rec} />
+				<div class="w-[116px] shrink-0 sm:w-36"><PosterCard {...rec} /></div>
 			{/each}
-		</PosterGrid>
-	</section>
+		</div>
+	</Panel>
 {/if}
 
 {#if trailerOpen && title.trailerUrl}

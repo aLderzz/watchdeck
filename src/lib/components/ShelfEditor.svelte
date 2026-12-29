@@ -303,8 +303,8 @@
 	);
 
 	const smallButton =
-		'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-zinc-300 ring-1 ring-zinc-700 hover:text-white disabled:opacity-30';
-	const label = 'mb-1.5 text-xs font-semibold tracking-wide text-zinc-400 uppercase';
+		'flex h-9 w-9 shrink-0 items-center justify-center rounded-pic text-ink ring-1 ring-line hover:text-ink disabled:opacity-30';
+	const label = 'mb-1.5 text-xs font-semibold tracking-wide text-ink-soft uppercase';
 </script>
 
 <svelte:head>
@@ -322,7 +322,7 @@
 		type="button"
 		onclick={() => void done()}
 		disabled={leaving}
-		class="rounded-md bg-zinc-100 px-4 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-60"
+		class="rounded-pic bg-raised px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
 	>
 		{leaving ? 'Saving…' : 'Done'}
 	</button>
@@ -330,7 +330,7 @@
 
 <ol class="mb-6 max-w-lg space-y-2">
 	{#each shelves as shelf, i (shelf.id)}
-		<li class="rounded-lg bg-zinc-900 ring-1 ring-zinc-800">
+		<li class="glass">
 			<div class="flex items-center gap-2 p-2 pl-3">
 				<button
 					type="button"
@@ -341,7 +341,7 @@
 					<span class="block truncate font-medium">
 						{shelf.title ?? defaultTitle(shelf.source, shelf.media)}
 					</span>
-					<span class="block truncate text-xs text-zinc-400">{sourceLabel(shelf.source)}</span>
+					<span class="block truncate text-xs text-ink-soft">{sourceLabel(shelf.source)}</span>
 				</button>
 				<button
 					type="button"
@@ -380,7 +380,7 @@
 			</div>
 
 			{#if open === shelf.id}
-				<div class="space-y-4 border-t border-zinc-800 p-3">
+				<div class="space-y-4 border-t border-line p-3">
 					<label class="block">
 						<span class={label}>Name</span>
 						<input
@@ -389,7 +389,7 @@
 							maxlength={MAX_TITLE}
 							placeholder={defaultTitle(shelf.source, shelf.media)}
 							oninput={(e) => change(shelf, 'title', e.currentTarget.value || null)}
-							class="mt-1.5 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm focus:border-red-500 focus:outline-none"
+							class="mt-1.5 w-full rounded-pic border border-line bg-page px-3 py-1.5 text-sm focus:border-ink focus:outline-none"
 						/>
 					</label>
 
@@ -446,7 +446,7 @@
 					<button
 						type="button"
 						onclick={() => remove(shelf.id)}
-						class="rounded-md px-3 py-1.5 text-sm text-red-400 ring-1 ring-red-900 hover:bg-red-950/40"
+						class="rounded-pic px-3 py-1.5 text-sm text-danger ring-1 ring-line hover:bg-raised"
 					>
 						{shelf.source.kind === 'home' ? `Remove from ${pageName}` : 'Remove shelf'}
 					</button>
@@ -454,7 +454,7 @@
 			{/if}
 		</li>
 	{:else}
-		<li class="text-sm text-zinc-400">
+		<li class="text-sm text-ink-soft">
 			{page === 'home'
 				? 'Nothing on Home. Add a section or a shelf below.'
 				: 'No shelves. Discover will show only the banner.'}
@@ -464,19 +464,19 @@
 
 <div class="max-w-lg">
 	{#if full}
-		<p class="mb-4 text-sm text-zinc-400">
+		<p class="mb-4 text-sm text-ink-soft">
 			{pageName} has the most shelves it can hold ({MAX_SHELVES}). Remove one to add another.
 		</p>
 	{:else if !adding}
 		<button
 			type="button"
 			onclick={() => (adding = true)}
-			class="mb-6 rounded-md bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-white"
+			class="mb-6 rounded-pic bg-raised px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected"
 		>
 			Add a shelf
 		</button>
 	{:else}
-		<section class="mb-6 rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800">
+		<section class="mb-6 glass p-3">
 			<div class="mb-3 flex items-start justify-between gap-2">
 				<div class="flex flex-wrap gap-2">
 					<Chip pressed={addTab === 'built-in'} onclick={() => (addTab = 'built-in')}>
@@ -491,7 +491,7 @@
 				<button
 					type="button"
 					onclick={() => (adding = false)}
-					class="text-sm text-zinc-400 hover:text-white"
+					class="text-sm text-ink-soft hover:text-ink"
 				>
 					Cancel
 				</button>
@@ -500,14 +500,14 @@
 			{#if addTab === 'built-in'}
 				{#if homeSections.length}
 					<h3 class="mt-2 {label}">Home's sections</h3>
-					<ul class="mb-3 divide-y divide-zinc-800">
+					<ul class="mb-3 divide-y divide-line">
 						{#each homeSections as source (JSON.stringify(source))}
 							{@render option(source, defaultTitle(source), sourceLabel(source))}
 						{/each}
 					</ul>
 					<h3 class="mt-2 {label}">Shelves from Discover</h3>
 				{/if}
-				<ul class="divide-y divide-zinc-800">
+				<ul class="divide-y divide-line">
 					{#each builtIns as source (JSON.stringify(source))}
 						{@render option(source, defaultTitle(source), sourceLabel(source))}
 					{/each}
@@ -523,12 +523,12 @@
 		</section>
 	{/if}
 
-	<div class="mb-4 border-t border-zinc-800 pt-4">
+	<div class="mb-4 border-t border-line pt-4">
 		<button
 			type="button"
 			onclick={reset}
 			disabled={!custom}
-			class="rounded-md px-3 py-1.5 text-sm ring-1 ring-zinc-700 hover:bg-zinc-800 disabled:opacity-40"
+			class="rounded-pic px-3 py-1.5 text-sm ring-1 ring-line hover:bg-raised disabled:opacity-40"
 		>
 			{confirmReset
 				? 'Tap again to reset'
@@ -541,9 +541,9 @@
 
 <!-- Always in reach: a Done button above the tab bar, with the save status beside it. -->
 <div
-	class="sticky z-20 -mx-4 mb-4 flex max-w-lg items-center justify-between gap-3 border-t border-zinc-800 bg-zinc-950/95 px-4 py-3 backdrop-blur max-sm:bottom-[calc(var(--bars)-0.75rem)] sm:bottom-0"
+	class="sticky z-20 -mx-3 mb-4 flex max-w-lg items-center justify-between gap-3 border-t border-line bg-page px-4 py-3 max-sm:bottom-[calc(var(--bars)-0.75rem)] sm:bottom-0 sm:-mx-4"
 >
-	<p class="text-xs text-zinc-400" aria-live="polite">
+	<p class="text-xs text-ink-soft" aria-live="polite">
 		{status === 'saving' ? 'Saving…' : status === 'saved' ? 'All changes saved' : ''}
 	</p>
 	{@render doneButton()}
@@ -560,15 +560,15 @@
 		>
 			<span class="min-w-0 flex-1">
 				<span class="block truncate text-sm font-medium">{title}</span>
-				<span class="block truncate text-xs text-zinc-400">{detail}</span>
+				<span class="block truncate text-xs text-ink-soft">{detail}</span>
 			</span>
-			<span class="shrink-0 text-xs text-zinc-400">{done ? 'Added' : 'Add'}</span>
+			<span class="shrink-0 text-xs text-ink-soft">{done ? 'Added' : 'Add'}</span>
 		</button>
 	</li>
 {/snippet}
 
 {#snippet filters()}
-	<p class="mb-3 text-sm text-zinc-400">Pick any mix. Titles come from TMDB.</p>
+	<p class="mb-3 text-sm text-ink-soft">Pick any mix. Titles come from TMDB.</p>
 	{@render filterRow(
 		'Genre',
 		[{ value: null, text: 'Any' }, ...GENRES.map((g) => ({ value: g.key, text: g.name }))],
@@ -605,19 +605,19 @@
 	)}
 	{@const genre = GENRES.find((g) => g.key === filter.genre)}
 	{#if genre?.tv === null && filterMedia !== 'movie'}
-		<p class="mb-3 text-xs {filterMedia === 'show' ? 'text-amber-400' : 'text-zinc-400'}">
+		<p class="mb-3 text-xs {filterMedia === 'show' ? 'text-danger' : 'text-ink-soft'}">
 			TMDB has no {genre.name} genre for TV, so this shelf {filterMedia === 'show'
 				? 'would be empty. Choose Films instead.'
 				: 'shows films only.'}
 		</p>
 	{/if}
-	<div class="flex items-center justify-between gap-3 border-t border-zinc-800 pt-3">
+	<div class="flex items-center justify-between gap-3 border-t border-line pt-3">
 		<p class="min-w-0 text-sm font-medium">{defaultTitle(filter, filterMedia)}</p>
 		<button
 			type="button"
 			disabled={filterAdded || (genre?.tv === null && filterMedia === 'show')}
 			onclick={addFilter}
-			class="shrink-0 rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-900 hover:bg-white disabled:opacity-50"
+			class="shrink-0 rounded-pic bg-raised px-3 py-1.5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-selected disabled:opacity-50"
 		>
 			{filterAdded ? 'Added' : 'Add'}
 		</button>
@@ -668,24 +668,24 @@
 			maxlength={500}
 			placeholder="Search lists, or paste a trakt.tv or mdblist.com link"
 			aria-label="Search lists, or paste a link"
-			class="mb-3 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
+			class="mb-3 w-full rounded-pic border border-line bg-page px-3 py-2 text-sm focus:border-ink focus:outline-none"
 		/>
 	</form>
 	{#if findError}
-		<p class="mb-3 text-sm text-red-400">{findError}</p>
+		<p class="mb-3 text-sm text-danger">{findError}</p>
 	{:else if finding && !found}
-		<p class="mb-3 text-sm text-zinc-400">Looking…</p>
+		<p class="mb-3 text-sm text-ink-soft">Looking…</p>
 	{/if}
 	{#each found ?? [] as group (group.title)}
 		<h3 class="mt-2 {label}">{group.title}</h3>
 		{#if group.lists.length}
-			<ul class="mb-3 divide-y divide-zinc-800 {finding ? 'opacity-60' : ''}">
+			<ul class="mb-3 divide-y divide-line {finding ? 'opacity-60' : ''}">
 				{#each group.lists as list (`${list.service}-${list.id}`)}
 					{@render option(publicSource(list), list.name, listDetail(list))}
 				{/each}
 			</ul>
 		{:else}
-			<p class="mb-3 text-sm text-zinc-400">No lists found.</p>
+			<p class="mb-3 text-sm text-ink-soft">No lists found.</p>
 		{/if}
 	{/each}
 {/snippet}
@@ -697,11 +697,11 @@
 )}
 	<h3 class="mt-2 {label}">{heading}</h3>
 	{#if !lists.ok}
-		<p class="mb-3 text-sm text-red-400">Couldn't load them: {lists.message}</p>
+		<p class="mb-3 text-sm text-danger">Couldn't load them: {lists.message}</p>
 	{:else if !lists.data.length}
-		<p class="mb-3 text-sm text-zinc-400">{empty}</p>
+		<p class="mb-3 text-sm text-ink-soft">{empty}</p>
 	{:else}
-		<ul class="mb-3 divide-y divide-zinc-800">
+		<ul class="mb-3 divide-y divide-line">
 			{#each lists.data as list (list.id)}
 				{@render option(
 					listSource(list),

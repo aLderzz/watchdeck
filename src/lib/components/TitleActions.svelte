@@ -6,6 +6,7 @@
 	import type { Play } from '#lib/server/library.ts';
 	import type { TitleDetails } from '#lib/server/tmdb.ts';
 	import { trySave } from '#lib/toast.svelte.ts';
+	import { isListed, toggleWatchlist } from '#lib/watchlist.svelte.ts';
 
 	type Props = {
 		title: TitleDetails;
@@ -20,7 +21,6 @@
 	let { title, library, plays, dropped, ontrailer }: Props = $props();
 
 	// Optimistic state: starts from the server data, flips straight away when tapped.
-	let onWatchlist = $derived(library.ok && library.data.onWatchlist);
 	let isDropped = $derived(dropped ?? false);
 	let busy = $state(false);
 	let pickingDate = $state(false);
@@ -40,19 +40,8 @@
 		busy = false;
 	}
 
-	function toggleWatchlist() {
-		const adding = !onWatchlist;
-		onWatchlist = adding;
-		void save(
-			{
-				action: adding ? 'watchlist-add' : 'watchlist-remove',
-				type: title.type,
-				tmdbId: title.id
-			},
-			adding ? 'Added to your watchlist' : 'Removed from your watchlist',
-			() => (onWatchlist = !adding)
-		);
-	}
+	// Shared with the + on posters (one-tap +), so the two always agree.
+	const onWatchlist = $derived(!!isListed(title.type, title.id));
 
 	function markWatched(at?: string) {
 		pickingDate = false;
@@ -85,10 +74,11 @@
 		);
 	}
 
-	const button = 'rounded-md px-3 py-1.5 text-sm font-medium ring-1 transition disabled:opacity-60';
+	const button =
+		'text-ink rounded-pic px-3 py-1.5 text-sm font-medium ring-1 transition disabled:opacity-60';
 	const tile =
-		'flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-medium ring-1 transition disabled:opacity-60';
-	const plain = 'bg-zinc-800/80 ring-zinc-700 hover:bg-zinc-700';
+		'flex min-h-14 flex-col items-center justify-center gap-1 rounded-pic px-1 py-2 text-xs font-medium ring-1 transition disabled:opacity-60';
+	const plain = 'bg-raised text-ink ring-line hover:bg-selected';
 </script>
 
 <!-- Equal-width tiles (Phase 12): icon over a short label, easy to hit on a phone. -->
@@ -104,22 +94,16 @@
 	{#if library.ok}
 		<button
 			type="button"
-			onclick={toggleWatchlist}
-			disabled={busy}
+			onclick={() => toggleWatchlist(title)}
 			aria-pressed={onWatchlist}
-			class="{tile} {onWatchlist ? 'bg-sky-700/90 ring-sky-500' : plain}"
+			class="{tile} {onWatchlist ? 'bg-selected text-selected-ink ring-line' : plain}"
 		>
 			<span class="text-base leading-4" aria-hidden="true">{onWatchlist ? '✓' : '＋'}</span>
 			{onWatchlist ? 'On watchlist' : 'Watchlist'}
 		</button>
 
 		{#if title.type === 'movie'}
-			<button
-				type="button"
-				onclick={() => markWatched()}
-				disabled={busy}
-				class="{tile} {watched ? plain : 'bg-emerald-700/90 ring-emerald-500'}"
-			>
+			<button type="button" onclick={() => markWatched()} disabled={busy} class="{tile} {plain}">
 				<span class="text-base leading-4" aria-hidden="true">{watched ? '＋' : '✓'}</span>
 				{watched ? 'Watched again' : 'Mark watched'}
 			</button>
@@ -156,7 +140,7 @@
 </div>
 
 {#if library.ok}
-	{#if isDropped && title.type === 'show'}<p class="mt-2 text-xs text-zinc-400">
+	{#if isDropped && title.type === 'show'}<p class="mt-2 text-xs text-ink-soft">
 			You dropped this show.
 		</p>{/if}
 
@@ -166,13 +150,13 @@
 				type="date"
 				bind:value={date}
 				max={today}
-				class="rounded-md bg-zinc-900 px-2 py-1 ring-1 ring-zinc-700"
+				class="rounded-pic bg-panel px-2 py-1 text-ink ring-1 ring-line"
 			/>
 			<button
 				type="button"
 				onclick={() => markWatched(date)}
 				disabled={busy || !date}
-				class="{button} bg-emerald-700 ring-emerald-500"
+				class="{button} bg-raised ring-line"
 			>
 				Save
 			</button>
@@ -181,7 +165,7 @@
 					type="button"
 					onclick={() => markWatched(title.releaseDate ?? undefined)}
 					disabled={busy}
-					class="text-zinc-400 hover:text-white"
+					class="underline"
 				>
 					On release day ({friendlyDate(title.releaseDate)})
 				</button>
@@ -191,17 +175,17 @@
 
 	<!-- Plays only while watched: MDBList adds plays to history ~15 s late, so an undone mark can briefly leave one. -->
 	{#if title.type === 'movie' && watched && playList.length}
-		<div class="mt-2 text-sm text-zinc-300">
-			<button type="button" onclick={() => (showPlays = !showPlays)} class="hover:text-white">
+		<div class="mt-2 text-sm">
+			<button type="button" onclick={() => (showPlays = !showPlays)} class="py-1">
 				Watched {playList.length === 1 ? 'once' : `${playList.length} times`} · last {friendlyDate(
 					playList[0].watchedAt
 				)}
-				<span class="text-zinc-500">{showPlays ? '▴' : '▾'}</span>
+				<span class="text-ink-soft">{showPlays ? '▴' : '▾'}</span>
 			</button>
 			{#if showPlays}
 				<ul class="mt-1 space-y-1">
 					{#each playList as play (play.playId)}
-						<li class="flex items-center gap-3 text-xs text-zinc-400">
+						<li class="flex items-center gap-3 text-xs text-ink-soft">
 							{new Date(play.watchedAt).toLocaleString('en-GB', {
 								dateStyle: 'medium',
 								timeStyle: 'short'
@@ -210,7 +194,7 @@
 								type="button"
 								onclick={() => removePlay(play)}
 								disabled={busy}
-								class="text-red-400 hover:text-red-300"
+								class="font-semibold underline"
 							>
 								Remove
 							</button>
@@ -221,5 +205,5 @@
 		</div>
 	{/if}
 {:else}
-	<p class="mt-3 text-xs text-zinc-500">Editing unavailable: {library.message}</p>
+	<p class="mt-3 text-xs text-ink-soft">Editing unavailable: {library.message}</p>
 {/if}

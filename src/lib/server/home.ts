@@ -9,7 +9,14 @@
  * those are warm. Every part is optional: if one fails, its section is just
  * left out.
  */
-import type { FilmToStart, HomeExtras, TonightPick, WeekCount } from '#lib/home.ts';
+import type { CalendarEvent } from '#lib/calendar.ts';
+import {
+	TO_WATCH_COUNT,
+	type HomeExtras,
+	type TonightPick,
+	type ToWatch,
+	type WeekCount
+} from '#lib/home.ts';
 import type { LibraryItem, UpNextItem } from '#lib/library.ts';
 import { genreAffinity, getTaste, type Taste } from './discover';
 import { getHistory, getWatchedIds, getWatchlist } from './library';
@@ -57,6 +64,21 @@ async function backdrops(shows: UpNextItem[]): Promise<Record<number, string | n
 	return Object.fromEntries(pairs);
 }
 
+/**
+ * Wide artwork for the Coming up rows. Usually shows in Up next or Continue
+ * too, whose pages are already cached; TMDB only, never your tracker.
+ */
+async function wideArtwork(events: CalendarEvent[]): Promise<Record<string, string | null>> {
+	const titles = new Map(events.map((e) => [`${e.type}-${e.tmdbId}`, e]));
+	const pairs = await Promise.all(
+		[...titles].map(async ([key, e]) => {
+			const t = await settle(getTitle(e.type, e.tmdbId), null);
+			return [key, t?.backdropPath ?? null] as const;
+		})
+	);
+	return Object.fromEntries(pairs);
+}
+
 /** The next episode's still for the Up next card. */
 async function heroStill(hero: UpNextItem | undefined): Promise<string | null> {
 	if (!hero || hero.season === null || hero.episode === null) return null;
@@ -64,24 +86,29 @@ async function heroStill(hero: UpNextItem | undefined): Promise<string | null> {
 	return ep?.stillPath ?? null;
 }
 
-/** Up to `count` watchlist films that are out and not yet watched, newest added first. */
-async function filmsToStart(
+/** Up to `count` watchlist titles that are out and not yet watched, newest added first. */
+async function readyToWatch(
 	watchlist: LibraryItem[],
 	watched: WatchedIds | null,
 	today: string,
 	count: number
-): Promise<FilmToStart[]> {
-	const films = watchlist
-		.filter((i) => i.type === 'movie' && notFuture(i, today) && !watched?.movies.has(i.tmdbId))
+): Promise<ToWatch[]> {
+	const titles = watchlist
+		.filter(
+			(i) =>
+				notFuture(i, today) &&
+				!(i.type === 'movie' ? watched?.movies : watched?.shows)?.has(i.tmdbId)
+		)
 		.toSorted(newestAdded)
 		.slice(0, count * SPARE);
 	const shown = await Promise.all(
-		films.map(async (f) => {
+		titles.map(async (f) => {
 			// getTitle is cached a day and shaped for your region, so this is the
 			// same "Where to watch" the film's page shows.
-			const t = await settle(getTitle('movie', f.tmdbId), null);
+			const t = await settle(getTitle(f.type, f.tmdbId), null);
 			if (!isOut(t?.releaseDate ?? f.releaseDate, today)) return null;
 			return {
+				type: f.type,
 				tmdbId: f.tmdbId,
 				title: f.title,
 				year: f.year,
@@ -203,6 +230,10 @@ export type ExtrasWanted = {
 	/** How many films "Start a film" shows; 0 when it's not on Home. */
 	films: number;
 	tonight: boolean;
+	/** Your watchlist's titles to play. */
+	toWatch: boolean;
+	/** The dates Coming up shows. */
+	comingUp: CalendarEvent[];
 };
 
 /**
@@ -216,18 +247,39 @@ export async function getHomeExtras(
 	wanted: ExtrasWanted
 ): Promise<HomeExtras> {
 	const [watchlist, watched, taste] = await Promise.all([
-		settle(getWatchlist(), [] as LibraryItem[]),
+		settle(getWatchlist(), null),
 		settle(getWatchedIds(), null),
 		settle(getTaste(), null)
 	]);
-	const [art, still, films, picks, week] = await Promise.all([
+	const list: LibraryItem[] = watchlist ?? [];
+	const [art, wide, still, toWatch, films, picks, week] = await Promise.all([
 		backdrops(shows),
+		wideArtwork(wanted.comingUp),
 		// Hide spoilers (0.7.0): an unwatched episode's still can give things away,
 		// so the card falls back to the show's backdrop.
 		hideSpoilers || !wanted.upNext ? Promise.resolve(null) : heroStill(shows[0]),
-		wanted.films ? filmsToStart(watchlist, watched, today, wanted.films) : Promise.resolve([]),
-		wanted.tonight ? tonightPicks(watchlist, watched, taste, today) : Promise.resolve([]),
+		wanted.toWatch && watchlist
+			? readyToWatch(list, watched, today, TO_WATCH_COUNT)
+			: Promise.resolve(null),
+		wanted.films
+			? readyToWatch(
+					list.filter((i) => i.type === 'movie'),
+					watched,
+					today,
+					wanted.films
+				)
+			: Promise.resolve([]),
+		wanted.tonight ? tonightPicks(list, watched, taste, today) : Promise.resolve([]),
 		weekCount()
 	]);
-	return { backdrops: art, heroStill: still, films, picks, week };
+	return {
+		backdrops: art,
+		wide,
+		heroStill: still,
+		toWatch,
+		watchlistEmpty: list.length === 0,
+		films,
+		picks,
+		week
+	};
 }

@@ -4,7 +4,7 @@
  * sent as a Bearer header (TMDB's recommended method).
  */
 import * as env from '$app/env/private';
-import { cached, DAY, HOUR, MINUTE } from './cache';
+import { cached, DAY, HOUR, MINUTE, peek } from './cache';
 import { cachedOnDisk } from './disk-cache';
 import { ApiError, errorFromStatus, safeFetch } from './errors';
 import { region } from './session';
@@ -213,6 +213,25 @@ type RawCast = {
 	profile_path: string | null;
 };
 
+/**
+ * TMDB lists someone once per part, so an actor with two parts comes twice.
+ * Show them once with both ("Twin A / Twin B"): the lists on screen are keyed
+ * by person, and a repeated key stops the page.
+ */
+function toCast(raw: RawCast[]): CastMember[] {
+	const people = new Map<number, CastMember>();
+	for (const c of raw) {
+		const character = c.character ?? c.roles?.[0]?.character ?? '';
+		const known = people.get(c.id);
+		if (!known) {
+			people.set(c.id, { id: c.id, name: c.name, character, profilePath: c.profile_path });
+		} else if (character && !known.character.split(' / ').includes(character)) {
+			known.character = [known.character, character].filter(Boolean).join(' / ');
+		}
+	}
+	return [...people.values()];
+}
+
 type RawDetails = {
 	id: number;
 	title?: string;
@@ -312,12 +331,7 @@ function normalise(raw: RawDetails, type: MediaType, country: string): TitleDeta
 			type === 'show' && seasons
 				? `${seasons} season${seasons === 1 ? '' : 's'}${raw.status ? ` · ${raw.status}` : ''}`
 				: null,
-		cast: cast.map((c) => ({
-			id: c.id,
-			name: c.name,
-			character: c.character ?? c.roles?.[0]?.character ?? '',
-			profilePath: c.profile_path
-		})),
+		cast: toCast(cast),
 		crew:
 			type === 'movie'
 				? (raw.credits?.crew ?? [])
@@ -332,19 +346,29 @@ function normalise(raw: RawDetails, type: MediaType, country: string): TitleDeta
 	};
 }
 
+const rawKey = (type: MediaType, id: number) => `tmdb:raw:v1:${type}:${id}`;
+
 /**
  * Movie or show details with credits, certificate, providers and
  * recommendations in one request (TMDB's append_to_response).
  */
+function fetchRaw(type: MediaType, id: number): Promise<RawDetails> {
+	const extras =
+		type === 'movie'
+			? 'credits,release_dates,watch/providers,recommendations,videos'
+			: 'aggregate_credits,content_ratings,watch/providers,recommendations,external_ids,videos';
+	return get<RawDetails>(`${tmdbPath(type)}/${id}?append_to_response=${extras}`);
+}
+
+/** A title's details: TMDB's answer is cached once for everyone and shaped per region on each read. */
 export async function getTitle(type: MediaType, id: number): Promise<TitleDetails> {
-	// Cache TMDB's raw answer (shared by everyone) and shape it per region on each read.
-	const raw = await cached(`tmdb:raw:v1:${type}:${id}`, DAY, async () => {
-		const extras =
-			type === 'movie'
-				? 'credits,release_dates,watch/providers,recommendations,videos'
-				: 'aggregate_credits,content_ratings,watch/providers,recommendations,external_ids,videos';
-		return get<RawDetails>(`${tmdbPath(type)}/${id}?append_to_response=${extras}`);
-	});
+	const raw = await cached(rawKey(type, id), DAY, () => fetchRaw(type, id));
+	return normalise(raw, type, region());
+}
+
+/** A title for a caller that holds it itself (now-info.ts): uses the cache but doesn't add to it. */
+export async function getTitleOnce(type: MediaType, id: number): Promise<TitleDetails> {
+	const raw = await (peek<RawDetails>(rawKey(type, id)) ?? fetchRaw(type, id));
 	return normalise(raw, type, region());
 }
 
@@ -614,72 +638,75 @@ type RawPersonCredit = RawCredit & {
  * one-episode guest spots are left out; so is producing.
  */
 export function getPerson(id: number): Promise<PersonDetails> {
-	return cached(`tmdb:person:v2:${id}`, DAY, async () => {
-		const raw = await get<{
-			id: number;
-			name: string;
-			profile_path: string | null;
-			known_for_department?: string;
-			birthday?: string | null;
-			deathday?: string | null;
-			place_of_birth?: string | null;
-			biography?: string;
-			combined_credits: { cast: RawPersonCredit[]; crew: RawPersonCredit[] };
-		}>(`person/${id}?append_to_response=combined_credits`);
+	return cached(`tmdb:person:v2:${id}`, DAY, () => fetchPerson(id));
+}
 
-		const byTitle = new Map<string, PersonCredit>();
-		const add = (c: RawPersonCredit, department: Department, role: string) => {
-			const type: MediaType | null =
-				c.media_type === 'movie' ? 'movie' : c.media_type === 'tv' ? 'show' : null;
-			if (!type || (c.genre_ids ?? []).some((g) => NOT_WORK_GENRES.has(g))) return;
-			const key = `${type}-${c.id}`;
-			let credit = byTitle.get(key);
-			if (!credit) {
-				const date = c.release_date || c.first_air_date || null;
-				credit = {
-					type,
-					id: c.id,
-					title: c.title ?? c.name ?? 'Untitled',
-					year: yearOf(date ?? undefined),
-					date,
-					posterPath: c.poster_path ?? null,
-					vote: c.vote_average ?? 0,
-					votes: c.vote_count ?? 0,
-					popularity: c.popularity ?? 0,
-					roles: [],
-					departments: []
-				};
-				byTitle.set(key, credit);
-			}
-			if (role && !credit.roles.includes(role)) credit.roles.push(role);
-			if (!credit.departments.includes(department)) credit.departments.push(department);
-		};
+/** The same, asked live and not kept (Now playing's actor screen). */
+export async function fetchPerson(id: number): Promise<PersonDetails> {
+	const raw = await get<{
+		id: number;
+		name: string;
+		profile_path: string | null;
+		known_for_department?: string;
+		birthday?: string | null;
+		deathday?: string | null;
+		place_of_birth?: string | null;
+		biography?: string;
+		combined_credits: { cast: RawPersonCredit[]; crew: RawPersonCredit[] };
+	}>(`person/${id}?append_to_response=combined_credits`);
 
-		for (const c of raw.combined_credits.cast) {
-			if (/\b(self|himself|herself|themselves)\b/i.test(c.character ?? '')) continue;
-			if (c.media_type === 'tv' && (c.episode_count ?? 0) < 2) continue;
-			const eps = c.media_type === 'tv' && c.episode_count ? ` · ${c.episode_count} eps` : '';
-			add(c, 'Acting', c.character ? `${c.character}${eps}` : eps.slice(3));
+	const byTitle = new Map<string, PersonCredit>();
+	const add = (c: RawPersonCredit, department: Department, role: string) => {
+		const type: MediaType | null =
+			c.media_type === 'movie' ? 'movie' : c.media_type === 'tv' ? 'show' : null;
+		if (!type || (c.genre_ids ?? []).some((g) => NOT_WORK_GENRES.has(g))) return;
+		const key = `${type}-${c.id}`;
+		let credit = byTitle.get(key);
+		if (!credit) {
+			const date = c.release_date || c.first_air_date || null;
+			credit = {
+				type,
+				id: c.id,
+				title: c.title ?? c.name ?? 'Untitled',
+				year: yearOf(date ?? undefined),
+				date,
+				posterPath: c.poster_path ?? null,
+				vote: c.vote_average ?? 0,
+				votes: c.vote_count ?? 0,
+				popularity: c.popularity ?? 0,
+				roles: [],
+				departments: []
+			};
+			byTitle.set(key, credit);
 		}
-		for (const c of raw.combined_credits.crew) {
-			if (c.media_type === 'tv' && (c.episode_count ?? 0) < 2) continue; // one-off episodes
-			if (c.job === 'Director') add(c, 'Directing', 'Director');
-			else if (c.department === 'Writing' || c.job === 'Creator') add(c, 'Writing', c.job ?? '');
-		}
+		if (role && !credit.roles.includes(role)) credit.roles.push(role);
+		if (!credit.departments.includes(department)) credit.departments.push(department);
+	};
 
-		return {
-			id: raw.id,
-			name: raw.name,
-			profilePath: raw.profile_path,
-			knownFor: raw.known_for_department ?? null,
-			birthday: raw.birthday ?? null,
-			deathday: raw.deathday ?? null,
-			placeOfBirth: raw.place_of_birth ?? null,
-			biography: raw.biography ?? '',
-			// Drop placeholder entries with neither a date nor a poster.
-			credits: [...byTitle.values()].filter((c) => c.date || c.posterPath)
-		};
-	});
+	for (const c of raw.combined_credits.cast) {
+		if (/\b(self|himself|herself|themselves)\b/i.test(c.character ?? '')) continue;
+		if (c.media_type === 'tv' && (c.episode_count ?? 0) < 2) continue;
+		const eps = c.media_type === 'tv' && c.episode_count ? ` · ${c.episode_count} eps` : '';
+		add(c, 'Acting', c.character ? `${c.character}${eps}` : eps.slice(3));
+	}
+	for (const c of raw.combined_credits.crew) {
+		if (c.media_type === 'tv' && (c.episode_count ?? 0) < 2) continue; // one-off episodes
+		if (c.job === 'Director') add(c, 'Directing', 'Director');
+		else if (c.department === 'Writing' || c.job === 'Creator') add(c, 'Writing', c.job ?? '');
+	}
+
+	return {
+		id: raw.id,
+		name: raw.name,
+		profilePath: raw.profile_path,
+		knownFor: raw.known_for_department ?? null,
+		birthday: raw.birthday ?? null,
+		deathday: raw.deathday ?? null,
+		placeOfBirth: raw.place_of_birth ?? null,
+		biography: raw.biography ?? '',
+		// Drop placeholder entries with neither a date nor a poster.
+		credits: [...byTitle.values()].filter((c) => c.date || c.posterPath)
+	};
 }
 
 // ---------------------------------------------------------------------------
@@ -732,6 +759,12 @@ type RawEpisode = {
  * Episodes get far fewer votes than whole shows, so a lower bar than
  * MIN_VOTES: a handful of votes is still a rough guide for one episode.
  */
+const episodeKey = (showId: number, season: number, number: number) =>
+	`tmdb:episode:v1:${showId}:${season}:${number}`;
+
+const guestStarsOf = (raw: { guest_stars?: RawCast[] }): CastMember[] =>
+	toCast((raw.guest_stars ?? []).slice(0, 20));
+
 const MIN_EPISODE_VOTES = 5;
 
 function toEpisode(e: RawEpisode): Episode {
@@ -787,7 +820,7 @@ export function getEpisodes(showId: number, seasons: number[]) {
  * long show would make the show page heavy. Cached 12 hours.
  */
 export function getEpisodeDetails(showId: number, season: number, number: number) {
-	return cached(`tmdb:episode:v1:${showId}:${season}:${number}`, 12 * HOUR, async () => {
+	return cached(episodeKey(showId, season, number), 12 * HOUR, async () => {
 		const raw = await get<
 			RawEpisode & {
 				crew?: { id: number; name: string; job: string }[];
@@ -806,12 +839,7 @@ export function getEpisodeDetails(showId: number, season: number, number: number
 			...toEpisode(raw),
 			directors: people(['Director']),
 			writers: people(['Writer', 'Teleplay', 'Story', 'Screenplay']),
-			guestStars: (raw.guest_stars ?? []).slice(0, 20).map((c) => ({
-				id: c.id,
-				name: c.name,
-				character: c.character ?? '',
-				profilePath: c.profile_path
-			}))
+			guestStars: guestStarsOf(raw)
 		};
 		return details;
 	});
@@ -930,4 +958,17 @@ export function getFiltered(f: FilterSource, type: MediaType): Promise<Candidate
 			.filter((r) => !(r.genre_ids ?? []).some((g) => skip.has(g)))
 			.map((r) => toCandidate(r, type, names));
 	});
+}
+
+/** An episode's guest stars, asked live and not kept (Now playing's cast list). */
+export async function fetchGuestStars(
+	showId: number,
+	season: number,
+	number: number
+): Promise<CastMember[]> {
+	const known = await peek<EpisodeDetails>(episodeKey(showId, season, number));
+	if (known) return known.guestStars;
+	return guestStarsOf(
+		await get<{ guest_stars?: RawCast[] }>(`tv/${showId}/season/${season}/episode/${number}`)
+	);
 }

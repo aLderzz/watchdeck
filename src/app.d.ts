@@ -9,7 +9,16 @@ declare global {
 			user: { name: string; region: string; service: 'MDBList' | 'Trakt' } | null;
 		}
 		// interface PageData {}
-		// interface PageState {}
+		/** A Now playing screen over the page, and how many Backs it takes to leave them all. */
+		interface NowScreen {
+			screen: 'playing' | 'subtitles' | 'audio' | 'actor';
+			/** TMDB id of the actor on the `actor` screen. */
+			person?: number;
+			depth: number;
+		}
+		interface PageState {
+			now?: NowScreen;
+		}
 		// interface Platform {}
 	}
 }

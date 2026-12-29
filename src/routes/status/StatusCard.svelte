@@ -19,17 +19,15 @@
 	};
 </script>
 
-<section class="rounded-lg border border-zinc-800 bg-zinc-900 p-5">
+<section class="glass p-5">
 	<header class="mb-4 flex items-center justify-between">
-		<h2 class="text-lg font-semibold">{title}</h2>
+		<h2 class="text-xl">{title}</h2>
 		{#if result.ok}
-			<span
-				class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400"
-			>
+			<span class="rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-ink">
 				Connected
 			</span>
 		{:else}
-			<span class="rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-medium text-red-400">
+			<span class="rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-danger">
 				{result.kind === 'missing_key' ? 'Not configured' : 'Error'}
 			</span>
 		{/if}
@@ -39,6 +37,6 @@
 		{@render children()}
 	{:else}
 		<p class="text-sm">{result.message}</p>
-		<p class="mt-2 text-sm text-zinc-400">{hints[result.kind]}</p>
+		<p class="mt-2 text-sm text-ink-soft">{hints[result.kind]}</p>
 	{/if}
 </section>

@@ -51,12 +51,10 @@
 </script>
 
 <div class="relative transition {done ? 'opacity-50' : ''}">
-	<div
-		class="flex h-full gap-3 rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800 transition hover:ring-red-500"
-	>
+	<div class="flex h-full gap-3 glass p-3 transition hover:ring-ink">
 		<div class="relative w-20 shrink-0">
 			<a href={showHref} class="block">
-				<div class="aspect-[2/3] overflow-hidden rounded bg-zinc-800">
+				<div class="aspect-[2/3] overflow-hidden rounded-pic bg-raised">
 					{#if poster}<img
 							src={poster}
 							alt=""
@@ -66,7 +64,7 @@
 				</div>
 			</a>
 			<!-- Play on the poster (0.9.5): one tap, no long-press. Outside the link,
-			     as a button inside <a> isn't valid HTML. -->
+			 as a button inside <a> isn't valid HTML. -->
 			{#if item.season !== null && item.episode !== null}
 				<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
 					<PlayButton
@@ -84,26 +82,26 @@
 		</div>
 		<div class="flex min-w-0 flex-1 flex-col">
 			<a href={showHref} class="truncate pr-10 font-medium hover:underline">{item.title}</a>
-			<a href={episodeHref} class="truncate text-sm text-zinc-300 hover:underline">
-				<span class="font-mono text-xs text-zinc-400">{item.code}</span>
+			<a href={episodeHref} class="truncate text-sm text-ink hover:underline">
+				<span class="font-mono text-xs text-ink-soft">{item.code}</span>
 				{item.episodeTitle ?? ''}
 			</a>
-			<p class="mt-0.5 text-xs text-zinc-500">
-				{#if fresh}<span class="mr-1 rounded bg-emerald-600 px-1 font-semibold text-white">
+			<p class="mt-0.5 text-xs text-ink-soft">
+				{#if fresh}<span class="mr-1 font-semibold text-accent">
 						{SHOW_STATE_LABEL[fresh]}
 					</span>{:else if item.isNew}<span
-						class="mr-1 rounded bg-sky-600 px-1 font-semibold text-white"
+						class="mr-1 rounded bg-raised px-1 font-semibold text-ink ring-1 ring-line hover:bg-selected"
 					>
 						NEW
 					</span>{/if}
 				{item.airDate ? `Aired ${friendlyDate(item.airDate)}` : ''}
 			</p>
 			<div class="mt-auto pt-2">
-				<div class="h-1.5 overflow-hidden rounded bg-zinc-800">
-					<div class="h-full bg-red-500" style="width: {percent}%"></div>
+				<div class="h-1.5 overflow-hidden rounded-pic bg-raised">
+					<div class="h-full bg-accent" style="width: {percent}%"></div>
 				</div>
 				<div class="mt-1 flex items-center justify-between gap-2">
-					<span class="text-[10px] text-zinc-500">
+					<span class="text-xs text-ink-soft">
 						{#if done}✓ {item.code} watched · next one shortly{:else}{item.watched}/{item.total} · {left}
 							left{/if}
 					</span>
@@ -125,11 +123,9 @@
 			disabled={saving || done}
 			aria-label="Mark {item.code} watched"
 			title="Mark {item.code} watched"
-			class="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-base ring-1 transition {done
-				? 'bg-emerald-700 ring-emerald-500'
-				: 'ring-zinc-600 hover:bg-emerald-700 hover:ring-emerald-500'} {saving
-				? 'animate-pulse'
-				: ''}"
+			class="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-raised text-base ring-1 transition {done
+				? 'bg-selected text-selected-ink ring-line'
+				: 'ring-line hover:bg-selected'} {saving ? 'animate-pulse' : ''}"
 		>
 			✓
 		</button>

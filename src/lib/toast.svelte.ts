@@ -1,20 +1,32 @@
 /** A short message at the bottom of the screen (e.g. "Couldn't save: …"). */
-export const toast = $state<{ message: string | null; error: boolean }>({
-	message: null,
-	error: false
-});
+export type ToastAction = { label: string; run: () => void };
+
+export const toast = $state<{
+	message: string | null;
+	error: boolean;
+	/** One button beside the message, e.g. Undo (one-tap +). */
+	action: ToastAction | null;
+}>({ message: null, error: false, action: null });
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-export function showToast(message: string, error = false) {
+export function hideToast() {
+	clearTimeout(timer);
+	toast.message = null;
+	toast.action = null;
+}
+
+export function showToast(message: string, error = false, action: ToastAction | null = null) {
 	toast.message = message;
 	toast.error = error;
+	toast.action = action;
 	clearTimeout(timer);
-	timer = setTimeout(() => (toast.message = null), error ? 6000 : 3000);
+	// Longer when there's something to read or tap.
+	timer = setTimeout(hideToast, error || action ? 6000 : 3000);
 }
 
 /** Run a save; on failure show why, and return false so the caller can undo its optimistic change. */
-export async function trySave(save: () => Promise<void>, success?: string): Promise<boolean> {
+export async function trySave(save: () => Promise<unknown>, success?: string): Promise<boolean> {
 	try {
 		await save();
 		if (success) showToast(success);

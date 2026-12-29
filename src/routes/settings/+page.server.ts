@@ -95,7 +95,7 @@ export const actions: Actions = {
 	 */
 	resync: () => {
 		refreshLibrary();
-		return done('sync', 'Done. Pages will load fresh from MDBList.');
+		return done('sync', 'Done. Pages will load fresh.');
 	},
 
 	/** Add a Kodi box, or update one (a blank password keeps the saved one); then test it. */

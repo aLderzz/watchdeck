@@ -11,13 +11,14 @@
 	 * Play is the app's main feature, so since 0.9.5 it always shows: with no box
 	 * saved in this browser, a tap opens the "Add your Kodi box" sheet instead of
 	 * the button hiding itself. The round styles are filled red, as phones have
-	 * no hover to show they're buttons.
+	 * no hover to show they're buttons, and have a tap area of at least 44 px.
 	 */
 	type Props = {
 		target: PlayTarget;
 		/** Button text (default "Play on <box>"); ignored for the round icon styles. */
 		label?: string;
-		variant?: 'button' | 'icon' | 'small';
+		/** `large`: Home's round one. `icon`: on a picture. `small`: in a list. */
+		variant?: 'button' | 'large' | 'icon' | 'small';
 		/** Button variant only: fill the width on phones (title pages). */
 		wide?: boolean;
 		/** Shown in the toast, e.g. "Breaking Bad S01E01". */
@@ -87,7 +88,7 @@
 	});
 	// Sits above the tab bar, and above the Now playing bar when that's showing.
 	const barBottom = $derived(
-		`calc(${np.playing || np.pending ? '9rem' : '4rem'} + env(safe-area-inset-bottom))`
+		`calc(var(--tabs) + ${np.playing || np.pending ? 'var(--mini)' : '0px'})`
 	);
 </script>
 
@@ -97,37 +98,76 @@
 	</svg>
 {/snippet}
 
-{#if variant === 'icon'}
+{#snippet boxes(place: string)}
+	{#if picking}
+		<span
+			class="absolute top-full {place} z-20 mt-1 min-w-40 overflow-hidden rounded-pic bg-panel py-1 text-sm shadow-lg ring-1 ring-line"
+		>
+			{#each devices as d (d.id)}
+				<button
+					type="button"
+					onclick={() => start(d.id)}
+					class="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-raised"
+				>
+					{@render icon('h-3 w-3')}
+					{d.name}
+				</button>
+			{/each}
+		</span>
+	{/if}
+{/snippet}
+
+{#if variant === 'large'}
+	<span class="relative flex shrink-0 items-center gap-1">
+		{#if devices.length > 1}
+			<button
+				type="button"
+				onclick={() => (picking = !picking)}
+				aria-label="Choose Kodi box"
+				aria-expanded={picking}
+				class="h-11 w-8 text-ink-soft"
+			>
+				▾
+			</button>
+		{/if}
+		<button
+			type="button"
+			onclick={() => start()}
+			disabled={busy}
+			aria-label="Play {what}{defaultDevice ? ` on ${defaultDevice.name}` : ''}"
+			class="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-play text-play-ink active:scale-95 {busy
+				? 'animate-pulse'
+				: ''}"
+		>
+			{@render icon('ml-0.5 h-5 w-5')}
+		</button>
+		{@render boxes('right-0')}
+	</span>
+{:else if variant === 'icon' || variant === 'small'}
 	<button
 		type="button"
 		onclick={() => start()}
 		disabled={busy}
 		aria-label="Play {what}{defaultDevice ? ` on ${defaultDevice.name}` : ''}"
 		title={defaultDevice ? `Play on ${defaultDevice.name}` : 'Play on Kodi'}
-		class="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-lg ring-1 shadow-black/40 ring-red-400/40 transition hover:bg-red-500 active:scale-95 {busy
+		class="flex h-12 w-12 shrink-0 items-center justify-center active:scale-95 {busy
 			? 'animate-pulse'
 			: ''}"
 	>
-		{@render icon('ml-0.5 h-4 w-4')}
-	</button>
-{:else if variant === 'small'}
-	<button
-		type="button"
-		onclick={() => start()}
-		disabled={busy}
-		aria-label="Play {what}{defaultDevice ? ` on ${defaultDevice.name}` : ''}"
-		title={defaultDevice ? `Play on ${defaultDevice.name}` : 'Play on Kodi'}
-		class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-500 active:scale-95 {busy
-			? 'animate-pulse'
-			: ''}"
-	>
-		{@render icon('ml-0.5 h-3.5 w-3.5')}
+		<span
+			class="flex h-9 w-9 items-center justify-center rounded-full bg-play text-play-ink {variant ===
+			'icon'
+				? 'shadow-lg'
+				: ''}"
+		>
+			{@render icon('ml-0.5 h-3.5 w-3.5')}
+		</span>
 	</button>
 {:else if unavailable}
 	<span
 		class="{wide
 			? 'flex w-full justify-center py-2.5 sm:inline-flex sm:w-auto sm:py-1.5'
-			: 'inline-flex py-1.5'} cursor-default items-center gap-1.5 rounded-md bg-zinc-800 px-3 text-sm font-semibold text-zinc-400 ring-1 ring-zinc-700"
+			: 'inline-flex py-1.5'} cursor-default items-center gap-1.5 rounded-pic bg-raised px-3 text-sm font-semibold text-ink-soft ring-1 ring-line"
 	>
 		{@render icon('h-3.5 w-3.5 opacity-60')}
 		{unavailable}
@@ -142,13 +182,13 @@
 			onclick={() => start()}
 			disabled={busy}
 			class="{wide
-				? 'flex flex-1 justify-center py-3 text-base sm:inline-flex sm:flex-none sm:py-1.5 sm:text-sm'
-				: 'inline-flex py-1.5 text-sm'} items-center gap-1.5 rounded-md bg-red-600 px-3 font-semibold text-white hover:bg-red-500 disabled:opacity-70 {devices.length >
+				? 'flex h-[46px] flex-1 justify-center sm:inline-flex sm:flex-none'
+				: 'inline-flex h-[46px]'} items-center gap-2 rounded-pic bg-play pr-6 pl-5 text-[17px] font-semibold text-play-ink hover:bg-play/85 disabled:opacity-70 {devices.length >
 			1
 				? 'rounded-r-none'
 				: ''}"
 		>
-			{#if busy}Sending…{:else}{@render icon(wide ? 'h-4 w-4 sm:h-3.5 sm:w-3.5' : 'h-3.5 w-3.5')}
+			{#if busy}Sending…{:else}{@render icon('h-[15px] w-[15px]')}
 				{text}{/if}
 		</button>
 		{#if devices.length > 1}
@@ -157,26 +197,11 @@
 				onclick={() => (picking = !picking)}
 				aria-label="Choose Kodi box"
 				aria-expanded={picking}
-				class="rounded-r-md border-l border-red-800 bg-red-600 px-2.5 text-sm text-white hover:bg-red-500"
+				class="min-w-11 rounded-r-pic border-l border-play-ink/40 bg-play px-2.5 text-sm text-play-ink hover:bg-play/85"
 			>
 				▾
 			</button>
-			{#if picking}
-				<span
-					class="absolute top-full left-0 z-20 mt-1 min-w-40 overflow-hidden rounded-md bg-zinc-900 py-1 text-sm shadow-lg ring-1 ring-zinc-700"
-				>
-					{#each devices as d (d.id)}
-						<button
-							type="button"
-							onclick={() => start(d.id)}
-							class="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-zinc-800"
-						>
-							{@render icon('h-3 w-3')}
-							{d.name}
-						</button>
-					{/each}
-				</span>
-			{/if}
+			{@render boxes('left-0')}
 		{/if}
 	</span>
 
@@ -192,7 +217,7 @@
 					type="button"
 					onclick={() => start()}
 					disabled={busy}
-					class="flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 py-3 text-base font-semibold text-white shadow-xl ring-1 shadow-black/50 ring-red-400/40 active:bg-red-500 disabled:opacity-70"
+					class="flex w-full items-center justify-center gap-2 rounded-pic bg-play py-3 text-base font-semibold text-play-ink shadow-xl active:bg-play disabled:opacity-70"
 				>
 					{#if busy}Sending…{:else}{@render icon('h-4 w-4')} {text}{/if}
 				</button>

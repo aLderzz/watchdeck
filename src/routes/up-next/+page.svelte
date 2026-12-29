@@ -21,9 +21,9 @@
 />
 
 {#if !data.upNext.ok}
-	<p class="rounded-md border border-red-900 bg-red-950/40 p-4 text-sm">{data.upNext.message}</p>
+	<p class="glass p-4 text-sm">{data.upNext.message}</p>
 {:else if items.length === 0}
-	<p class="py-12 text-center text-zinc-400">You're all caught up.</p>
+	<p class="py-12 text-center text-ink-soft">You're all caught up.</p>
 {:else}
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 		{#each items as item (item.tmdbId)}

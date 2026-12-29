@@ -8,12 +8,14 @@ import {
 	clearSession,
 	readRegion,
 	readSession,
+	readTheme,
 	runAs,
 	SESSION_COOKIE
 } from '#lib/server/session.ts';
 import { getSignIn } from '#lib/server/providers/trakt/signins.ts';
 import { checkForChanges } from '#lib/server/freshness.ts';
 import { warmDiscover } from '#lib/server/warm.ts';
+import { themeColourTags } from '#lib/theme.ts';
 
 /** Pages a signed-out visitor may open (/welcome/trakt: Trakt sign-in checks). */
 const isPublic = (path: string) => path === '/welcome' || path === '/welcome/trakt';
@@ -33,6 +35,17 @@ function allowPlainHttpCookies(event: Parameters<Handle>[0]['event']) {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// Light or dark goes on <html> here, so the first paint is already right (black
+	// glass look). Read while rendering, after a form may have changed it.
+	const render = () =>
+		resolve(event, {
+			transformPageChunk: ({ html }) => {
+				const theme = readTheme(event.cookies);
+				return html
+					.replace('%watchdeck.theme%', theme)
+					.replace('%watchdeck.colours%', themeColourTags(theme));
+			}
+		});
 	allowPlainHttpCookies(event);
 	let session = readSession(event.cookies);
 	// Trakt integration: a Trakt cookie only points at a sign-in saved on the
@@ -53,7 +66,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const path = event.url.pathname;
 	if (!session) {
-		if (isPublic(path)) return resolve(event);
+		if (isPublic(path)) return render();
 		if (path.startsWith('/api/')) return json({ message: 'Signed out' }, { status: 401 });
 		const to = path === '/' ? '' : `?to=${encodeURIComponent(path + event.url.search)}`;
 		return new Response(null, { status: 303, headers: { location: `/welcome${to}` } });
@@ -68,6 +81,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// The change check (0.9.0): before a page loads, refetch whatever changed
 		// in your library (one tracker request at most every 5 minutes).
 		if (pageLoad) await checkForChanges();
-		return resolve(event);
+		return render();
 	});
 };

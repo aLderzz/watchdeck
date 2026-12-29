@@ -23,6 +23,7 @@ import {
 	type UpNextItem
 } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
+import type { WatchlistMarks } from '#lib/watchlist.svelte.ts';
 import { cached, cachedKept, DAY, invalidate, keptAs, MINUTE } from './cache';
 import { provider, type Play } from './providers';
 import { userPrefix } from './session';
@@ -210,6 +211,27 @@ export function getWatchedIds() {
 			showsInProgress: new Set(json.showsInProgress)
 		})
 	);
+}
+
+/**
+ * What's on your watchlist and which shows you follow, for the + on every
+ * poster (one-tap +). All three lists are cached, so this costs no requests.
+ */
+export async function getWatchlistMarks(): Promise<WatchlistMarks> {
+	// Before reading: an edit saved after this may not be in the answer.
+	const at = Date.now();
+	const [watchlist, watched, dropped] = await Promise.all([
+		getWatchlist(),
+		getWatchedIds(),
+		getDroppedIds().catch(() => new Set<number>())
+	]);
+	const ids = (type: MediaType) => watchlist.filter((i) => i.type === type).map((i) => i.tmdbId);
+	return {
+		at,
+		movies: ids('movie'),
+		shows: ids('show'),
+		following: [...watched.shows].filter((id) => !dropped.has(id))
+	};
 }
 
 /**

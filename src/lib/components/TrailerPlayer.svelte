@@ -53,7 +53,7 @@
 		type="button"
 		onclick={onclose}
 		aria-label="Close trailer"
-		class="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900/80 text-xl text-white ring-1 ring-zinc-700"
+		class="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-panel text-xl text-ink ring-1 ring-line"
 	>
 		✕
 	</button>
@@ -66,12 +66,13 @@
 			class="h-full w-full"
 		></iframe>
 	</div>
+	<!-- White in both themes: the screen behind is always black. -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- external YouTube link -->
 	<a
 		href={url}
 		target="_blank"
 		rel="noopener noreferrer"
-		class="absolute bottom-3 text-xs text-zinc-400 underline"
+		class="absolute bottom-3 text-xs text-white/75 underline"
 	>
 		Not playing? Open in YouTube
 	</a>

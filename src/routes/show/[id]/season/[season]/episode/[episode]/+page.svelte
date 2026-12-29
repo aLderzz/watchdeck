@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { plainCode } from '#lib/format.ts';
 	import { page } from '$app/state';
 	import { BLUR_IMAGE, BLUR_TEXT } from '#lib/spoilers.ts';
 	import { edit } from '#lib/edit.ts';
@@ -8,7 +9,10 @@
 	import type { Episode } from '#lib/server/tmdb.ts';
 	import { tmdbImage } from '#lib/tmdb-image.ts';
 	import { trySave } from '#lib/toast.svelte.ts';
+	import Backdrop from '#lib/components/Backdrop.svelte';
 	import EpisodeCard from '#lib/components/EpisodeCard.svelte';
+	import Panel from '#lib/components/Panel.svelte';
+	import PeopleRow from '#lib/components/PeopleRow.svelte';
 	import PlayButton from '#lib/components/PlayButton.svelte';
 	import type { PageProps } from './$types';
 
@@ -97,43 +101,40 @@
 		const m = minutes % 60;
 		return h ? `${h}h ${m}m` : `${m}m`;
 	}
-
-	/** Colour for a 0–10 rating (same bands as the title page). */
-	function ratingColour(value: number): string {
-		if (value >= 7.5) return 'bg-emerald-600';
-		if (value >= 5.5) return 'bg-amber-600';
-		return 'bg-red-700';
-	}
 </script>
 
 <svelte:head>
 	<title>{show.title} {code} · Watchdeck</title>
 </svelte:head>
 
-<!-- The episode's still as a full-bleed header, fading into the page. -->
-<section class="relative -mx-4 -mt-8 mb-6 overflow-hidden">
+<!-- Blurred far too much to spoil anything, even with an unwatched episode's still. -->
+<Backdrop src={still} />
+
+<!-- The episode's still, fading into the page. -->
+<div
+	class="-mx-3 h-[240px] overflow-hidden bg-raised fade-down sm:mx-0 sm:h-[400px] sm:rounded-panel"
+>
 	{#if still}
 		<img
 			src={still}
 			alt=""
-			class="absolute inset-0 h-full w-full object-cover opacity-60 {blurred && ep.stillPath
-				? BLUR_IMAGE
-				: ''}"
+			class="h-full w-full object-cover {blurred && ep.stillPath ? BLUR_IMAGE : ''}"
 		/>
 	{/if}
-	<div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/10"></div>
-	<div class="relative px-4 pt-32 pb-5 sm:pt-48">
+</div>
+<section class="relative -mt-[34px] mb-3 glass px-4 py-4">
+	<div>
 		<a
 			href={resolve('/show/[id]', { id: String(show.id) })}
-			class="text-sm font-medium text-zinc-300 underline decoration-zinc-600 underline-offset-2 hover:text-white hover:decoration-red-500"
+			class="text-base font-medium underline underline-offset-2"
 		>
 			{show.title}
 		</a>
-		<p class="mt-2 font-mono text-xs text-zinc-400">
-			{ep.season === 0 ? `Special ${ep.number}` : code}
+		<h1 class="mt-1.5 text-[25px]">{ep.name}</h1>
+		<p class="mt-1 text-[15px] text-ink-soft">
+			{ep.season === 0 ? `Special ${ep.number}` : plainCode(code)}
 		</p>
-		<h1 class="text-2xl font-bold tracking-tight sm:text-4xl">{ep.name}</h1>
-		<p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300">
+		<p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink-soft">
 			<span>
 				{ep.airDate
 					? aired
@@ -143,15 +144,12 @@
 			</span>
 			{#if ep.runtime}<span>{formatRuntime(ep.runtime)}</span>{/if}
 			{#if ep.rating}
-				<span
-					class="rounded px-1.5 py-0.5 text-xs font-semibold {ratingColour(ep.rating.value)}"
-					title="TMDB rating from {ep.rating.votes} votes"
-				>
-					{ep.rating.value.toFixed(1)} TMDB
+				<span title="TMDB rating from {ep.rating.votes} votes">
+					{ep.rating.value.toFixed(1)} on TMDB
 				</span>
 			{/if}
 			{#if watched}
-				<span class="rounded bg-emerald-700 px-1.5 py-0.5 text-xs font-medium">✓ Watched</span>
+				<span class="rounded-lg bg-raised px-2 text-[13px] font-semibold text-ink">Watched</span>
 			{/if}
 		</p>
 		<!-- Play and the watched tick sit in the header, right under the title (0.9.5),
@@ -175,7 +173,7 @@
 						type="button"
 						onclick={toggle}
 						disabled={busy}
-						class="flex-1 rounded-md bg-zinc-950/60 px-3 py-2 text-sm ring-1 ring-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+						class="h-[46px] flex-1 rounded-pic bg-raised px-4 text-[15px] font-medium text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
 					>
 						Just this one
 					</button>
@@ -183,7 +181,7 @@
 						type="button"
 						onclick={watchUpTo}
 						disabled={busy}
-						class="flex-1 rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium ring-1 ring-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+						class="h-[46px] flex-1 rounded-pic bg-raised px-4 text-[15px] font-medium text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
 					>
 						Up to here ({earlier.length + 1})
 					</button>
@@ -194,11 +192,9 @@
 					onclick={toggle}
 					disabled={busy}
 					aria-pressed={watched}
-					class="shrink-0 rounded-md px-3 py-3 text-sm font-medium ring-1 disabled:opacity-60 sm:py-1.5 {watched
-						? 'bg-zinc-950/60 text-zinc-300 ring-zinc-700 hover:text-white'
-						: 'bg-emerald-800 ring-emerald-600 hover:bg-emerald-700'}"
+					class="h-[46px] shrink-0 rounded-pic bg-raised px-4 text-[15px] font-medium text-ink ring-1 ring-line hover:bg-selected disabled:opacity-60"
 				>
-					{watched ? 'Mark unwatched' : '✓ Mark watched'}
+					{watched ? 'Mark unwatched' : 'Mark watched'}
 				</button>
 			{/if}
 		</div>
@@ -206,12 +202,12 @@
 </section>
 
 {#if data.progressError}
-	<p class="mb-6 text-xs text-zinc-500">Watched state unavailable: {data.progressError}</p>
+	<p class="mb-6 text-xs text-ink-soft">Watched state unavailable: {data.progressError}</p>
 {/if}
 
 <!-- Once this one's watched, the next one you haven't seen is a tap away. -->
 {#if watched && data.progress?.nextUnwatched}
-	<div class="mb-8">
+	<div>
 		<EpisodeCard
 			heading="Up next"
 			showId={show.id}
@@ -221,8 +217,7 @@
 	</div>
 {/if}
 
-<section class="mb-8">
-	<h2 class="mb-2 text-lg font-semibold">Synopsis</h2>
+<Panel title="Synopsis">
 	{#if blurred && ep.overview}
 		<!-- The whole blurred block is the button, so it's easy to hit on a phone. -->
 		<button
@@ -231,26 +226,26 @@
 			class="relative block w-full text-left"
 			aria-label="Show the synopsis and still"
 		>
-			<p class="leading-relaxed text-zinc-300 {BLUR_TEXT}" aria-hidden="true">{ep.overview}</p>
+			<p class="leading-relaxed text-ink {BLUR_TEXT}" aria-hidden="true">{ep.overview}</p>
 			<span class="absolute inset-0 flex items-center justify-center">
-				<span class="rounded-full bg-zinc-900/90 px-3 py-1.5 text-sm ring-1 ring-zinc-700">
-					Hidden to avoid spoilers · Tap to show
+				<span class="rounded-full bg-panel px-3 py-1.5 text-sm ring-1 ring-line">
+					Hidden to avoid spoilers. Tap to show.
 				</span>
 			</span>
 		</button>
 	{:else}
-		<p class="leading-relaxed text-zinc-300">{ep.overview || 'No synopsis yet.'}</p>
+		<p class="leading-relaxed text-ink">{ep.overview || 'No synopsis yet.'}</p>
 	{/if}
 	{#if ep.directors.length || ep.writers.length}
 		<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
 			{#each [['Directed by', ep.directors], ['Written by', ep.writers]] as const as [label, people] (label)}
 				{#if people.length}
-					<dt class="text-zinc-500">{label}</dt>
+					<dt class="text-ink-soft">{label}</dt>
 					<dd>
 						{#each people as person, i (person.id)}
 							{i > 0 ? (i === people.length - 1 ? ' & ' : ', ') : ''}<a
 								href={resolve('/person/[id]', { id: String(person.id) })}
-								class="font-medium underline decoration-zinc-600 underline-offset-2 hover:decoration-red-500"
+								class="font-medium underline decoration-ink underline-offset-2 hover:decoration-ink"
 							>
 								{person.name}
 							</a>
@@ -260,40 +255,19 @@
 			{/each}
 		</dl>
 	{/if}
-</section>
+</Panel>
 
 {#if ep.guestStars.length}
-	<section class="mb-8">
-		<h2 class="mb-3 text-lg font-semibold">Guest stars</h2>
-		<div class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">
-			{#each ep.guestStars as person (person.id)}
-				{@const photo = tmdbImage(person.profilePath, 'w185')}
-				<a href={resolve('/person/[id]', { id: String(person.id) })} class="group w-24 shrink-0">
-					<div
-						class="aspect-[2/3] overflow-hidden rounded-md bg-zinc-800 ring-1 ring-zinc-800 transition group-hover:ring-red-500"
-					>
-						{#if photo}
-							<img src={photo} alt="" loading="lazy" class="h-full w-full object-cover" />
-						{/if}
-					</div>
-					<p class="mt-1 truncate text-xs font-medium group-hover:text-white">{person.name}</p>
-					<p class="truncate text-xs text-zinc-500">{person.character}</p>
-				</a>
-			{/each}
-		</div>
-	</section>
+	<Panel title="Guest stars"><PeopleRow people={ep.guestStars} /></Panel>
 {/if}
 
 <!-- Previous / next episode across seasons. -->
 {#if data.prev || data.next}
 	<nav class="grid grid-cols-2 gap-2" aria-label="Other episodes">
 		{#if data.prev}
-			<a
-				href={episodeHref(data.prev)}
-				class="min-w-0 rounded-lg bg-zinc-900 px-3 py-2 ring-1 ring-zinc-800 hover:ring-red-500"
-			>
-				<span class="block text-[11px] text-zinc-500">
-					‹ Previous · {episodeCode(data.prev.season, data.prev.number)}
+			<a href={episodeHref(data.prev)} class="min-w-0 glass px-3.5 py-2.5">
+				<span class="block text-sm text-ink-soft">
+					Previous, {plainCode(episodeCode(data.prev.season, data.prev.number))}
 				</span>
 				<span class="block truncate text-sm">{data.prev.name}</span>
 			</a>
@@ -301,12 +275,9 @@
 			<span></span>
 		{/if}
 		{#if data.next}
-			<a
-				href={episodeHref(data.next)}
-				class="min-w-0 rounded-lg bg-zinc-900 px-3 py-2 text-right ring-1 ring-zinc-800 hover:ring-red-500"
-			>
-				<span class="block text-[11px] text-zinc-500">
-					{episodeCode(data.next.season, data.next.number)} · Next ›
+			<a href={episodeHref(data.next)} class="min-w-0 glass px-3.5 py-2.5 text-right">
+				<span class="block text-sm text-ink-soft">
+					Next, {plainCode(episodeCode(data.next.season, data.next.number))}
 				</span>
 				<span class="block truncate text-sm">{data.next.name}</span>
 			</a>

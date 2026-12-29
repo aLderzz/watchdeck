@@ -21,16 +21,16 @@
 	);
 </script>
 
-<div class="flex gap-3.5 rounded-xl bg-zinc-900 p-3 ring-1 ring-zinc-800">
+<div class="flex gap-3.5">
 	<a {href} class="w-24 shrink-0">
-		<div class="aspect-[2/3] overflow-hidden rounded-md bg-zinc-800">
+		<div class="aspect-[2/3] overflow-hidden rounded-pic bg-raised">
 			{#if poster}<img src={poster} alt="" class="h-full w-full object-cover" />{/if}
 		</div>
 	</a>
 	<div class="flex min-w-0 flex-1 flex-col gap-1">
-		<a {href} class="text-[17px] leading-tight font-bold hover:underline">{pick.title}</a>
-		<p class="text-xs text-zinc-400">{pick.meta}</p>
-		<p class="text-xs leading-snug text-zinc-300">{pick.why}</p>
+		<a {href} class="text-[17px] leading-tight font-semibold hover:underline">{pick.title}</a>
+		<p class="text-xs text-ink-soft">{pick.meta}</p>
+		<p class="text-xs leading-snug text-ink">{pick.why}</p>
 		<div class="mt-auto flex items-center gap-2 pt-2">
 			<div class="min-w-0 flex-1">
 				<PlayButton
@@ -48,7 +48,7 @@
 					onclick={() => (index = (index + 1) % picks.length)}
 					aria-label="Shuffle: pick another"
 					title="Pick another"
-					class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-zinc-950 ring-1 ring-zinc-700 hover:bg-zinc-800"
+					class="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-pic bg-raised ring-1 ring-line hover:bg-selected"
 				>
 					<svg
 						viewBox="0 0 24 24"
