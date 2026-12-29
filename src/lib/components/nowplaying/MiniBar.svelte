@@ -9,6 +9,10 @@
 	const title = $derived(nowTitle());
 	const poster = $derived(tmdbImage(p?.posterPath ?? null, 'w92'));
 	const percent = $derived(p?.total ? Math.min(100, (position() / p.total) * 100) : 0);
+	/** Asks first: it's right beside Pause. Stop inside the player, on its own, doesn't. */
+	function askStop() {
+		if (confirm(`Stop ${title.heading} on ${deviceName()}?`)) stop();
+	}
 	const square =
 		'flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-pic disabled:opacity-60';
 </script>
@@ -46,7 +50,7 @@
 			</button>
 			<button
 				type="button"
-				onclick={stop}
+				onclick={askStop}
 				disabled={player.busy}
 				aria-label="Stop"
 				class="{square} bg-raised"
