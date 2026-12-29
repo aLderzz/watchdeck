@@ -164,7 +164,8 @@ function mdblist(lib, method, path, q, body) {
 		if (q.get('extended') === 'ids_only') return kind === 'movie' ? { movies: [...lib.films.keys()].map((tmdb) => ({ tmdb })) } : { shows: following(lib).map((s) => ({ tmdb: s.id, completed: false })) };
 		if (kind === 'movie') return { movies: [...lib.films].map(([id, at]) => ({ last_watched_at: at, movie: { title: find('movie', id).title, ids: { tmdb: id }, poster: img(art('poster', find('movie', id))) } })) };
 		if (kind === 'show') return { shows: following(lib).map((s) => ({ last_watched_at: lib.lastWatched.get(s.id), show: { title: s.title, ids: { tmdb: s.id } } })) };
-		return { episodes: following(lib).map((s) => { const e = aired(s)[lib.watched.get(s.id).size - 1]; return { last_watched_at: lib.lastWatched.get(s.id), episode: { season: e.season, number: e.number, name: e.title, show: { title: s.title, ids: { tmdb: s.id } } } }; }) };
+		// Every episode, a show's all at one time: what a season marked watched in one go looks like.
+		return { episodes: following(lib).flatMap((s) => aired(s).slice(0, lib.watched.get(s.id).size).reverse().map((e) => ({ last_watched_at: lib.lastWatched.get(s.id), episode: { season: e.season, number: e.number, name: e.title, show: { title: s.title, ids: { tmdb: s.id } } } }))) };
 	}
 	if (path === '/sync/dropped') return { shows: [...lib.dropped].map((id) => ({ show: { ids: { tmdb: id } } })) };
 	if (path.startsWith('/sync/history/')) return { plays: [] };
@@ -235,7 +236,7 @@ function tmdb(path, q) {
 	if ((m = /^\/tv\/(\d+)\/season\/(\d+)\/episode\/(\d+)$/.exec(path))) {
 		const e = episodesOf(find('show', m[1])).find((x) => x.season === Number(m[2]) && x.number === Number(m[3]));
 		if (!e) throw new Status(404);
-		return { ...episode(e), crew: [], guest_stars: m[1] === '101' && e.number === 4 ? [person(905, 'The Stranger')] : [] };
+		return { ...episode(e), crew: [], guest_stars: m[1] === '101' && e.number === 4 ? [person(905, 'The Stranger'), person(905, 'The Double')] : [] };
 	}
 	if ((m = /^\/(movie|tv)\/(\d+)$/.exec(path))) {
 		const t = find(m[1] === 'tv' ? 'show' : 'movie', m[2]);
