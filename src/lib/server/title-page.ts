@@ -9,6 +9,7 @@ import { ApiError, check } from './errors';
 import { getDroppedIds, getMoviePlays, getShowProgress, libraryStatus, type Play } from './library';
 import { provider } from './providers';
 import { getEpisodes, getTitle, type Episode, type MediaType } from './tmdb';
+import { withWaitingEpisodes } from './waiting';
 
 export type ShowState = {
 	/** Episodes by season number (TMDB). */
@@ -56,7 +57,7 @@ export async function loadShowState(
 		: { ok: true as const, data: [] as string[] };
 	return {
 		episodes,
-		watched: progress.ok ? progress.data : [],
+		watched: await withWaitingEpisodes(id, progress.ok ? progress.data : [], aired),
 		dropped: watchedIt === false ? false : dropped?.ok ? dropped.data.has(id) : null,
 		progressError: watchedIt === null ? whyUnknown : progress.ok ? null : progress.message
 	};

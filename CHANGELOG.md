@@ -3,6 +3,12 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+Unreleased, "I've watched this" (30 December 2026):
+
+- **I've watched:** a button on every show's page marks the whole show so far, everything up to a season, or just the latest episode, dated today or when each episode aired. Only aired episodes you haven't already watched are sent, so nothing is counted twice, and there's an Undo.
+- **Nothing lost in an outage:** if Trakt, MDBList or TMDB can't be reached, or MDBList's daily limit is used up, a change (the +, watched marks, ticks, dropping a show) is saved on the box and sent later with the time you tapped. A line at the top says how many are waiting, with Try now. Before sending, Watchdeck checks what's already recorded.
+- **When they're sent:** Trakt changes go out by themselves. MDBList ones go out while the app is open, because your API key is only kept in your phone's cookie. The file (`waiting-edits.json` in the data folder) never holds a key or token.
+
 0.11.0, black glass look and fewer taps, by upthesmokehole (#22) (29 December 2026):
 
 - **New look:** near-black, with each page's own artwork blurred and nearly grey behind see-through panels. Red means play, a date or what's selected, and nothing else. Pictures are slightly dimmed so they're easier on the eyes at night. The typeface is DM Sans (bundled).

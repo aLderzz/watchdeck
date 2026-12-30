@@ -4,6 +4,7 @@ import { readKodi, summarise } from '#lib/server/kodi.ts';
 import { getShowStates, getWatchlistMarks, prefix } from '#lib/server/library.ts';
 import { provider } from '#lib/server/providers/index.ts';
 import { readHideSpoilers, readTheme } from '#lib/server/session.ts';
+import { waitingSummary } from '#lib/server/waiting.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, cookies, url }) => {
@@ -28,6 +29,8 @@ export const load: LayoutServerLoad = async ({ locals, cookies, url }) => {
 		// Set while some of the page comes from an older copy because the tracker
 		// refused (e.g. MDBList's daily limit is used up): when it's from, and why (0.9.0).
 		stale: locals.user ? staleNotice(prefix()) : null,
+		// Changes saved here that the tracker hasn't got yet ("I've watched this").
+		waiting: locals.user ? await waitingSummary() : null,
 		// What's left of MDBList's daily allowance, from the latest answer (no
 		// extra request). Home shows a line when it runs low (0.9.7).
 		budget: locals.user ? (provider().budget?.() ?? null) : null

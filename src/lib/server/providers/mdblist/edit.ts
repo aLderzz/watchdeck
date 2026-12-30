@@ -3,21 +3,25 @@
  * server/edit.ts in Trakt integration session 1; that file still checks the
  * request and drops the cached data the edit affects.
  */
-import type { EditAction, EpisodeRef } from '#lib/edit.ts';
+import type { DirectEdit, EpisodeRef } from '#lib/edit.ts';
 import { get, send } from './client';
 import type { RawPlay } from './convert';
 
 /** Group episodes into MDBList's shows → seasons → episodes shape. */
-function showBody(tmdbId: number, episodes: EpisodeRef[]) {
-	const seasons = new Map<number, number[]>();
-	for (const e of episodes) seasons.set(e.season, [...(seasons.get(e.season) ?? []), e.number]);
+function showBody(tmdbId: number, episodes: (EpisodeRef & { watchedAt?: string })[]) {
+	const seasons = new Map<number, { number: number; watched_at?: string }[]>();
+	for (const e of episodes) {
+		const list = seasons.get(e.season) ?? [];
+		list.push(e.watchedAt ? { number: e.number, watched_at: e.watchedAt } : { number: e.number });
+		seasons.set(e.season, list);
+	}
 	return {
 		shows: [
 			{
 				ids: { tmdb: tmdbId },
 				seasons: [...seasons].map(([number, eps]) => ({
 					number,
-					episodes: eps.map((n) => ({ number: n }))
+					episodes: eps
 				}))
 			}
 		]
@@ -64,7 +68,7 @@ function removeStrayPlaysLater(
 	}
 }
 
-export async function editOnMdblist(change: EditAction): Promise<void> {
+export async function editOnMdblist(change: DirectEdit): Promise<void> {
 	switch (change.action) {
 		case 'watchlist-add':
 		case 'watchlist-remove': {
@@ -95,13 +99,11 @@ export async function editOnMdblist(change: EditAction): Promise<void> {
 			await send('POST', '/sync/watched/plays/remove', { play_ids: [change.playId] });
 			return;
 		case 'episodes-watched': {
-			// One timestamp for the batch; MDBList records each episode as a play.
-			const body = showBody(change.tmdbId, change.episodes);
-			const now = new Date().toISOString();
-			for (const season of body.shows[0].seasons) {
-				for (const ep of season.episodes) Object.assign(ep, { watched_at: now });
-			}
-			await send('POST', '/sync/watched', body);
+			// MDBList records each episode as a play: at its own time ("When they
+			// aired"), else one time for the batch.
+			const at = change.watchedAt ?? new Date().toISOString();
+			const episodes = change.episodes.map((e) => ({ watchedAt: at, ...e }));
+			await send('POST', '/sync/watched', showBody(change.tmdbId, episodes));
 			return;
 		}
 		case 'episodes-unwatched': {

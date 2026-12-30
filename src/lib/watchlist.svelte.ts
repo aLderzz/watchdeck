@@ -91,12 +91,18 @@ async function save(item: WatchlistTitle, want: boolean): Promise<void> {
 		}
 		const sending = t.want;
 		try {
-			const at = await edit({
+			const { at, waiting } = await edit({
 				action: sending ? 'watchlist-add' : 'watchlist-remove',
 				type: item.type,
 				tmdbId: item.id
 			});
 			tapped.set(key, { ...tapped.get(key)!, have: sending, at });
+			if (waiting) {
+				showToast(`Saved, waiting for ${waiting}`, false, {
+					label: 'Undo',
+					run: () => void save(item, !sending)
+				});
+			}
 		} catch (err) {
 			// Put the button back to what the tracker has.
 			tapped.set(key, { ...t, want: t.have, saving: false });

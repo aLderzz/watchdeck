@@ -44,11 +44,17 @@ Status as of 29 December 2026 (0.11.0). See `CHANGELOG.md` for details of each p
 | —     | One-tap + and full-screen player (0.11.0) | + on every poster with Undo; full-screen Now playing. Tested only against pretend services and a pretend Kodi |
 | —     | Cast and info while watching (0.11.0) | Summary, cast, guest stars and actor screens in Now playing; live only, nothing on disk |
 | —     | Black glass look, fewer taps (0.11.0) | Dark or light; five-section Home; one-page player; More page; poster Calendar; original remote layout. Tested only against pretend services and a pretend Kodi |
+| —     | "I've watched this" (unreleased) | Whole show, up to a season or latest episode; changes made during an outage are saved on the box and sent later. Tested only against pretend services |
 
 ## Remaining
 
+**Next (approved):** missed-watch check: POV tries Trakt or MDBList only once, so notice when an episode
+passed 80% on this box's Kodi but wasn't recorded, and add it. Opt-in; works for both trackers.
+
 **To test now (playback doesn't use MDBList):**
 
+- "I've watched this" with a real MDBList and Trakt account: a long show in one go, Undo, "When it aired",
+  and a change made with the internet off.
 - Black glass look on a real phone: scrolling stays smooth, the hold-down menu on an iPhone, posters
   growing into their pages, "Match phone", and the server's memory on the Pi.
 - One-tap + and the full-screen player on a real phone, Kodi, Trakt account (tried on a phone with

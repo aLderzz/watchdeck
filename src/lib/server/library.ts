@@ -25,9 +25,10 @@ import {
 import type { MediaType } from '#lib/media.ts';
 import type { WatchlistMarks } from '#lib/watchlist.svelte.ts';
 import { cached, cachedKept, DAY, invalidate, keptAs, MINUTE } from './cache';
-import { provider, type Play } from './providers';
+import { provider, type Play, type WatchedIds } from './providers';
 import { userPrefix } from './session';
 import { getPosterPath } from './tmdb';
+import { waitingWatchlist, withoutWaitingEpisodes, withWaitingFilms } from './waiting';
 
 export type { Play, WatchedTitle } from './providers';
 
@@ -91,8 +92,15 @@ function comingUpFor(item: LibraryItem, episodes: Map<number, ComingUp>): Coming
 // ---------------------------------------------------------------------------
 
 /** The whole watchlist, with ratings and posters. */
-export function getWatchlist() {
-	return cachedKept(`${prefix()}watchlist`, LIBRARY_TTL, () => provider().watchlist());
+export async function getWatchlist() {
+	const [items, waiting] = await Promise.all([
+		cachedKept(`${prefix()}watchlist`, LIBRARY_TTL, () => provider().watchlist()),
+		waitingWatchlist()
+	]);
+	// Taken off while the tracker couldn't be reached: gone here already.
+	const leaving = waiting.filter((w) => !w.on);
+	if (!leaving.length) return items;
+	return items.filter((i) => !leaving.some((w) => w.type === i.type && w.id === i.tmdbId));
 }
 
 /** Watchlist with "coming up" filled in. Episodes are optional: if that call fails we still return the list. */
@@ -132,7 +140,11 @@ export function getListItems(id: number) {
 // ---------------------------------------------------------------------------
 
 /** Shows you're partway through, with the next episode and streaming services. */
-export function getUpNext() {
+export async function getUpNext(): Promise<UpNextItem[]> {
+	return withoutWaitingEpisodes(await trackerUpNext());
+}
+
+function trackerUpNext() {
 	return cachedKept(`${prefix()}upnext:v2`, LIBRARY_TTL, (): Promise<UpNextItem[]> =>
 		provider().upNext()
 	);
@@ -178,7 +190,8 @@ export function getHistory() {
 export async function getShowStates(): Promise<Record<number, ShowState>> {
 	const [ids, upNext, dropped] = await Promise.all([
 		getWatchedIds(),
-		getUpNext(),
+		// The tracker's own: a show missing from this one counts as caught up.
+		trackerUpNext(),
 		getDroppedIds().catch(() => new Set<number>())
 	]);
 	const now = Date.now();
@@ -195,8 +208,8 @@ export async function getShowStates(): Promise<Record<number, ShowState>> {
 }
 
 /** TMDB ids you've watched (films) or started (shows), for "Watched" marks. */
-export function getWatchedIds() {
-	return keptAs(
+export async function getWatchedIds(): Promise<WatchedIds> {
+	const ids = await keptAs(
 		`${prefix()}watched-ids:v2`,
 		LIBRARY_TTL,
 		() => provider().watchedIds(),
@@ -211,6 +224,8 @@ export function getWatchedIds() {
 			showsInProgress: new Set(json.showsInProgress)
 		})
 	);
+	const movies = await withWaitingFilms(ids.movies);
+	return movies === ids.movies ? ids : { ...ids, movies };
 }
 
 /**
@@ -220,12 +235,16 @@ export function getWatchedIds() {
 export async function getWatchlistMarks(): Promise<WatchlistMarks> {
 	// Before reading: an edit saved after this may not be in the answer.
 	const at = Date.now();
-	const [watchlist, watched, dropped] = await Promise.all([
+	const [watchlist, watched, dropped, waiting] = await Promise.all([
 		getWatchlist(),
 		getWatchedIds(),
-		getDroppedIds().catch(() => new Set<number>())
+		getDroppedIds().catch(() => new Set<number>()),
+		waitingWatchlist()
 	]);
-	const ids = (type: MediaType) => watchlist.filter((i) => i.type === type).map((i) => i.tmdbId);
+	const ids = (type: MediaType) => [
+		...watchlist.filter((i) => i.type === type).map((i) => i.tmdbId),
+		...waiting.filter((w) => w.on && w.type === type).map((w) => w.id)
+	];
 	return {
 		at,
 		movies: ids('movie'),
@@ -247,9 +266,15 @@ export function getWatchedTitles() {
 
 /** Watchlist / watched flags for one title. Two cached lookups, shared by every page. */
 export async function libraryStatus(type: MediaType, tmdbId: number) {
-	const [watchlist, watched] = await Promise.all([getWatchlist(), getWatchedIds()]);
+	const [watchlist, watched, waiting] = await Promise.all([
+		getWatchlist(),
+		getWatchedIds(),
+		waitingWatchlist()
+	]);
 	return {
-		onWatchlist: watchlist.some((i) => i.type === type && i.tmdbId === tmdbId),
+		onWatchlist:
+			watchlist.some((i) => i.type === type && i.tmdbId === tmdbId) ||
+			waiting.some((w) => w.on && w.type === type && w.id === tmdbId),
 		watched: (type === 'movie' ? watched.movies : watched.shows).has(tmdbId)
 	};
 }

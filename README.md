@@ -79,6 +79,8 @@ Add-ons › My add-ons › Services › Watchdeck › Configure:
 
 ## Upcoming
 
+- **"I've watched this"** (being tested): mark a whole show, up to a season or the latest episode, and changes made while Trakt or MDBList is down are sent later.
+- **Missed-watch check** (planned): notices when an episode finished on Kodi wasn't recorded, and adds it.
 - **Black glass look** (0.11.0, being tested): dark or light, artwork behind glass panels, a five-section Home, one-page Now playing, a More page and a poster Calendar.
 - **Cast and info while watching** (0.11.0, being tested): who's in what's playing, and what else you've seen them in.
 - **One-tap +** (0.11.0, being tested): on every poster, with Undo. Also Coming up and trending on Home, and a full-screen Now playing.

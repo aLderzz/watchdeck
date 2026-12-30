@@ -46,6 +46,10 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
 - **Trakt sign-ins** (`providers/trakt/signins.ts`): `DATA_DIR/trakt-signins.json` (default
   `./data`, gitignored), sealed with `SESSION_SECRET`, mode 600. Tokens live here, not in cookies,
   because each refresh replaces the refresh token. Never log them.
+- **Waiting changes** (`server/waiting.ts`): `DATA_DIR/waiting-edits.json`, edits that couldn't be sent,
+  per account. Never a key or token. `edit.ts` sends them (`sendWaiting`) and always checks what's
+  recorded first; `library.ts` and `title-page.ts` show the library as if they'd gone through.
+  Trakt ones go out on a timer; MDBList ones only while the app is open (`WaitingNotice`).
 - **Caches** (`src/lib/server/cache.ts`, `disk-cache.ts`):
   - `cached(key, ttl, fn)`: in memory. Shares in-flight requests, remembers errors for 2 min.
   - `cachedKept(key, ttl, fn)`: also kept in `cache/library.json` (up to 7 days as a fallback), so it

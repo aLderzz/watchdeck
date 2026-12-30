@@ -28,8 +28,10 @@ export function showToast(message: string, error = false, action: ToastAction | 
 /** Run a save; on failure show why, and return false so the caller can undo its optimistic change. */
 export async function trySave(save: () => Promise<unknown>, success?: string): Promise<boolean> {
 	try {
-		await save();
-		if (success) showToast(success);
+		const saved = (await save()) as { waiting?: string | null } | undefined;
+		// Kept on the box because the service can't be reached: say so, whatever it was.
+		if (saved?.waiting) showToast(`Saved, waiting for ${saved.waiting}`);
+		else if (success) showToast(success);
 		return true;
 	} catch (err) {
 		showToast(`Couldn't save: ${err instanceof Error ? err.message : String(err)}`, true);
