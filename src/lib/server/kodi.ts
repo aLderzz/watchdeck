@@ -78,7 +78,7 @@ export const LOCAL_ID = 'local';
  * Watchdeck runs anywhere else. It is always 127.0.0.1, and the add-on passes
  * in Kodi's own web server port and login, so nobody has to type them.
  */
-function localDevice(): KodiDevice | null {
+export function localDevice(): KodiDevice | null {
 	const port = Number(env.KODI_LOCAL_PORT);
 	if (!Number.isInteger(port) || port <= 0) return null;
 	return {

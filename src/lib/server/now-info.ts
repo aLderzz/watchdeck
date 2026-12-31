@@ -35,6 +35,9 @@ const IDLE_MS = 5 * 60_000;
 const RETRY_MS = 30_000;
 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+/** Whether Kodi and TMDB name the same title: an add-on could send another kind of id. */
+export const sameName = (a: string, b: string) => plain(a) === plain(b);
+
 const boxOf = (device: KodiDevice) => `${device.host}:${device.port}`;
 
 /** Forget what a box was playing. */
@@ -50,8 +53,7 @@ async function fetchTitle(type: 'movie' | 'show', id: number, expected: string |
 		throw err;
 	});
 	if (!t) return null;
-	// An add-on could send another kind of id: only trust it if the names agree.
-	if (expected && plain(t.title) !== plain(expected)) return null;
+	if (expected && !sameName(t.title, expected)) return null;
 	const seasons = t.seasons.length;
 	return {
 		type,

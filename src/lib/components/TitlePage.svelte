@@ -20,6 +20,7 @@
 	import PlayButton from './PlayButton.svelte';
 	import Seasons from './Seasons.svelte';
 	import TitleActions from './TitleActions.svelte';
+	import WatchedSheet from './WatchedSheet.svelte';
 	import TrailerPlayer from './TrailerPlayer.svelte';
 	import type { Play } from '#lib/server/library.ts';
 	import type { ShowState } from '#lib/server/title-page.ts';
@@ -35,6 +36,7 @@
 	let { title, ratings, library, plays, show }: Props = $props();
 
 	let trailerOpen = $state(false);
+	let watchedOpen = $state(false);
 
 	const today = new Date().toISOString().slice(0, 10);
 
@@ -212,6 +214,7 @@
 		{plays}
 		dropped={show?.ok ? show.data.dropped : null}
 		ontrailer={title.trailerUrl ? () => (trailerOpen = true) : undefined}
+		onwatched={title.type === 'show' ? () => (watchedOpen = true) : undefined}
 	/>
 </section>
 
@@ -323,6 +326,15 @@
 
 {#if trailerOpen && title.trailerUrl}
 	<TrailerPlayer url={title.trailerUrl} title={title.title} onclose={() => (trailerOpen = false)} />
+{/if}
+
+{#if watchedOpen}
+	<WatchedSheet
+		{title}
+		episodes={show?.ok ? title.seasons.flatMap((s) => show.data.episodes[s.number] ?? []) : null}
+		watched={show?.ok && !show.data.progressError ? watched : null}
+		onclose={() => (watchedOpen = false)}
+	/>
 {/if}
 
 <!-- Room for the phone's sticky Play bar (0.9.5), so it never covers the last lines. -->

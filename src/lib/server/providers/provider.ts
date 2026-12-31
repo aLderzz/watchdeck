@@ -16,7 +16,7 @@
  * Every method runs inside a request, so `viewer()` says whose account it is.
  */
 import type { CalendarEvent } from '#lib/calendar.ts';
-import type { EditAction } from '#lib/edit.ts';
+import type { DirectEdit } from '#lib/edit.ts';
 import type { ComingUp, HistoryEntry, LibraryItem, LikedList, UpNextItem } from '#lib/library.ts';
 import type { MediaType } from '#lib/media.ts';
 import type { TitleRatings } from '#lib/ratings.ts';
@@ -175,5 +175,5 @@ export interface TrackingProvider {
 	budget?(): RequestBudget | null;
 
 	/** Apply one edit. The caller drops the affected caches afterwards. */
-	edit(change: EditAction): Promise<void>;
+	edit(change: DirectEdit): Promise<void>;
 }

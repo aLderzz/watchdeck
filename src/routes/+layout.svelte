@@ -7,6 +7,7 @@
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
 	import StaleNotice from '#lib/components/StaleNotice.svelte';
+	import WaitingNotice from '#lib/components/WaitingNotice.svelte';
 	import NowPlaying from '#lib/components/nowplaying/NowPlaying.svelte';
 	import QuickActions from '#lib/components/QuickActions.svelte';
 	import KodiSetupSheet from '#lib/components/KodiSetupSheet.svelte';
@@ -216,6 +217,15 @@
 		{:else}
 			{#if data.stale && !fitScreen}
 				<StaleNotice notice={data.stale} />
+			{/if}
+			{#if data.user}
+				<!-- The reason once is enough when the line above already gives it. -->
+				<WaitingNotice
+					waiting={data.waiting}
+					service={data.user.service}
+					showReason={data.waiting?.reason !== data.stale?.message}
+					hidden={fitScreen}
+				/>
 			{/if}
 			{@render children()}
 		{/if}

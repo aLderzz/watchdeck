@@ -16,9 +16,11 @@
 		dropped: boolean | null;
 		/** Opens the trailer, when there is one. */
 		ontrailer?: () => void;
+		/** Shows only: opens "I've watched this". */
+		onwatched?: () => void;
 	};
 
-	let { title, library, plays, dropped, ontrailer }: Props = $props();
+	let { title, library, plays, dropped, ontrailer, onwatched }: Props = $props();
 
 	// Optimistic state: starts from the server data, flips straight away when tapped.
 	let isDropped = $derived(dropped ?? false);
@@ -81,6 +83,24 @@
 	const plain = 'bg-raised text-ink ring-line hover:bg-selected';
 </script>
 
+{#snippet watchedTile()}
+	{#if onwatched}
+		<button type="button" onclick={onwatched} aria-haspopup="dialog" class="{tile} {plain}">
+			<svg
+				viewBox="0 0 20 16"
+				aria-hidden="true"
+				class="h-4 w-5 fill-none stroke-current"
+				stroke-width="1.8"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="M1.5 8.5l3.5 3.5 7-8M9 12l.5.5 8-8.5" />
+			</svg>
+			I’ve watched
+		</button>
+	{/if}
+{/snippet}
+
 <!-- Equal-width tiles (Phase 12): icon over a short label, easy to hit on a phone. -->
 <div class="mt-4 grid auto-cols-fr grid-flow-col gap-2 sm:max-w-lg">
 	{#if ontrailer}
@@ -122,6 +142,8 @@
 			</button>
 		{/if}
 
+		{@render watchedTile()}
+
 		{#if title.type === 'show' && (watched || isDropped)}
 			<button type="button" onclick={toggleDropped} disabled={busy} class="{tile} {plain}">
 				{#if isDropped}<span class="text-base leading-4" aria-hidden="true">↺</span>{:else}<svg
@@ -136,6 +158,9 @@
 				{isDropped ? 'Resume show' : 'Drop show'}
 			</button>
 		{/if}
+	{:else}
+		<!-- Also when your library can't be loaded: the server keeps it until it can be sent. -->
+		{@render watchedTile()}
 	{/if}
 </div>
 

@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import type { EditResult } from '#lib/edit.ts';
 import { BadEdit, parseEdit, performEdit } from '#lib/server/edit.ts';
 import { ApiError } from '#lib/server/errors.ts';
 import type { RequestHandler } from './$types';
@@ -6,7 +7,7 @@ import type { RequestHandler } from './$types';
 const fail = (status: number, message: string) => json({ message }, { status });
 
 /**
- * POST /api/edit: one change to your MDBList library (see #lib/edit.ts).
+ * POST /api/edit: one change to your library (see #lib/edit.ts).
  * JSON only, so another website can't submit it from your browser
  * (a cross-site JSON request needs CORS approval, which this never gives).
  */
@@ -21,8 +22,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		return fail(400, 'Invalid JSON.');
 	}
 	try {
-		await performEdit(parseEdit(body));
-		return json({ ok: true, at: Date.now() });
+		const result = await performEdit(parseEdit(body));
+		return json({ at: Date.now(), ...result } satisfies EditResult);
 	} catch (err) {
 		if (err instanceof BadEdit) return fail(400, err.message);
 		// MDBList's own error, already worded safely (never includes the API key).

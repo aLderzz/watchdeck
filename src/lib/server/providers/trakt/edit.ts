@@ -4,29 +4,31 @@
  * directly, so no lookups are needed. server/edit.ts checks the request first
  * and drops the affected caches after.
  */
-import type { EditAction, EpisodeRef } from '#lib/edit.ts';
+import type { DirectEdit, EpisodeRef } from '#lib/edit.ts';
 import { send } from './client';
 
 /** Episodes as Trakt's shows → seasons → episodes, optionally with a watch time. */
-function showBody(tmdbId: number, episodes: EpisodeRef[], watchedAt?: string) {
-	const seasons = new Map<number, number[]>();
-	for (const e of episodes) seasons.set(e.season, [...(seasons.get(e.season) ?? []), e.number]);
+function showBody(tmdbId: number, episodes: (EpisodeRef & { watchedAt?: string })[]) {
+	const seasons = new Map<number, { number: number; watched_at?: string }[]>();
+	for (const e of episodes) {
+		const list = seasons.get(e.season) ?? [];
+		list.push(e.watchedAt ? { number: e.number, watched_at: e.watchedAt } : { number: e.number });
+		seasons.set(e.season, list);
+	}
 	return {
 		shows: [
 			{
 				ids: { tmdb: tmdbId },
 				seasons: [...seasons].map(([number, eps]) => ({
 					number,
-					episodes: eps.map((n) =>
-						watchedAt ? { number: n, watched_at: watchedAt } : { number: n }
-					)
+					episodes: eps
 				}))
 			}
 		]
 	};
 }
 
-export async function editOnTrakt(change: EditAction): Promise<void> {
+export async function editOnTrakt(change: DirectEdit): Promise<void> {
 	switch (change.action) {
 		case 'watchlist-add':
 		case 'watchlist-remove': {
@@ -50,14 +52,13 @@ export async function editOnTrakt(change: EditAction): Promise<void> {
 			// Play ids are Trakt history ids (see moviePlays).
 			await send('POST', '/sync/history/remove', { ids: [change.playId] });
 			return;
-		case 'episodes-watched':
-			// One timestamp for the batch, as on MDBList.
-			await send(
-				'POST',
-				'/sync/history',
-				showBody(change.tmdbId, change.episodes, new Date().toISOString())
-			);
+		case 'episodes-watched': {
+			// Each episode's own time, else one for the batch, as on MDBList.
+			const at = change.watchedAt ?? new Date().toISOString();
+			const episodes = change.episodes.map((e) => ({ watchedAt: at, ...e }));
+			await send('POST', '/sync/history', showBody(change.tmdbId, episodes));
 			return;
+		}
 		case 'episodes-unwatched':
 			await send('POST', '/sync/history/remove', showBody(change.tmdbId, change.episodes));
 			return;

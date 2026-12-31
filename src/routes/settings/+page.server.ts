@@ -4,6 +4,7 @@ import { check } from '#lib/server/errors.ts';
 import {
 	clearKodi,
 	KodiError,
+	localDevice,
 	MAX_DEVICES,
 	newDeviceId,
 	readKodi,
@@ -22,11 +23,17 @@ import {
 	writeHideSpoilers,
 	writeRegion
 } from '#lib/server/session.ts';
+import { setWatchCheck, watchCheckStatus } from '#lib/server/watch-check.ts';
+import { startWatcher } from '#lib/server/watcher.ts';
 import { getRegions } from '#lib/server/tmdb.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Every action answers with which section it was for, so the page shows the message there. */
-type Result = { section: 'region' | 'kodi' | 'sync' | 'spoilers'; ok: boolean; message: string };
+type Result = {
+	section: 'region' | 'kodi' | 'sync' | 'spoilers' | 'watch-check';
+	ok: boolean;
+	message: string;
+};
 const done = (section: Result['section'], message: string): Result => ({
 	section,
 	ok: true,
@@ -39,6 +46,8 @@ export const load: PageServerLoad = async ({ cookies }) => {
 	const kodi = readKodi(cookies);
 	return {
 		regions: await check(getRegions),
+		// Only the add-on can see its own Kodi with the phones locked; null hides the setting.
+		watchCheck: localDevice() ? await watchCheckStatus() : null,
 		kodi: {
 			// Everything but the passwords, for the edit forms.
 			devices: kodi.devices.map(({ password, ...d }) => ({ ...d, hasPassword: !!password })),
@@ -170,6 +179,15 @@ export const actions: Actions = {
 		if (value !== 'on' && value !== 'off') return failed('spoilers', 'Pick on or off.');
 		writeHideSpoilers(cookies, value === 'on');
 		return done('spoilers', value === 'on' ? 'Spoilers hidden.' : 'Spoilers shown.');
+	},
+
+	watchCheck: async ({ request }) => {
+		const value = text(await request.formData(), 'on');
+		if (value !== 'on' && value !== 'off') return failed('watch-check', 'Pick on or off.');
+		if (!localDevice()) return failed('watch-check', 'This needs the Kodi add-on.');
+		await setWatchCheck(value === 'on');
+		startWatcher();
+		return done('watch-check', '');
 	},
 
 	signout: async ({ cookies }) => {

@@ -14,6 +14,8 @@
  * Test controls (plain GET requests):
  *   /test/down?service=tmdb|trakt|mdblist   /test/up?service=…   /test/up
  *   /test/fail-writes?on=1|0   refuse edits (HTTP 500)
+ *   /test/lose-answers?on=1|0  save edits but drop the answer (a timeout)
+ *   /test/daily-limit?on=1|0   MDBList's daily limit is used up; resets 5 seconds later
  *   /test/log                  every call so far     /test/clear-log
  *   /test/state                the pretend library   /test/reset
  */
@@ -83,7 +85,7 @@ function newLibrary() {
 		watchlist: new Map([['movie:201', instant(-3)], ['movie:202', instant(-20)], ['movie:206', instant(-40)], ['movie:207', instant(-5)], ['show:106', instant(-9)]]),
 		watched, films: new Map([[205, instant(-30)]]),
 		lastWatched: new Map([[101, instant(-8)], [102, instant(-5)], [103, instant(-450)], [108, instant(-12)], [109, instant(-20)]]),
-		dropped: new Set(), changed: { watched: instant(-5), watchlist: instant(-3), dropped: null }
+		dropped: new Set(), plays: [], changed: { watched: instant(-5), watchlist: instant(-3), dropped: null }
 	};
 }
 const aired = (s) => episodesOf(s).filter((e) => e.air < 0);
@@ -132,7 +134,8 @@ function trakt(lib, method, path, q, body) {
 	if (path === '/sync/watched/shows') return following(lib).map((s) => row(s, { last_watched_at: lib.lastWatched.get(s.id) }));
 	if (path === '/sync/history/movies') return [...lib.films].map(([id, at]) => row(find('movie', id), { id, watched_at: at, type: 'movie' }));
 	if (path === '/sync/history/episodes') return following(lib).map((s) => { const e = aired(s)[lib.watched.get(s.id).size - 1]; return row(s, { id: e.id, watched_at: lib.lastWatched.get(s.id), type: 'episode', episode: ep(e) }); });
-	if (/^\/sync\/history\/movies\/\d+$/.test(path) || path.startsWith('/users/hidden') || path.startsWith('/users/me')) return [];
+	if ((m = /^\/sync\/history\/movies\/(\d+)$/.exec(path))) return lib.plays.filter((p) => p.film === m[1] - 5000).map((p, i) => ({ id: i + 1, watched_at: p.at }));
+	if ( path.startsWith('/users/hidden') || path.startsWith('/users/me')) return [];
 	if ((m = /^\/calendars\/my\/(shows|streaming)\/([\d-]+)\/(\d+)$/.exec(path))) {
 		const end = new Date(Date.parse(m[2]) + (Number(m[3]) - 1) * DAY).toISOString().slice(0, 10);
 		const c = calendar(lib, m[2], end);
@@ -168,6 +171,7 @@ function mdblist(lib, method, path, q, body) {
 		return { episodes: following(lib).flatMap((s) => aired(s).slice(0, lib.watched.get(s.id).size).reverse().map((e) => ({ last_watched_at: lib.lastWatched.get(s.id), episode: { season: e.season, number: e.number, name: e.title, show: { title: s.title, ids: { tmdb: s.id } } } }))) };
 	}
 	if (path === '/sync/dropped') return { shows: [...lib.dropped].map((id) => ({ show: { ids: { tmdb: id } } })) };
+	if ((m = /^\/sync\/history\/movie\/tmdb\/(\d+)$/.exec(path))) return { plays: lib.plays.filter((p) => p.film === Number(m[1])).map((p, i) => ({ play_id: i + 1, watched_at: p.at })) };
 	if (path.startsWith('/sync/history/')) return { plays: [] };
 	if (path === '/calendar/events') {
 		const c = calendar(lib, q.get('start'), q.get('end'));
@@ -194,10 +198,17 @@ function editWatchlist(lib, add, movies = [], shows = [], idOf) {
 }
 function editWatched(lib, add, body) {
 	const at = new Date().toISOString();
-	for (const m of body.movies ?? []) add ? lib.films.set(m.ids.tmdb, at) : lib.films.delete(m.ids.tmdb);
+	for (const m of body.movies ?? []) {
+		if (add) { lib.films.set(m.ids.tmdb, at); lib.plays.push({ film: m.ids.tmdb, at: m.watched_at ?? at }); }
+		else { lib.films.delete(m.ids.tmdb); lib.plays = lib.plays.filter((p) => p.film !== m.ids.tmdb); }
+	}
 	for (const s of body.shows ?? []) {
 		const set = lib.watched.get(s.ids.tmdb) ?? new Set();
-		for (const season of s.seasons ?? []) for (const e of season.episodes) add ? set.add(`${season.number}:${e.number}`) : set.delete(`${season.number}:${e.number}`);
+		for (const season of s.seasons ?? []) for (const e of season.episodes) {
+			const key = `${season.number}:${e.number}`;
+			if (add) { set.add(key); lib.plays.push({ show: s.ids.tmdb, key, at: e.watched_at ?? at }); }
+			else { set.delete(key); lib.plays = lib.plays.filter((p) => p.show !== s.ids.tmdb || p.key !== key); }
+		}
 		lib.watched.set(s.ids.tmdb, set); lib.lastWatched.set(s.ids.tmdb, at);
 	}
 	lib.changed.watched = at;
@@ -273,7 +284,7 @@ const SERVICES = { 'api.trakt.tv': 'trakt', 'auth.trakt.tv': 'trakt', 'api.mdbli
 
 export function fakeServices() {
 	const s = {};
-	const reset = () => Object.assign(s, { trakt: newLibrary(), mdblist: newLibrary(), down: new Set(), failWrites: false, log: [], checks: 0, lastWrite: 0 });
+	const reset = () => Object.assign(s, { trakt: newLibrary(), mdblist: newLibrary(), down: new Set(), failWrites: false, loseAnswers: false, limit: false, log: [], checks: 0, lastWrite: 0 });
 	reset();
 	const server = http.createServer(async (req, res) => {
 		const url = new URL(req.url, 'http://x');
@@ -284,11 +295,13 @@ export function fakeServices() {
 			if (cmd === 'down') s.down.add(q.get('service'));
 			else if (cmd === 'up') q.get('service') ? s.down.delete(q.get('service')) : s.down.clear();
 			else if (cmd === 'fail-writes') s.failWrites = q.get('on') !== '0';
+			else if (cmd === 'lose-answers') s.loseAnswers = q.get('on') !== '0';
+			else if (cmd === 'daily-limit') s.limit = q.get('on') !== '0';
 			else if (cmd === 'reset') reset();
 			else if (cmd === 'clear-log') s.log = [];
 			else if (cmd === 'log') return send(200, s.log);
 			else if (cmd !== 'state') return send(404, {});
-			const lib = (l) => ({ watchlist: [...l.watchlist.keys()], films: [...l.films.keys()] });
+			const lib = (l) => ({ watchlist: [...l.watchlist.keys()], films: [...l.films.keys()], plays: l.plays });
 			return send(200, { down: [...s.down], failWrites: s.failWrites, trakt: lib(s.trakt), mdblist: lib(s.mdblist) });
 		}
 		const [, host, rest] = /^\/([^/]+)(\/.*)$/.exec(url.pathname) ?? [];
@@ -302,6 +315,8 @@ export function fakeServices() {
 		if (s.down.has(service)) return req.socket.destroy();
 		const isWrite = req.method !== 'GET' && !rest.startsWith('/oauth') && !rest.startsWith('/sync/state');
 		if (isWrite && s.failWrites) return send(500, {});
+		// MDBList's daily limit, used up for the next few seconds only.
+		if (service === 'mdblist' && s.limit) { res.setHeader('X-RateLimit-Reset', String(Math.floor(Date.now() / 1000) + 5)); return send(429, { error: 'Daily limit reached' }); }
 		if (service === 'trakt' && isWrite) {
 			// Trakt's real limit: one write a second.
 			if (Date.now() - s.lastWrite < 1000) { res.setHeader('Retry-After', '1'); return send(429, {}); }
@@ -315,7 +330,10 @@ export function fakeServices() {
 				return send(200, { access_token: 'pretend-access', refresh_token: 'pretend-refresh', expires_in: 604_800, created_at: Math.floor(Date.now() / 1000) });
 			}
 			if (service === 'tmdb') return send(200, tmdb(rest.replace(/^\/3/, ''), q));
-			return send(200, service === 'trakt' ? trakt(s.trakt, req.method, rest, q, body) : mdblist(s.mdblist, req.method, rest, q, body));
+			const answer = service === 'trakt' ? trakt(s.trakt, req.method, rest, q, body) : mdblist(s.mdblist, req.method, rest, q, body);
+			// Saved, but the answer never arrives: a retry mustn't record it twice.
+			if (isWrite && s.loseAnswers) return req.socket.destroy();
+			return send(200, answer);
 		} catch (e) {
 			if (e instanceof Status) return send(e.code, e.body);
 			console.error(service, req.method, rest, e);

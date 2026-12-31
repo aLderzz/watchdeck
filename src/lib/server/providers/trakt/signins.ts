@@ -73,6 +73,13 @@ export async function getSignIn(sid: string): Promise<TraktSignIn | null> {
 	return (await load())[sid] ?? null;
 }
 
+/** This account's newest sign-in, for sending waiting changes with no phone involved. */
+export async function latestSignInId(uid: number): Promise<string | null> {
+	const mine = Object.entries(await load()).filter(([, s]) => s.uid === uid);
+	mine.sort(([, a], [, b]) => b.createdAt.localeCompare(a.createdAt));
+	return mine[0]?.[0] ?? null;
+}
+
 export async function putSignIn(sid: string, signIn: TraktSignIn): Promise<void> {
 	const stored = await load();
 	stored[sid] = signIn;
