@@ -8,7 +8,9 @@
 import type { DirectEdit, EditAction, EditResult, EpisodeRef, ShowWatched } from '#lib/edit.ts';
 import { invalidate } from './cache';
 import { ApiError } from './errors';
+import { checkForChanges } from './freshness';
 import { prefix } from './library';
+import { sameName } from './now-info';
 import { provider } from './providers';
 import { latestSignInId } from './providers/trakt/signins';
 import { DEFAULT_REGION, runAs, userPrefix } from './session';
@@ -22,6 +24,7 @@ import {
 	waitingEdits,
 	type Waiting
 } from './waiting';
+import { noteResult } from './watch-check';
 
 /** Enough to undo a whole long-running show. */
 const MAX_EPISODES = 10_000;
@@ -232,6 +235,8 @@ async function overrule(change: EditAction): Promise<boolean> {
 		if (!sameSubject(old, change)) return w;
 		if (about !== 'watched') return null;
 		if (change.action === 'movie-unwatched') return null;
+		// You've marked the film yourself, so there's nothing left to check.
+		if (w.check && change.action === 'movie-watched') return null;
 		if (refs && (old.action === 'episodes-watched' || old.action === 'episodes-unwatched')) {
 			const left = old.episodes.filter((e) => !refs.has(keyOf(e)));
 			if (left.length === old.episodes.length) return w;
@@ -303,7 +308,9 @@ export async function performEdit(asked: EditAction): Promise<Omit<EditResult, '
 		// Older changes to this title go first, so this one joins the queue. A tick
 		// does too if it took something back: the queue checks what's already
 		// recorded, so an untick and tick that cancel out can't add a second play.
-		const queued = (await waitingEdits()).some((w) => !w.failed && sameSubject(w.change, change));
+		const queued = (await waitingEdits()).some(
+			(w) => !w.failed && !w.check && sameSubject(w.change, change)
+		);
 		if (queued || (tookBack && change.action === 'episodes-watched')) return keep();
 		if ((downUntil.get(userPrefix()) ?? 0) > Date.now()) return keep();
 
@@ -378,6 +385,46 @@ async function deliver(w: Waiting): Promise<void> {
 	dropAffectedCaches(change);
 }
 
+/** Until 06:00 UTC the day after the air date: late US evening shows are out by then. */
+const AIRED_AFTER = 30 * 60 * 60_000;
+
+/**
+ * A missed-watch check: see whether what finished on Kodi was recorded, and
+ * record it if not. Something you'd watched before counts as recorded: we
+ * can't tell a missed rewatch from one that was saved.
+ */
+async function lookUp(
+	w: Waiting,
+	name: string
+): Promise<'recorded' | 'added' | 'skipped' | { after: number }> {
+	const { change } = w;
+	if (change.action !== 'movie-watched' && change.action !== 'episodes-watched') return 'skipped';
+	const film = change.action === 'movie-watched';
+	const title = await getTitle(film ? 'movie' : 'show', change.tmdbId);
+	if (!sameName(title.title, name)) return 'skipped';
+	let recorded: boolean;
+	if (film) recorded = (await provider().moviePlays(change.tmdbId)).length > 0;
+	else {
+		const [wanted] = change.episodes;
+		const { episodes, watched } = await episodesAndWatched(change.tmdbId, [wanted.season]);
+		const airs = episodes.find((e) => keyOf(e) === keyOf(wanted))?.airDate;
+		if (!airs) return 'skipped';
+		// Out early: the trackers only list watched episodes that have aired, so one
+		// recorded already would look missing. Look again once its date has passed.
+		const listed = Date.parse(airs) + AIRED_AFTER;
+		if (listed > Date.now()) return { after: listed };
+		recorded = watched.has(keyOf(wanted));
+	}
+	if (recorded) {
+		// POV saved it at least five minutes ago, so this picks it up if a page hasn't yet.
+		await checkForChanges();
+		return 'recorded';
+	}
+	await provider().edit(change);
+	dropAffectedCaches(change);
+	return 'added';
+}
+
 /** Try the signed-in account's waiting changes, oldest first. `now` skips the wait between tries. */
 export async function sendWaiting(now = false): Promise<void> {
 	/** Titles whose older change is still waiting: later ones must wait behind it. */
@@ -387,6 +434,8 @@ export async function sendWaiting(now = false): Promise<void> {
 			// Read again: it may have been undone while the one before was sent.
 			const w = (await waitingEdits()).find((x) => x.id === id);
 			if (!w || w.failed) return true;
+			// Not due yet, even with Try now. It doesn't hold up your own changes.
+			if (w.check && w.check.after > Date.now()) return true;
 			const tried = attempts.get(id);
 			const wait = now
 				? w.change.action === 'movie-watched'
@@ -398,7 +447,17 @@ export async function sendWaiting(now = false): Promise<void> {
 				return true;
 			}
 			try {
-				await deliver(w);
+				if (w.check) {
+					const { check } = w;
+					const result = await lookUp(w, check.name);
+					if (typeof result === 'object') {
+						await updateWaiting((x) =>
+							x.id === id ? { ...x, check: { ...check, after: result.after } } : x
+						);
+						return true;
+					}
+					await noteResult(id, result);
+				} else await deliver(w);
 				attempts.delete(id);
 				downUntil.delete(userPrefix());
 				await updateWaiting((x) => (x.id === id ? null : x));
@@ -406,6 +465,12 @@ export async function sendWaiting(now = false): Promise<void> {
 			} catch (err) {
 				if (!(err instanceof ApiError)) throw err;
 				if (!worthRetrying(err) && err.kind !== 'unauthorized') {
+					if (w.check) {
+						// Nothing you asked for, so nothing to report: just let it go.
+						await noteResult(id, 'skipped');
+						await updateWaiting((x) => (x.id === id ? null : x));
+						return true;
+					}
 					// Refused for good: keep it to show why, but don't send it again.
 					await updateWaiting((x) => (x.id === id ? { ...x, failed: err.message } : x));
 					return true;

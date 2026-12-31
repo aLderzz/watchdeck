@@ -3,6 +3,14 @@
 How Watchdeck was built, phase by phase, newest first. This was the README's "Status" section
 until the project went public; the README now covers installing and using it.
 
+Unreleased, missed-watch check (31 December 2026):
+
+- **Why:** POV tells Trakt or MDBList only once that you've finished something. If that try fails, the watch is lost, though POV still shows it as watched.
+- **What it does:** when something passes 80% on this box's Kodi, Watchdeck checks five minutes later that it was recorded, and adds it with the time you watched it if not. Settings shows the last five results.
+- **Off until you turn it on** (Settings › Missed watches, only in the Kodi add-on). It counts everything watched on that box as yours, so it's on for one account at a time.
+- **MDBList:** the check finishes when you next open Watchdeck, because your key is only on your phone. It normally takes one request. Trakt checks finish by themselves.
+- **Left alone:** specials, rewatches (they already count as watched) and anything whose name in Kodi doesn't match TMDB's. Something watched before its listed air date is checked once that has passed.
+
 Unreleased, "I've watched this" (30 December 2026):
 
 - **I've watched:** a button on every show's page marks the whole show so far, everything up to a season, or just the latest episode, dated today or when each episode aired. Only aired episodes you haven't already watched are sent, so nothing is counted twice, and there's an Undo.

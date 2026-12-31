@@ -7,24 +7,38 @@
 	 * "2 changes waiting for MDBList": saved on the box because the service
 	 * couldn't be reached. While the app is open this asks the server to try
 	 * again, which is the only way MDBList ones go out (its key is only in this
-	 * phone's cookie). The server decides whether it's too soon to try.
+	 * phone's cookie). The server decides whether it's too soon to try. Missed-
+	 * watch checks go the same way, without a line: usually nothing was missed.
 	 */
-	type Props = { waiting: WaitingSummary; service: string; showReason?: boolean };
-	let { waiting, service, showReason = true }: Props = $props();
+	type Props = {
+		waiting: WaitingSummary | null;
+		service: string;
+		showReason?: boolean;
+		/** Keep sending, but show nothing (the Remote has to fit the screen). */
+		hidden?: boolean;
+	};
+	let { waiting, service, showReason = true, hidden = false }: Props = $props();
 
 	const EVERY = 60_000;
 	let trying = $state(false);
+	const count = $derived(waiting?.count ?? 0);
+	const checking = $derived(waiting?.checking ?? 0);
+	const failed = $derived(waiting?.failed ?? []);
 
 	async function run(ask: () => Promise<WaitingSummary | null>, tapped: boolean) {
 		if (trying) return;
 		trying = true;
-		const before = waiting.count;
 		try {
 			const left = await ask();
-			if (before && !left?.count && !left?.failed.length) showToast(`Saved to ${service}`);
+			const failures = left?.failed.length ?? 0;
+			if (count && !left?.count && !failures) showToast(`Saved to ${service}`);
 			else if (tapped && left?.count) showToast(left.reason ?? `Still waiting for ${service}.`);
 			// Reload only if something went through: a failed try changes nothing on the page.
-			if ((left?.count ?? 0) !== before || (left?.failed.length ?? 0) !== waiting.failed.length) {
+			if (
+				(left?.count ?? 0) !== count ||
+				(left?.checking ?? 0) !== checking ||
+				failures !== failed.length
+			) {
 				await invalidateAll();
 			}
 		} catch {
@@ -35,20 +49,18 @@
 		}
 	}
 
-	const some = $derived(waiting.count > 0);
+	const retry = () => {
+		if (!document.hidden) void run(() => retryWaiting(), false);
+	};
+	const some = $derived(count + checking > 0);
 	$effect(() => {
 		if (!some) return;
-		const retry = () => {
-			if (!document.hidden) void run(() => retryWaiting(), false);
-		};
-		// Soon after opening the app, then every minute, and on coming back to it.
+		// Soon after opening the app, then every minute.
 		const soon = setTimeout(retry, 1500);
 		const timer = setInterval(retry, EVERY);
-		document.addEventListener('visibilitychange', retry);
 		return () => {
 			clearTimeout(soon);
 			clearInterval(timer);
-			document.removeEventListener('visibilitychange', retry);
 		};
 	});
 
@@ -56,12 +68,15 @@
 		'-my-1 min-h-11 shrink-0 px-2 text-[15px] font-semibold text-selected-ink disabled:opacity-60';
 </script>
 
-{#if waiting.count}
+<!-- Coming back to an app left open: the page may not know a film has finished since. -->
+<svelte:document onvisibilitychange={retry} />
+
+{#if count && !hidden}
 	<div class="mb-3 flex items-center gap-2 glass px-3 py-2 text-sm text-ink" role="status">
 		<span class="min-w-0 flex-1">
-			Saved here: {waiting.count}
-			{waiting.count === 1 ? 'change' : 'changes'} waiting for {service}.
-			{(showReason && waiting.reason) || ''}
+			Saved here: {count}
+			{count === 1 ? 'change' : 'changes'} waiting for {service}.
+			{(showReason && waiting?.reason) || ''}
 		</span>
 		<button
 			type="button"
@@ -73,7 +88,7 @@
 		</button>
 	</div>
 {/if}
-{#each waiting.failed as f (f.id)}
+{#each hidden ? [] : failed as f (f.id)}
 	<div class="mb-3 flex items-center gap-2 glass px-3 py-2 text-sm text-ink" role="alert">
 		<span class="min-w-0 flex-1">A change couldn’t be saved: {f.message}</span>
 		<button type="button" onclick={() => run(() => removeWaiting(f.id), false)} class={button}>

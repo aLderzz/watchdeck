@@ -26,11 +26,23 @@ const FILE = path.join(DATA_DIR, 'waiting-edits.json');
 /** Far more than anyone taps during an outage; stops the file growing for ever. */
 const MAX_WAITING = 300;
 
+/**
+ * A missed-watch check: something finished on Kodi that POV has probably
+ * recorded already. It's only sent if it turns out not to be.
+ */
+export type Check = {
+	/** Don't look before this time (Unix ms): POV's own try may still be arriving. */
+	after: number;
+	/** The film's or show's name in Kodi, to be sure the TMDB id is right. */
+	name: string;
+};
+
 export type Waiting = {
 	id: string;
 	change: EditAction;
 	/** Set when the service refused it for good, e.g. it doesn't know the title. */
 	failed?: string;
+	check?: Check;
 };
 
 type Stored = Record<string, Waiting[]>;
@@ -95,10 +107,10 @@ async function replace(next: Waiting[]): Promise<void> {
 	}
 }
 
-export async function addWaiting(change: EditAction): Promise<Waiting> {
+export async function addWaiting(change: EditAction, check?: Check): Promise<Waiting> {
 	const now = await waitingEdits();
 	if (now.length >= MAX_WAITING) throw new Error('Too many changes are already waiting.');
-	const added: Waiting = { id: randomUUID(), change };
+	const added: Waiting = { id: randomUUID(), change, ...(check && { check }) };
 	await replace([...now, added]);
 	return added;
 }
@@ -120,7 +132,8 @@ export async function waitingSummary(): Promise<WaitingSummary | null> {
 	const all = await waitingEdits();
 	if (!all.length) return null;
 	return {
-		count: all.filter((w) => !w.failed).length,
+		count: all.filter((w) => !w.failed && !w.check).length,
+		checking: all.filter((w) => w.check).length,
 		reason: reasons.get(userPrefix()) ?? null,
 		failed: all.flatMap((w) => (w.failed ? [{ id: w.id, message: w.failed }] : []))
 	};

@@ -12,6 +12,16 @@
 	let editing = $state<string | null>(null);
 	let busy = $state(false);
 	let spoilerForm = $state<HTMLFormElement>();
+	let watchForm = $state<HTMLFormElement>();
+	const watchCheck = $derived(data.watchCheck);
+	const checkingMine = $derived(!!watchCheck?.on?.you);
+
+	const RESULTS = {
+		checking: 'Checking',
+		recorded: 'Already recorded',
+		added: 'Was missed, added',
+		skipped: 'Couldn’t be matched'
+	};
 
 	const editingDevice = $derived(kodi.devices.find((d) => d.id === editing));
 
@@ -260,6 +270,53 @@
 			</form>
 		{/if}
 	</div>
+
+	{#if watchCheck}
+		<div class="glass px-3.5 py-4">
+			<h2 class="text-xl">Missed watches</h2>
+			<p class="mt-2 text-sm text-ink-soft">
+				POV tells {user?.service} only once that you’ve finished something. With this on, Watchdeck checks
+				five minutes after something passes 80% on this Kodi, and adds it if it’s missing. It counts everything
+				watched on this box as yours. Specials and rewatches aren’t checked.
+				{#if user?.service === 'MDBList'}
+					The check finishes when you next open Watchdeck, because your key is only on your phone.
+				{/if}
+			</p>
+			<form
+				method="POST"
+				action="?/watchCheck"
+				use:enhance={submit}
+				bind:this={watchForm}
+				class="mt-3"
+			>
+				<input type="hidden" name="on" value={checkingMine ? 'off' : 'on'} />
+				<Chip pressed={checkingMine} onclick={() => !busy && watchForm?.requestSubmit()}>
+					Check for missed watches
+				</Chip>
+			</form>
+			{#if watchCheck.on && !checkingMine}
+				<p class="mt-2 text-sm text-ink-soft">
+					On for {watchCheck.on.name} ({watchCheck.on.service}). Turning it on here moves it to you.
+				</p>
+			{/if}
+			{#if watchCheck.problem}
+				<p class="mt-2 text-sm text-danger">{watchCheck.problem}</p>
+			{/if}
+			{#if form?.section === 'watch-check' && !form.ok}
+				<p class="mt-2 text-sm text-danger">{form.message}</p>
+			{/if}
+			{#if watchCheck.recent.length}
+				<ul class="mt-3 divide-y divide-line border-t border-line text-sm">
+					{#each watchCheck.recent as r (r.id)}
+						<li class="flex items-center justify-between gap-3 py-2">
+							<span class="min-w-0 truncate">{r.what}</span>
+							<span class="shrink-0 text-ink-soft">{RESULTS[r.result]}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	{/if}
 
 	<div class="glass px-3.5 py-4">
 		<h2 class="text-xl">Spoilers</h2>

@@ -45,14 +45,14 @@ Status as of 29 December 2026 (0.11.0). See `CHANGELOG.md` for details of each p
 | —     | Cast and info while watching (0.11.0) | Summary, cast, guest stars and actor screens in Now playing; live only, nothing on disk |
 | —     | Black glass look, fewer taps (0.11.0) | Dark or light; five-section Home; one-page player; More page; poster Calendar; original remote layout. Tested only against pretend services and a pretend Kodi |
 | —     | "I've watched this" (unreleased) | Whole show, up to a season or latest episode; changes made during an outage are saved on the box and sent later. Tested only against pretend services |
+| —     | Missed-watch check (unreleased) | Opt-in; checks five minutes after something passes 80% on the box's Kodi that it was recorded, and adds it if not. Tested only against pretend services |
 
 ## Remaining
 
-**Next (approved):** missed-watch check: POV tries Trakt or MDBList only once, so notice when an episode
-passed 80% on this box's Kodi but wasn't recorded, and add it. Opt-in; works for both trackers.
-
 **To test now (playback doesn't use MDBList):**
 
+- Missed-watch check on the Pi: turn it on, finish an episode in POV, open Watchdeck five minutes later and look at
+  Settings › Missed watches. Then again with the internet off as the episode passes 80%.
 - "I've watched this" with a real MDBList and Trakt account: a long show in one go, Undo, "When it aired",
   and a change made with the internet off.
 - Black glass look on a real phone: scrolling stays smooth, the hold-down menu on an iPhone, posters

@@ -50,6 +50,9 @@ All user data lives in MDBList; Watchdeck stores nothing of its own except:
   per account. Never a key or token. `edit.ts` sends them (`sendWaiting`) and always checks what's
   recorded first; `library.ts` and `title-page.ts` show the library as if they'd gone through.
   Trakt ones go out on a timer; MDBList ones only while the app is open (`WaitingNotice`).
+- **Missed-watch check** (`server/watcher.ts`, `watch-check.ts`): `DATA_DIR/watch-check.json` says whose
+  account it's on for. The watcher polls the box's own Kodi (`localDevice()`) every 30 s and, past 80%,
+  puts a `check` entry in the waiting changes; `lookUp` in `edit.ts` adds it only if it isn't recorded.
 - **Caches** (`src/lib/server/cache.ts`, `disk-cache.ts`):
   - `cached(key, ttl, fn)`: in memory. Shares in-flight requests, remembers errors for 2 min.
   - `cachedKept(key, ttl, fn)`: also kept in `cache/library.json` (up to 7 days as a fallback), so it

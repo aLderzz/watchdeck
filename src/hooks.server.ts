@@ -15,11 +15,14 @@ import {
 import { getSignIn } from '#lib/server/providers/trakt/signins.ts';
 import { startWaiting } from '#lib/server/edit.ts';
 import { checkForChanges } from '#lib/server/freshness.ts';
+import { startWatcher } from '#lib/server/watcher.ts';
 import { warmDiscover } from '#lib/server/warm.ts';
 import { themeColourTags } from '#lib/theme.ts';
 
 // Changes left over from before a restart ("I've watched this"): pick them up again.
 startWaiting();
+// And keep an eye on this box's Kodi, if the missed-watch check is on.
+startWatcher();
 
 /** Pages a signed-out visitor may open (/welcome/trakt: Trakt sign-in checks). */
 const isPublic = (path: string) => path === '/welcome' || path === '/welcome/trakt';

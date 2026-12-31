@@ -42,6 +42,8 @@ export type EditResult = {
 /** Changes saved on the box that the tracker doesn't have yet. */
 export type WaitingSummary = {
 	count: number;
+	/** Missed-watch checks still to do. Not shown: usually POV did record it. */
+	checking: number;
 	reason: string | null;
 	/** Ones the service refused for good. */
 	failed: { id: string; message: string }[];

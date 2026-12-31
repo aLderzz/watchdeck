@@ -218,12 +218,13 @@
 			{#if data.stale && !fitScreen}
 				<StaleNotice notice={data.stale} />
 			{/if}
-			{#if data.waiting && !fitScreen}
+			{#if data.user}
 				<!-- The reason once is enough when the line above already gives it. -->
 				<WaitingNotice
 					waiting={data.waiting}
-					service={data.user?.service ?? 'your tracker'}
-					showReason={data.waiting.reason !== data.stale?.message}
+					service={data.user.service}
+					showReason={data.waiting?.reason !== data.stale?.message}
+					hidden={fitScreen}
 				/>
 			{/if}
 			{@render children()}
